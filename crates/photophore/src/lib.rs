@@ -10,6 +10,7 @@ pub mod shape;
 pub mod surface;
 pub mod text;
 pub mod theme;
+pub mod widgets;
 
 use theme::{Look, Theme};
 

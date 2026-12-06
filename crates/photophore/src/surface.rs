@@ -49,6 +49,31 @@ pub fn floating(ui: &Ui, look: &Look, rect: Rect, radius: f32, role: Role, lift:
     )
 }
 
+/// As `surface`, with a fill and ink of the caller's own: a control whose plate
+/// changes with hover and press, drawn in the theme's finish all the same.
+#[allow(clippy::too_many_arguments)]
+pub fn surface_in(
+    ui: &Ui,
+    look: &Look,
+    rect: Rect,
+    radius: f32,
+    role: Role,
+    lift: f32,
+    fill: Color32,
+    ink: Color32,
+) -> Painted {
+    draw_with(
+        ui.painter(),
+        look,
+        look.finish,
+        rect,
+        radius,
+        role,
+        lift,
+        Some(Painted { fill, ink }),
+    )
+}
+
 /// The fill a role gets in this look, before any finish is applied.
 pub fn fill_of(look: &Look, role: Role) -> Color32 {
     fill_in(look, look.finish, role)
@@ -76,13 +101,29 @@ fn draw(
     role: Role,
     lift: f32,
 ) -> Painted {
-    let fill = fill_in(look, finish, role);
-    let ink = if role == Role::Accent {
-        look.tokens.on_accent
-    } else {
-        look.tokens.text
-    };
-    let painted = Painted { fill, ink };
+    draw_with(p, look, finish, rect, radius, role, lift, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn draw_with(
+    p: &Painter,
+    look: &Look,
+    finish: Finish,
+    rect: Rect,
+    radius: f32,
+    role: Role,
+    lift: f32,
+    own: Option<Painted>,
+) -> Painted {
+    let painted = own.unwrap_or_else(|| Painted {
+        fill: fill_in(look, finish, role),
+        ink: if role == Role::Accent {
+            look.tokens.on_accent
+        } else {
+            look.tokens.text
+        },
+    });
+    let (fill, ink) = (painted.fill, painted.ink);
     let has_area = |v: f32| v.is_finite() && v > 0.0;
     if !has_area(rect.width()) || !has_area(rect.height()) {
         return painted;
@@ -191,7 +232,7 @@ fn shadow(p: &Painter, rect: Rect, corner: CornerRadius, lift: f32, strength: f3
 }
 
 /// A one-pixel line along an outline, one colour at its top and another at its bottom.
-fn hairline(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
+pub(crate) fn hairline(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
     if points.is_empty() {
         return;
     }
@@ -205,7 +246,6 @@ fn hairline(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
     p.add(Shape::closed_line(points, stroke));
 }
 
-/// A fill that runs from `top` at the top of the shape to `bottom` at its bottom.
 /// The top and bottom of a Satin fill under text of colour `ink`. On an accent one end is
 /// the fill itself and the other moves away from the ink, so the text keeps its contrast.
 pub fn satin_ends(fill: Color32, role: Role, ink: Color32) -> (Color32, Color32) {
@@ -224,6 +264,7 @@ pub fn satin_ends(fill: Color32, role: Role, ink: Color32) -> (Color32, Color32)
     }
 }
 
+/// A fill that runs from `top` at the top of the shape to `bottom` at its bottom.
 fn fill_down(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
     if points.is_empty() {
         return;

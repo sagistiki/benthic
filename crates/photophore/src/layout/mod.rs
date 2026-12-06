@@ -10,6 +10,7 @@ mod stack;
 
 pub use egui_piece::Egui;
 pub use flex::{Column, Justify, Row};
+pub(crate) use piece::sane as sane_size;
 pub use piece::{Align, Item, Piece, Spacer};
 pub use space::Space;
 pub use stack::Stack;
