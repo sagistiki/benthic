@@ -52,14 +52,20 @@ impl Spring {
         }
         let dt = dt.min(0.05);
         let c = 2.0 * motion.damping * motion.stiffness.sqrt();
-        let steps = (dt * 240.0).ceil().max(1.0);
+        // Small enough steps for the stiffness: a stiff spring taken in steps too long for it
+        // gains energy every step and runs off to infinity.
+        let steps = (dt * 240.0_f32.max(4.0 * motion.stiffness.sqrt()))
+            .ceil()
+            .clamp(1.0, 10_000.0);
         let h = dt / steps;
         for _ in 0..steps as usize {
             let a = -motion.stiffness * (self.x - target) - c * self.v;
             self.v += a * h;
             self.x += self.v * h;
         }
-        if (self.x - target).abs() < 0.0006 && self.v.abs() < 0.006 {
+        // A spring that cannot be followed (a stiffness of infinity, say) is put on its target.
+        let lost = !self.x.is_finite() || !self.v.is_finite();
+        if lost || ((self.x - target).abs() < 0.0006 && self.v.abs() < 0.006) {
             *self = Spring::at(target);
         }
         rests(self)
@@ -237,6 +243,31 @@ mod tests {
         }
         assert_eq!(s.x, 1.0);
     }
+    #[test]
+    fn a_very_stiff_spring_stays_finite_and_rests() {
+        // Review finding: a stiffness far beyond the shipped ones turned the spring into NaN.
+        let stiff = Motion {
+            stiffness: 1.0e6,
+            damping: 1.0,
+        };
+        let mut s = Spring::at(0.0);
+        for _ in 0..60 {
+            s.step(1.0, 1.0 / 60.0, stiff);
+            assert!(s.x.is_finite() && s.v.is_finite(), "{s:?}");
+        }
+        assert_eq!(s, Spring::at(1.0));
+        let mut broken = Spring::at(0.0);
+        assert!(broken.step(
+            1.0,
+            1.0 / 60.0,
+            Motion {
+                stiffness: f32::INFINITY,
+                damping: 1.0
+            }
+        ));
+        assert_eq!(broken, Spring::at(1.0));
+    }
+
     #[test]
     fn the_default_character_is_snappy() {
         assert_eq!(Character::default(), Character::Snappy);

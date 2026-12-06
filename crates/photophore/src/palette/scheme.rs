@@ -15,6 +15,9 @@ pub fn deepen(colour: Color32, page: Color32, target: f32) -> Color32 {
 
 /// `colour` moved darker (`way` -1) or lighter (+1) in steps of 0.004 of lightness until it
 /// stands out from `page` by `target` to one, its chroma rising toward 0.135 over the first 0.28.
+/// Below this chroma a colour has no hue worth keeping: black, white, the greys.
+const NEUTRAL: f32 = 0.02;
+
 fn walk(colour: Color32, page: Color32, target: f32, way: f32) -> Color32 {
     let [l, c, h] = to_oklch(colour);
     let mut out = colour;
@@ -22,7 +25,13 @@ fn walk(colour: Color32, page: Color32, target: f32, way: f32) -> Color32 {
     while contrast(out, page) < target && moved < 0.6 {
         moved += 0.004;
         let gain = (moved / 0.28).min(1.0);
-        out = oklch(l + way * moved, c + (0.135 - c).max(0.0) * gain, h);
+        // A colour with no hue of its own stays without one: it gains no colour as it moves.
+        let chroma = if c < NEUTRAL {
+            c
+        } else {
+            c + (0.135 - c).max(0.0) * gain
+        };
+        out = oklch(l + way * moved, chroma, h);
     }
     out
 }
@@ -109,9 +118,9 @@ impl Scheme {
         }
     }
 
-    /// A scheme from a hue in degrees, at a clear strength. Any hue wraps round the wheel; NaN is 0.
+    /// A scheme from a hue in degrees, at a clear strength. Any hue wraps round the wheel; NaN and infinity are 0.
     pub fn from_hue(hue: f32) -> Scheme {
-        let hue = if hue.is_nan() {
+        let hue = if !hue.is_finite() {
             0.0
         } else {
             hue.rem_euclid(360.0)
@@ -149,12 +158,11 @@ impl Scheme {
     /// surface at 7:1 or more, what is written on the accent at 4.5:1 or more, the accent
     /// against the page at 1.6:1 or more.
     pub fn tokens(&self, dark: bool) -> Tokens {
-        let h = if self.mono {
-            0.0
-        } else {
-            to_oklch(self.colour())[2]
-        };
-        let n = if self.mono { 0.0 } else { 0.016 * 0.6 }; // how colourful a grey is
+        // Mono, and a colour with no hue of its own, have greys with no tint.
+        let [_, chroma, hue] = to_oklch(self.colour());
+        let tinted = !self.mono && NEUTRAL <= chroma;
+        let h = if tinted { hue } else { 0.0 };
+        let n = if tinted { 0.016 * 0.6 } else { 0.0 }; // how colourful a grey is
         let grey = |l: f32, k: f32| oklch(l, n * k, h);
         let (bg, surface, raised, well, line, mut text_l, muted) = if dark {
             (
@@ -211,7 +219,17 @@ impl Scheme {
                 }
             };
             let [accent, second, third] = self.given().map(shown);
-            let ink = oklch(0.2, 0.02, h);
+            // White or the scheme's ink, whichever reads better. On an accent of middle
+            // lightness neither reaches 4.5:1, and the ink goes darker until it does.
+            let mut ink_l = 0.2;
+            let mut ink = oklch(ink_l, 0.02, h);
+            while contrast(ink, accent) < 4.5
+                && contrast(Color32::WHITE, accent) < 4.5
+                && 0.0 < ink_l
+            {
+                ink_l = (ink_l - 0.02_f32).max(0.0);
+                ink = oklch(ink_l, 0.02 * ink_l / 0.2, h);
+            }
             let on_accent = if contrast(Color32::WHITE, accent) > contrast(ink, accent) {
                 Color32::WHITE
             } else {
@@ -394,6 +412,55 @@ mod tests {
             }
         }
     }
+    #[test]
+    fn every_colour_keeps_the_three_rules() {
+        // Review finding: an accent of middle luminance read at under 4.5:1 with white and with the ink.
+        let steps = [
+            0u8, 17, 34, 51, 68, 85, 102, 119, 136, 153, 170, 187, 204, 221, 238, 255,
+        ];
+        for r in steps {
+            for g in steps {
+                for b in steps {
+                    let colour = Color32::from_rgb(r, g, b);
+                    for dark in [true, false] {
+                        let t = Scheme::from_colour(colour).tokens(dark);
+                        assert!(
+                            contrast(t.on_accent, t.accent) >= 4.5,
+                            "{colour:?} dark={dark}: on accent"
+                        );
+                        assert!(
+                            contrast(t.text, t.surface) >= 7.0,
+                            "{colour:?} dark={dark}: text"
+                        );
+                        assert!(
+                            contrast(t.accent, t.bg) >= 1.5,
+                            "{colour:?} dark={dark}: accent against its page"
+                        );
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_colour_without_hue_stays_without_hue() {
+        // Review finding: black, white and greys picked up a hue of their own.
+        let grey = |c: Color32| c.r().abs_diff(c.g()) <= 2 && c.g().abs_diff(c.b()) <= 2;
+        for odd in [Color32::BLACK, Color32::WHITE, Color32::from_gray(128)] {
+            for dark in [true, false] {
+                let t = Scheme::from_colour(odd).tokens(dark);
+                assert!(grey(t.accent), "{odd:?} dark={dark}: accent {:?}", t.accent);
+                assert!(grey(t.bg), "{odd:?} dark={dark}: page {:?}", t.bg);
+            }
+        }
+        for odd in [f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(
+                Scheme::from_hue(odd).tokens(true),
+                Scheme::from_hue(0.0).tokens(true)
+            );
+        }
+    }
+
     #[test]
     fn text_changes_sides_late() {
         let (light, dark) = (Scheme::BLUE.tokens(false), Scheme::BLUE.tokens(true));
