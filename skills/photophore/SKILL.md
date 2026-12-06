@@ -1,0 +1,64 @@
+---
+name: photophore
+description: Build Rust interfaces with Photophore UI, the design and motion kit on egui 0.38 (soft shapes, a palette engine, spring motion, real right-to-left text, and a layout that turns over by itself). Use when writing or changing an egui/eframe screen that uses the `photophore` crate, when asked to make an egui app look designed rather than default, or to check a screen with `photophore-check`.
+---
+
+# Photophore UI
+
+A kit on egui 0.38: install a theme once, build screens from its pieces, check them without a window.
+
+## Start
+
+```toml
+[dependencies]
+photophore = "0.1"
+[dev-dependencies]
+photophore-check = "0.1"
+```
+
+```rust
+use photophore::{layout::*, palette::Scheme, text::*, theme::Theme, widgets::*};
+
+photophore::install(ui.ctx(), Theme::new(Scheme::BLUE)); // every frame is fine
+Column::new().gap(Space::S16).padding(Space::S24)
+    .add(Text::new("Shows").style(TextStyle::Title))
+    .add(TextField::singleline(&mut name).label("Show name"))
+    .add(Row::new().gap(Space::S12).add(Spacer::grow()).add(Button::secondary("Cancel")).add(Button::new("Save")))
+    .show(ui);
+```
+
+## The pieces
+
+See `reference/components.md` (made from the code; every piece with a one-line example).
+Layout and its rules: `reference/layout.md`.
+
+## Rules
+
+- **Spacing** only from the scale: `Space::S4, S8, S12, S16, S24, S32`. Gaps and padding take nothing else.
+- **Text** only from the scale: `TextStyle::Title, Heading, Body, Label, Caption`.
+- **One primary button** per view (`Button::new`); the rest `secondary` or `quiet`. `danger` only for what cannot be undone.
+- **Segmented**: `Raised` is the quiet default; `Block` only for the one main choice of a screen, never beside a primary button.
+- **Names**: every control has one (a visible label, or `IconButton::new(icon, label)`, or `.name(..)`).
+- **Right to left is automatic**: `Theme::direction(Direction::Auto | Ltr | Rtl)`. Never place things by hand from the left; use `Row`/`Column`, and "start"/"end" follow the language.
+- **Colour** from the theme (`photophore::look(ui).tokens`), never hard-coded; it must work in all 12 schemes, 3 finishes, night and day.
+- **Plain egui** goes inside a container through `Egui::new(|ui| ..)`; Photophore pieces go into plain egui with `ui.add(..)` or `Row::..show(ui)`.
+
+## Check what you built
+
+`reference/check.md`. In short:
+
+```rust
+let report = photophore_check::check(Default::default(), |ui| my_screen(ui)).unwrap();
+assert!(report.is_clean(), "{}", report.json());
+report.write(std::path::Path::new("target/check"))?; // ltr.png, rtl.png, report.json
+```
+
+Read the JSON: each finding has a `kind` (contrast, hit_area, spacing, cut_text, overlap, no_name, unknown), the `direction` it was seen in, a `rect` and a `message`. Fix every one; look at the pictures.
+
+## See and drive a running app
+
+`reference/inspection.md`: egui_inspection lets an agent read the widget tree, click, type and take screenshots of a running app; Photophore's names make that tree readable.
+
+## The gallery
+
+`cargo run -p photophore-gallery --release` shows every piece in every theme, from the left and the right.
