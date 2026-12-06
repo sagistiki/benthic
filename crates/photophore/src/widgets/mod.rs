@@ -3,12 +3,14 @@
 
 mod button;
 mod control;
+mod segmented;
 mod slider;
 mod surface;
 mod toggle;
 
 pub use button::{Button, ButtonRole, IconButton};
 pub use control::{ControlSize, State, control, focus_ring, hollow, ring_colour};
+pub use segmented::{Segment, Segmented, SegmentedLook, SegmentedSize};
 pub use slider::Slider;
 pub use surface::Surface;
 pub use toggle::{Checkbox, Radio, Toggle, ToggleSize};
