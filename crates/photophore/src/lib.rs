@@ -2,6 +2,7 @@
 //!
 //! Work in progress: the foundations (colour, shape, motion, theme) come first.
 
+pub mod icon;
 pub mod layout;
 pub mod motion;
 pub mod palette;
