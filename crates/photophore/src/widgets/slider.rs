@@ -296,11 +296,7 @@ impl<'a> Slider<'a> {
         }
         // The handle: a small pill 9 back from the fill's end.
         let at = (to.max(thick - 6.0) - 9.0).max(7.0);
-        let handle = if self.vertical {
-            span(at - 1.5, at + 1.5, 0.0)
-        } else {
-            span(at - 1.5, at + 1.5, 0.0)
-        };
+        let handle = span(at - 1.5, at + 1.5, 0.0);
         let tall = thick - 16.0;
         let handle = if self.vertical {
             Rect::from_center_size(handle.center(), vec2(tall, 3.0))
