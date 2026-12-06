@@ -79,7 +79,8 @@ impl<'a> Progress<'a> {
     }
     /// `done` of `of` steps.
     pub fn steps(done: u32, of: u32) -> Self {
-        let of = of.clamp(1, 64);
+        // (The amount is the real one; how many cells are drawn is decided when painting.)
+        let of = of.max(1);
         Self::of(ProgressKind::Steps(of), done.min(of) as f32 / of as f32)
     }
     /// A ring that knows how far it is, where there is no room for a bar.
@@ -248,7 +249,12 @@ impl<'a> Progress<'a> {
                     ProgressKind::Steps(n) => {
                         let n = n.max(1);
                         let gap = 6.0;
-                        let w = ((bar.width() - gap * (n - 1) as f32) / n as f32).max(1.0);
+                        let w = (bar.width() - gap * (n - 1) as f32) / n as f32;
+                        // (Too many steps for cells of their own: the bar fills as one.)
+                        if w < 6.0 {
+                            track(ui, &look, bar, 0.0, self.value, false);
+                            return;
+                        }
                         let done = (self.value * n as f32).round() as u32;
                         for i in 0..n {
                             let slot = if look.rtl { n - 1 - i } else { i };

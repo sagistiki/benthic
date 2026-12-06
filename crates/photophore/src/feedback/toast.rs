@@ -157,12 +157,23 @@ impl Toasts {
 
     /// Changes a toast in place: a job's progress, its text.
     pub fn update(ctx: &Context, id: u64, f: impl FnOnce(&mut Toast)) {
-        if let Ok(mut q) = queue(ctx).lock()
+        // (The closure runs with the queue let go, so it may push, update or dismiss toasts itself.)
+        let shared = queue(ctx);
+        let Some(mut toast) = shared.lock().ok().and_then(|q| {
+            q.entries
+                .iter()
+                .find(|e| e.id == id)
+                .map(|e| e.toast.clone())
+        }) else {
+            return;
+        };
+        f(&mut toast);
+        if let Ok(mut q) = shared.lock()
             && let Some(e) = q.entries.iter_mut().find(|e| e.id == id)
         {
-            f(&mut e.toast);
-            ctx.request_repaint();
+            e.toast = toast;
         }
+        ctx.request_repaint();
     }
 
     /// Sends a toast away.
@@ -193,7 +204,18 @@ impl Toasts {
         let screen = ctx.content_rect();
         let width = (screen.width() - 32.0).clamp(0.0, 360.0);
         // Where each shown toast stands: the newest at the bottom, 14 apart.
-        let shown = q.entries.len().min(SHOWN);
+        // As many as fit on the screen (at least one), at most four; the rest wait.
+        let room = (screen.height() - 32.0).max(0.0);
+        let mut shown = 0;
+        let mut used = 0.0;
+        for e in q.entries.iter().take(SHOWN) {
+            let h = height(&e.toast) + if shown > 0 { 14.0 } else { 0.0 };
+            if shown > 0 && used + h > room {
+                break;
+            }
+            used += h;
+            shown += 1;
+        }
         let mut rects = vec![Rect::NOTHING; shown];
         let mut bottom = screen.bottom() - 16.0;
         for i in (0..shown).rev() {
@@ -226,7 +248,8 @@ impl Toasts {
                 .map_or(1.0, |t| (1.0 - (now - t) / FADE).clamp(0.0, 1.0) as f32);
             let id = e.id;
             let toast = e.toast.clone();
-            let area = Area::new(Id::unique(("photophore-toast", id)))
+            // (One layer per place, not per toast: a long-running app keeps four, not thousands.)
+            let area = Area::new(Id::unique(("photophore-toast-place", i)))
                 .order(Order::Foreground)
                 .fixed_pos(rect.min)
                 .interactable(true);
@@ -245,7 +268,21 @@ impl Toasts {
                 e.leaving.get_or_insert(now);
             }
         }
-        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        // Frames only while something moves: a toast counting down (until its time is up) or fading.
+        let counting = q
+            .entries
+            .iter()
+            .take(shown)
+            .filter(|e| {
+                e.leaving.is_none()
+                    && e.remaining.is_finite()
+                    && !e.toast.done.is_some_and(|d| d < 1.0)
+            })
+            .map(|e| e.remaining)
+            .fold(f32::INFINITY, f32::min);
+        if !held && counting.is_finite() {
+            ctx.request_repaint_after(std::time::Duration::from_secs_f32(counting.clamp(0.0, 0.4)));
+        }
         if q.entries.iter().any(|e| e.leaving.is_some()) {
             ctx.request_repaint();
         }
