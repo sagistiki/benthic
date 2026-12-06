@@ -5,7 +5,8 @@ An open design and motion system for Rust interfaces, as a layer on egui. Soft s
 ## Status
 
 - 2026-12-06: named (the kit is called Photophore UI; the crate is `photophore`), look and motion chosen in option rounds. Phase 1 design approved by Sagi. Build plan for phase 1a (foundations) written.
-- 2026-12-06, night: every component's look chosen (`docs/design-decisions.md`, rows 18 to 44); the spec updated and approved again; the 1a plan updated to match. No kit code yet.
+- 2026-12-06, night: every component's look chosen (`docs/design-decisions.md`, rows 18 to 44); the spec updated and approved again; the 1a plan updated to match.
+- 2026-12-06, late: this folder is a local git repository (branch `main`, no remote). Task 1 of plan 1a is done and checked (commit `ce02464`: the workspace and OKLCH colour; `cargo test -p photophore palette`, 4 pass). Tasks 2, 4 and 5 can start.
 - 2026-12-06, later: the colour sets were replaced by his own palette of eleven colours and Mono, and the scope was widened to seven phases. The design doc, the decisions log and the 1a plan are updated to match.
 - Next: the look of every component is chosen by him, round by round, before the work is split between agents (each task in its own session, on Opus). No kit code here yet.
 - 2026-12-06, end of day: typography closed (Manrope for Latin, Assistant for Hebrew). Icons: 36 approved after rounds 1 and 2 (heart and link settled); round 3, 42 new icons, waits for his marks.
