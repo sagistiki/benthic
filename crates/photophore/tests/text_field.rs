@@ -416,3 +416,18 @@ fn a_single_line_field_shows_a_line_break_it_was_given_as_a_space() {
     p.type_("c");
     assert_eq!(p.text, "a bc");
 }
+
+#[test]
+fn other_line_separators_are_spaces_in_one_line() {
+    let pasted = "a\u{2028}b\u{2029}c\u{85}d\u{0B}e\u{0C}f";
+    let mut p = Page::new("", false);
+    let rect = p.rect();
+    p.click(rect.center());
+    p.frame(vec![Event::Paste(pasted.into())]);
+    assert_eq!(p.text, "a b c d e f");
+    let mut p = Page::new("", true);
+    let rect = p.rect();
+    p.click(rect.center());
+    p.frame(vec![Event::Paste(pasted.into())]);
+    assert_eq!(p.text, "a\nb\nc\nd\ne\nf");
+}

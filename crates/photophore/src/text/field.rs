@@ -8,7 +8,7 @@
 
 use egui::{Rect, Response, Sense, Stroke, Ui, WidgetInfo, pos2, vec2};
 
-use super::bidi::visual_map;
+use super::bidi::{steers, visual_map};
 use super::edit::{Edit, Pin, Stops, beside, nearest, stops, wrap};
 use super::runs::{draw_runs, paint_text};
 use super::style::{TextStyle, install_fonts};
@@ -97,8 +97,13 @@ fn lay_line(
                 .places
                 .iter()
                 .map(|typed| {
-                    ui.fonts_mut(|f| f.glyph_width(font, letters[*typed]))
-                        .max(0.0)
+                    // (A mark that only steers direction is not drawn and takes no room.)
+                    if steers(letters[*typed]) {
+                        0.0
+                    } else {
+                        ui.fonts_mut(|f| f.glyph_width(font, letters[*typed]))
+                            .max(0.0)
+                    }
                 })
                 .collect(),
         };
@@ -253,6 +258,26 @@ impl<'a> TextField<'a> {
         self.label = label.into();
         self
     }
+}
+
+/// Text typed or pasted, as the field takes it: every kind of line break is one
+/// (a space in a field of one line), a tab is a space, other control signs go.
+fn clean(text: &str, multiline: bool) -> String {
+    text.replace("\r\n", "\n")
+        .chars()
+        .map(|c| match c {
+            '\n' | '\r' | '\u{2028}' | '\u{2029}' | '\u{85}' | '\u{0B}' | '\u{0C}' => {
+                if multiline {
+                    '\n'
+                } else {
+                    ' '
+                }
+            }
+            '\t' => ' ',
+            c => c,
+        })
+        .filter(|c| !c.is_control() || *c == '\n')
+        .collect()
 }
 
 /// Most rows a field of several grows to before it scrolls.
@@ -442,37 +467,14 @@ impl egui::Widget for TextField<'_> {
                 let (mut touched, mut stepped, mut typed_one) = (false, false, false);
                 match event {
                     egui::Event::Text(typed) | egui::Event::Ime(egui::ImeEvent::Commit(typed)) => {
-                        // (In a field of one line a typed line break or tab is a space.)
-                        let typed: String = typed
-                            .chars()
-                            .map(|c| {
-                                if c == '\t' || (!multiline && c == '\n') {
-                                    ' '
-                                } else {
-                                    c
-                                }
-                            })
-                            .filter(|c| !c.is_control() || (multiline && *c == '\n'))
-                            .collect();
+                        let typed = clean(&typed, multiline);
                         typed_one = typed.chars().count() == 1
                             && !typed.chars().any(char::is_whitespace)
                             && edit.selection().is_none();
                         touched |= edit.insert(&typed);
                     }
                     egui::Event::Paste(pasted) => {
-                        // (A line break pasted into a field of one line is a space; a tab is one anywhere.)
-                        let pasted: String = pasted
-                            .replace("\r\n", "\n")
-                            .chars()
-                            .map(|c| {
-                                if c == '\t' || (c == '\n' && !multiline) || c == '\r' {
-                                    ' '
-                                } else {
-                                    c
-                                }
-                            })
-                            .filter(|c| !c.is_control() || *c == '\n')
-                            .collect();
+                        let pasted = clean(&pasted, multiline);
                         touched |= edit.insert(&pasted);
                     }
                     egui::Event::Copy if edit.selection().is_some() => {

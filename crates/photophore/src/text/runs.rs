@@ -9,7 +9,7 @@ use std::sync::Arc;
 
 use egui::{Align2, Color32, Context, FontId, Galley, Painter, Pos2, Rect, Vec2, pos2, vec2};
 
-use super::bidi::{VisualLine, mirrored, steers, visual_map};
+use super::bidi::{VisualLine, joins_before, mirrored, steers, visual_map};
 use super::style::TextStyle;
 
 /// A stretch of a line to hand to egui as one piece.
@@ -58,13 +58,51 @@ pub fn draw_runs(line: &str, map: &VisualLine) -> Vec<DrawRun> {
             }),
         }
     }
-    // A Hebrew stretch goes over as it was typed.
-    for run in runs.iter_mut().filter(|r| r.hebrew) {
+    // A Hebrew stretch goes over as it was typed (egui turns it round itself), without the
+    // marks that only steer direction. A stretch that stands left to right (under an override)
+    // would be turned round too: it goes over a letter at a time, each with its points.
+    let mut out = Vec::with_capacity(runs.len());
+    for run in runs {
+        if !run.hebrew {
+            out.push(run);
+            continue;
+        }
+        let forced = run.places.windows(2).any(|w| w[0] < w[1]);
+        if forced {
+            for place in run.places {
+                let c = letters[place];
+                match out.last_mut() {
+                    Some(DrawRun {
+                        hebrew: true,
+                        text,
+                        places,
+                    }) if joins_before(c) && places.last().is_some_and(|p| p + 1 == place) => {
+                        text.push(c);
+                        places.push(place);
+                    }
+                    _ => out.push(DrawRun {
+                        text: if steers(c) {
+                            String::new()
+                        } else {
+                            c.to_string()
+                        },
+                        hebrew: true,
+                        places: vec![place],
+                    }),
+                }
+            }
+            continue;
+        }
         let mut typed = run.places.clone();
         typed.sort_unstable();
-        run.text = typed.iter().map(|i| letters[*i]).collect();
+        let text = typed
+            .iter()
+            .map(|i| letters[*i])
+            .filter(|c| !steers(*c))
+            .collect();
+        out.push(DrawRun { text, ..run });
     }
-    runs
+    out
 }
 
 /// One line laid in reading order: each run's galley and where it starts, and the line's size.

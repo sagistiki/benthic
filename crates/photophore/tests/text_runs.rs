@@ -156,3 +156,48 @@ fn a_space_between_hebrew_words_paints_no_broken_shape() {
         );
     }
 }
+
+/// The letters drawn by a set line, left to right, without epaint's empty tails.
+fn drawn_line(ctx: &Context, line: &str) -> Vec<char> {
+    let set = set_line(ctx, line, &TextStyle::Body.font_id(), Color32::WHITE, None);
+    let mut glyphs: Vec<(f32, char)> = set
+        .runs
+        .iter()
+        .flat_map(|(x, g)| {
+            g.rows
+                .iter()
+                .flat_map(|r| r.glyphs.iter())
+                .filter(|gl| gl.advance_width > 0.0)
+                .map(move |gl| (x + gl.pos.x, gl.chr))
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    glyphs.sort_by(|a, b| a.0.total_cmp(&b.0));
+    glyphs.into_iter().map(|(_, c)| c).collect()
+}
+
+#[test]
+fn the_arabic_letter_mark_is_not_drawn() {
+    let ctx = ready();
+    let line = "ב\u{061C}ב";
+    let runs = draw_runs(line, &visual_map(line, None));
+    assert!(
+        runs.iter().all(|r| !r.text.contains('\u{061C}')),
+        "{runs:?}"
+    );
+    let with = set_line(&ctx, line, &TextStyle::Body.font_id(), Color32::WHITE, None).width;
+    let without = set_line(&ctx, "בב", &TextStyle::Body.font_id(), Color32::WHITE, None).width;
+    assert!((with - without).abs() < 0.5, "{with} vs {without}");
+}
+
+#[test]
+fn a_hebrew_stretch_under_an_override_is_drawn_as_overridden() {
+    let ctx = ready();
+    // forced left to right: the letters stand in the order typed, from the left
+    assert_eq!(
+        drawn_line(&ctx, "\u{202D}שלום\u{202C}"),
+        ['ש', 'ל', 'ו', 'ם']
+    );
+    // and without the override, as read
+    assert_eq!(drawn_line(&ctx, "שלום"), ['ם', 'ו', 'ל', 'ש']);
+}
