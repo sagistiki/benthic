@@ -6,7 +6,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use egui::{Color32, Context, Id, RawInput, Rect, Ui, UiBuilder, Vec2, pos2, vec2};
-use photophore::layout::{Align, Column, Item, Justify, Piece, Row, Space, Spacer};
+use photophore::layout::{Align, Column, Item, Justify, Piece, Row, Space, Spacer, Stack};
 use photophore::text::{Text, install_fonts};
 use photophore::theme::{Direction, Theme};
 
@@ -344,4 +344,69 @@ fn eight_deep_is_quick() {
     }
     let took = started.elapsed().as_secs_f32();
     assert!(took < 1.6, "100 frames took {took} s");
+}
+
+#[test]
+fn a_stack_is_as_big_as_its_biggest_child_and_draws_in_order() {
+    let ctx = context(Direction::Ltr);
+    let seen = Seen::default();
+    let mut took = Vec2::ZERO;
+    frame(&ctx, 300.0, |ui| {
+        let id = Id::unique("stack");
+        let mut stack = Stack::new()
+            .align(Align::Center, Align::Center)
+            .add(block(&seen, "big", 100.0, 60.0))
+            .add(block(&seen, "small", 40.0, 20.0));
+        took = stack.measure(ui, id, vec2(300.0, f32::INFINITY));
+        Piece::show(
+            &mut stack,
+            ui,
+            id,
+            Rect::from_min_size(pos2(0.0, 0.0), took),
+        );
+    });
+    assert_eq!(took, vec2(100.0, 60.0));
+    let order: Vec<&str> = seen.borrow().iter().map(|(n, _)| *n).collect();
+    assert_eq!(order, ["big", "small"]);
+    assert_eq!(
+        rect_of(&seen, "small").center(),
+        rect_of(&seen, "big").center()
+    );
+    // padding adds round it; Stretch fills
+    let seen = Seen::default();
+    frame(&ctx, 300.0, |ui| {
+        let id = Id::unique("stack");
+        let mut stack = Stack::new()
+            .padding(Space::S8)
+            .align(Align::Stretch, Align::Stretch)
+            .add(block(&seen, "big", 100.0, 60.0))
+            .add(block(&seen, "small", 40.0, 20.0));
+        took = stack.measure(ui, id, vec2(300.0, f32::INFINITY));
+        Piece::show(
+            &mut stack,
+            ui,
+            id,
+            Rect::from_min_size(pos2(0.0, 0.0), took),
+        );
+    });
+    assert_eq!(took, vec2(116.0, 76.0));
+    assert_eq!(
+        rect_of(&seen, "small"),
+        Rect::from_min_size(pos2(8.0, 8.0), vec2(100.0, 60.0))
+    );
+}
+
+#[test]
+fn a_stack_starts_on_the_right_from_the_right() {
+    let ctx = context(Direction::Rtl);
+    let seen = Seen::default();
+    frame(&ctx, 300.0, |ui| {
+        Stack::new()
+            .add(block(&seen, "big", 100.0, 60.0))
+            .add(block(&seen, "small", 40.0, 20.0))
+            .show(ui);
+    });
+    // the stack takes the width it is shown in; Start is its right
+    assert_eq!(rect_of(&seen, "small").right(), 300.0);
+    assert_eq!(rect_of(&seen, "small").top(), 0.0);
 }

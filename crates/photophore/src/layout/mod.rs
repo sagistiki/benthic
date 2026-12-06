@@ -6,8 +6,10 @@ mod egui_piece;
 mod flex;
 mod piece;
 mod space;
+mod stack;
 
 pub use egui_piece::Egui;
 pub use flex::{Column, Justify, Row};
 pub use piece::{Align, Item, Piece, Spacer};
 pub use space::Space;
+pub use stack::Stack;
