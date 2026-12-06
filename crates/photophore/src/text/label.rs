@@ -1,0 +1,56 @@
+//! A label in the text scale.
+
+use egui::{Align2, Color32, Response, Sense, Ui, Widget, WidgetInfo};
+
+use super::runs::{measure, paint_text};
+use super::style::{TextStyle, install_fonts};
+
+/// A label in the text scale, in the theme's text colour unless told otherwise.
+/// Publishes its text as its name.
+pub struct Text<'a> {
+    text: &'a str,
+    style: TextStyle,
+    colour: Option<Color32>,
+}
+
+impl<'a> Text<'a> {
+    pub fn new(text: &'a str) -> Self {
+        Self {
+            text,
+            style: TextStyle::Body,
+            colour: None,
+        }
+    }
+
+    pub fn style(self, style: TextStyle) -> Self {
+        Self { style, ..self }
+    }
+
+    pub fn colour(self, colour: Color32) -> Self {
+        Self {
+            colour: Some(colour),
+            ..self
+        }
+    }
+}
+
+impl Widget for Text<'_> {
+    fn ui(self, ui: &mut Ui) -> Response {
+        install_fonts(ui.ctx());
+        let (size, from_right) = measure(ui.ctx(), self.text, self.style);
+        let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
+        if ui.is_rect_visible(rect) {
+            let colour = self.colour.unwrap_or_else(|| crate::look(ui).tokens.text);
+            // A line set from the right starts at the right.
+            let (at, anchor) = if from_right {
+                (rect.right_top(), Align2::RIGHT_TOP)
+            } else {
+                (rect.left_top(), Align2::LEFT_TOP)
+            };
+            paint_text(ui.painter(), at, anchor, self.text, self.style, colour);
+        }
+        let text = self.text.to_owned();
+        response.widget_info(|| WidgetInfo::labeled(egui::Role::Label, true, text.clone()));
+        response
+    }
+}
