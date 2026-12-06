@@ -3,16 +3,14 @@
 
 use egui::epaint::Shadow;
 use egui::{
-    Color32, Id, Pos2, Rect, Response, Sense, Shape, Stroke, Ui, Vec2, Widget, WidgetInfo, pos2,
-    vec2,
+    Color32, Id, Pos2, Rect, Response, Shape, Stroke, Ui, Vec2, Widget, WidgetInfo, pos2, vec2,
 };
 
-use super::control::{State, control, focus_ring, hollow};
+use super::control::{State, control, focus_ring, hollow, piece_in_hollow};
 use crate::layout::Piece;
 use crate::motion::spring;
 use crate::palette::mix;
 use crate::shape::{Softness, outline};
-use crate::surface::{Role, surface_in};
 use crate::text::{SetLine, TextStyle, install_fonts, set_line};
 use crate::theme::Look;
 
@@ -233,7 +231,7 @@ fn paint_switch(ui: &Ui, look: &Look, track: Rect, at: f32, state: State) {
             mix(t.raised, Color32::WHITE, 0.36),
             look.night * (1.0 - on),
         );
-        surface_in(ui, &round, knob, d / 2.0, Role::Raised, 0.0, fill, t.text);
+        piece_in_hollow(ui, &round, knob, d / 2.0, fill);
     } else {
         let fill = mix(t.bg, t.text, 0.24 + 0.10 * look.night);
         ui.painter().add(Shape::convex_polygon(
@@ -247,10 +245,7 @@ fn paint_switch(ui: &Ui, look: &Look, track: Rect, at: f32, state: State) {
 impl Widget for Toggle<'_> {
     fn ui(mut self, ui: &mut Ui) -> Response {
         let size = natural(ui, self.size.switch(), self.label);
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let id =
-            ui.next_auto_id()
-                .with(("photophore toggle", rect.min.x as i32, rect.min.y as i32));
+        let (id, rect) = super::control::place(ui, size);
         self.draw(ui, id, rect)
     }
 }
@@ -399,10 +394,7 @@ fn paint_box(ui: &Ui, look: &Look, rect: Rect, checked: bool, mixed: bool, state
 impl Widget for Checkbox<'_> {
     fn ui(mut self, ui: &mut Ui) -> Response {
         let size = natural(ui, Vec2::splat(self.size.side()), self.label);
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let id =
-            ui.next_auto_id()
-                .with(("photophore checkbox", rect.min.x as i32, rect.min.y as i32));
+        let (id, rect) = super::control::place(ui, size);
         self.draw(ui, id, rect)
     }
 }
@@ -507,10 +499,7 @@ fn paint_radio(ui: &Ui, look: &Look, rect: Rect, on: bool, state: State) {
 impl<T: PartialEq + Clone> Widget for Radio<'_, T> {
     fn ui(mut self, ui: &mut Ui) -> Response {
         let size = natural(ui, Vec2::splat(self.size.side()), Some(self.label));
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let id = ui
-            .next_auto_id()
-            .with(("photophore radio", rect.min.x as i32, rect.min.y as i32));
+        let (id, rect) = super::control::place(ui, size);
         self.draw(ui, id, rect)
     }
 }

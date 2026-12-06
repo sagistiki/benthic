@@ -48,6 +48,8 @@ impl Piece for Egui<'_> {
             return;
         };
         let mut child = ui.new_child(UiBuilder::new().scope_id(id).max_rect(rect));
+        // (Plain egui content that does not fit is cut at its own edge, not over its neighbour.)
+        child.set_clip_rect(ui.clip_rect().intersect(rect));
         add(&mut child);
         let size = child.min_rect().size();
         let near = |a: Option<Vec2>| a.is_some_and(|a| (a - size).length() <= 0.5);

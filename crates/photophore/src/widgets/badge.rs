@@ -239,10 +239,8 @@ impl<'a> Chip<'a> {
 
     pub fn show(self, ui: &mut Ui) -> ChipResponse {
         let size = vec2(self.pill.width(ui), self.pill.height);
-        let (rect, response) = ui.allocate_exact_size(size, Sense::hover());
-        let id = ui
-            .next_auto_id()
-            .with(("photophore chip", rect.min.x as i32, rect.min.y as i32));
+        let (id, rect) = super::control::place(ui, size);
+        let response = ui.interact(rect, id.with("photophore chip body"), Sense::hover());
         self.draw(ui, id, rect, response)
     }
 

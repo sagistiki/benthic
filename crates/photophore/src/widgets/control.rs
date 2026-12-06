@@ -79,6 +79,14 @@ pub(crate) fn control_with(
     (response, state)
 }
 
+/// Takes room for a widget of `size` in a plain egui layout, and its id. The id comes in
+/// the order widgets are added (as egui's own), so focus, springs and timers stay with a
+/// widget that moves (a scroll, a label that changes its width).
+pub(crate) fn place(ui: &mut Ui, size: egui::Vec2) -> (Id, Rect) {
+    let (id, room) = ui.allocate_space(size);
+    (id, ui.layout().align_size_within_rect(size, room))
+}
+
 /// The colour of the focus ring: the accent by day, a lighter accent by night.
 pub fn ring_colour(look: &Look) -> Color32 {
     let t = &look.tokens;
@@ -92,6 +100,46 @@ pub fn focus_ring(ui: &Ui, look: &Look, rect: Rect, radius: f32) {
         ring,
         Stroke::new(2.0, ring_colour(look)),
     ));
+}
+
+/// A raised piece standing in a hollow (a switch's knob, the chosen segment): a soft
+/// two-layer shadow at rest, the fill, and a fine edge lit from above.
+pub(crate) fn piece_in_hollow(ui: &Ui, look: &Look, rect: Rect, radius: f32, fill: Color32) {
+    let p = ui.painter();
+    let strength = 0.5 + 0.5 * look.night;
+    let corner = radius.clamp(0.0, 255.0) as u8;
+    for (offset, blur, alpha) in [(1i8, 3u8, 0.22f32), (4, 12, 0.20)] {
+        let shade = egui::epaint::Shadow {
+            offset: [0, offset],
+            blur,
+            spread: 0,
+            color: Color32::from_black_alpha((alpha * strength * 255.0) as u8),
+        };
+        p.add(shade.as_shape(rect, corner));
+    }
+    p.add(Shape::convex_polygon(
+        outline(rect, radius, look.softness),
+        fill,
+        Stroke::NONE,
+    ));
+    let (top, bottom) = (
+        mix(
+            Color32::from_black_alpha(8),
+            Color32::from_white_alpha(34),
+            look.night,
+        ),
+        mix(
+            Color32::from_black_alpha(24),
+            Color32::from_white_alpha(8),
+            look.night,
+        ),
+    );
+    hairline(
+        p,
+        outline(rect.shrink(0.5), (radius - 0.5).max(0.0), look.softness),
+        top,
+        bottom,
+    );
 }
 
 /// A hollow in the page: a fill, a quiet edge, and a shade along its inside top.

@@ -275,7 +275,9 @@ impl<'a> Slider<'a> {
         };
         // The fill: 3 in from the track, never shorter than its own width, so it is never a sliver.
         let to = t * length;
-        let fill = span(0.0, to.max(thick - 6.0), thick).shrink(3.0);
+        // (Its end never past the bar's, however short the bar.)
+        let reach = to.max(thick - 6.0).min(length);
+        let fill = span(0.0, reach, thick).shrink(3.0);
         ui.painter().add(Shape::convex_polygon(
             outline(fill, 6.5, look.softness),
             accent,
@@ -283,8 +285,9 @@ impl<'a> Slider<'a> {
         ));
         if self.ticks >= 2 {
             for i in 0..self.ticks {
-                let d = (i as f32 / (self.ticks - 1) as f32 * length).clamp(9.0, length - 9.0);
-                let inside = d <= to.max(thick - 6.0);
+                let edge = 9f32.min(length / 2.0);
+                let d = (i as f32 / (self.ticks - 1) as f32 * length).clamp(edge, length - edge);
+                let inside = d <= reach;
                 let colour = if inside {
                     tk.on_accent.gamma_multiply(0.75)
                 } else {
@@ -295,7 +298,7 @@ impl<'a> Slider<'a> {
             }
         }
         // The handle: a small pill 9 back from the fill's end.
-        let at = (to.max(thick - 6.0) - 9.0).max(7.0);
+        let at = (reach - 9.0).max(7.0).min(length - 3.0).max(0.0);
         let handle = span(at - 1.5, at + 1.5, 0.0);
         let tall = thick - 16.0;
         let handle = if self.vertical {
@@ -337,7 +340,7 @@ impl<'a> Slider<'a> {
                 });
             let text = format!("{:.*}", decimals, *self.value);
             let line = set_line(ui.ctx(), &text, &strong(12.0), tk.bg, None);
-            let end = span(to.max(thick - 6.0), to.max(thick - 6.0), 0.0).center();
+            let end = span(reach, reach, 0.0).center();
             let plate = Rect::from_center_size(
                 end - vec2(0.0, 32.0),
                 vec2((line.width + 16.0).max(38.0), 24.0),
@@ -363,10 +366,7 @@ impl<'a> Slider<'a> {
 impl Widget for Slider<'_> {
     fn ui(mut self, ui: &mut Ui) -> Response {
         let size = self.natural(vec2(ui.available_width(), ui.available_height()));
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let id =
-            ui.next_auto_id()
-                .with(("photophore slider", rect.min.x as i32, rect.min.y as i32));
+        let (id, rect) = super::control::place(ui, size);
         self.draw(ui, id, rect)
     }
 }

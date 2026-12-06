@@ -2,8 +2,8 @@
 //! the quiet one text alone.
 
 use egui::{
-    Color32, FontFamily, FontId, Id, Rect, Response, Sense, Shape, Stroke, Ui, Vec2, Widget,
-    WidgetInfo, pos2, vec2,
+    Color32, FontFamily, FontId, Id, Rect, Response, Shape, Stroke, Ui, Vec2, Widget, WidgetInfo,
+    pos2, vec2,
 };
 
 use super::control::{ControlSize, State, control, focus_ring};
@@ -351,10 +351,7 @@ impl<'a> Button<'a> {
 impl Widget for Button<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let size = self.natural(ui);
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let id =
-            ui.next_auto_id()
-                .with(("photophore button", rect.min.x as i32, rect.min.y as i32));
+        let (id, rect) = super::control::place(ui, size);
         self.draw(ui, id, rect)
     }
 }
@@ -422,12 +419,7 @@ impl<'a> IconButton<'a> {
 impl Widget for IconButton<'_> {
     fn ui(self, ui: &mut Ui) -> Response {
         let h = self.size.height();
-        let (rect, _) = ui.allocate_exact_size(Vec2::splat(h), Sense::hover());
-        let id = ui.next_auto_id().with((
-            "photophore icon button",
-            rect.min.x as i32,
-            rect.min.y as i32,
-        ));
+        let (id, rect) = super::control::place(ui, Vec2::splat(h));
         self.draw(ui, id, rect)
     }
 }

@@ -7,13 +7,13 @@ use egui::{
 };
 
 use super::button::strong;
-use super::control::{control_with, hollow, ring_colour};
+use super::control::{control_with, hollow, piece_in_hollow, ring_colour};
 use crate::icon::Icon;
 use crate::layout::Piece;
 use crate::motion::spring;
 use crate::palette::mix;
 use crate::shape::outline;
-use crate::surface::{Role, surface};
+use crate::surface::{Role, fill_of};
 use crate::text::{SetLine, TextStyle, install_fonts, set_line};
 use crate::theme::Look;
 
@@ -301,7 +301,7 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
             let r = Rect::from_min_size(ra.min + (rb.min - ra.min) * f, ra.size());
             match self.look {
                 SegmentedLook::Raised => {
-                    surface(ui, look, r, r.height() * 0.30, Role::Raised, 0.0);
+                    piece_in_hollow(ui, look, r, r.height() * 0.30, fill_of(look, Role::Raised));
                 }
                 SegmentedLook::Block => {
                     let fill = if self.enabled {
@@ -380,10 +380,7 @@ impl<T: PartialEq + Clone> Widget for Segmented<'_, T> {
     fn ui(mut self, ui: &mut Ui) -> Response {
         let size = self.natural(ui);
         let size = vec2(size.x.min(ui.available_width().max(0.0)), size.y);
-        let (rect, _) = ui.allocate_exact_size(size, Sense::hover());
-        let id =
-            ui.next_auto_id()
-                .with(("photophore segmented", rect.min.x as i32, rect.min.y as i32));
+        let (id, rect) = super::control::place(ui, size);
         self.draw(ui, id, rect)
     }
 }
