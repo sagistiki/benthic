@@ -1,6 +1,6 @@
 //! Shapes: the squircle, and how soft every corner is.
 
-use egui::{pos2, Pos2, Rect};
+use egui::{Pos2, Rect, pos2};
 
 /// How soft every corner of the interface is. Sagi chose Soft (`docs/design-decisions.md` row 5).
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -72,10 +72,18 @@ fn superellipse(rect: Rect, extent: f32, power: f32) -> Vec<Pos2> {
         .map(|i| {
             let t = i as f32 / STEPS as f32 * std::f32::consts::FRAC_PI_2;
             // At a quarter turn the cosine comes out a hair below zero, and a power of that is not a number.
-            (extent * t.cos().max(0.0).powf(e), extent * t.sin().max(0.0).powf(e))
+            (
+                extent * t.cos().max(0.0).powf(e),
+                extent * t.sin().max(0.0).powf(e),
+            )
         })
         .collect();
-    let (l, r, t, b) = (rect.left() + extent, rect.right() - extent, rect.top() + extent, rect.bottom() - extent);
+    let (l, r, t, b) = (
+        rect.left() + extent,
+        rect.right() - extent,
+        rect.top() + extent,
+        rect.bottom() - extent,
+    );
     let mut points = Vec::with_capacity(4 * (STEPS + 1));
     points.extend(quarter.iter().map(|&(x, y)| pos2(l - x, t - y))); // left side up to the top
     points.extend(quarter.iter().rev().map(|&(x, y)| pos2(r + x, t - y))); // top across to the right
@@ -96,40 +104,61 @@ mod tests {
             (b - a).x * (c - b).y - (b - a).y * (c - b).x >= -1e-3
         })
     }
-    #[test] fn a_squircle_is_finite_convex_and_inside_its_rect() {
+    #[test]
+    fn a_squircle_is_finite_convex_and_inside_its_rect() {
         let rect = Rect::from_min_size(pos2(10.0, 20.0), vec2(200.0, 60.0));
         for radius in [0.0, 4.0, 14.0, 30.0, 500.0] {
             let p = squircle(rect, radius);
-            assert!(p.iter().all(|q| q.x.is_finite() && q.y.is_finite()), "radius {radius}");
-            assert!(p.iter().all(|q| rect.expand(0.01).contains(*q)), "radius {radius}");
+            assert!(
+                p.iter().all(|q| q.x.is_finite() && q.y.is_finite()),
+                "radius {radius}"
+            );
+            assert!(
+                p.iter().all(|q| rect.expand(0.01).contains(*q)),
+                "radius {radius}"
+            );
             assert!(convex(&p), "radius {radius}");
         }
     }
-    #[test] fn a_squircle_is_the_same_on_both_sides() {
+    #[test]
+    fn a_squircle_is_the_same_on_both_sides() {
         let rect = Rect::from_center_size(pos2(0.0, 0.0), vec2(120.0, 80.0));
         let p = squircle(rect, 20.0);
         for q in &p {
-            assert!(p.iter().any(|m| (m.x + q.x).abs() < 1e-3 && (m.y - q.y).abs() < 1e-3));
+            assert!(
+                p.iter()
+                    .any(|m| (m.x + q.x).abs() < 1e-3 && (m.y - q.y).abs() < 1e-3)
+            );
         }
     }
-    #[test] fn it_passes_where_a_circle_of_that_radius_would() {
+    #[test]
+    fn it_passes_where_a_circle_of_that_radius_would() {
         // On the corner's diagonal, within a third of a point.
         let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 200.0));
         let r = 20.0_f32;
         let on_circle = r * (1.0 - std::f32::consts::FRAC_1_SQRT_2);
-        let nearest = squircle(rect, r).iter().map(|q| (q.x - q.y).abs() + (q.x - on_circle).abs()).fold(f32::MAX, f32::min);
+        let nearest = squircle(rect, r)
+            .iter()
+            .map(|q| (q.x - q.y).abs() + (q.x - on_circle).abs())
+            .fold(f32::MAX, f32::min);
         assert!(nearest < 0.7, "{nearest}");
     }
-    #[test] fn nothing_for_a_rect_with_no_area() {              // Review Focus 1
+    #[test]
+    fn nothing_for_a_rect_with_no_area() {
+        // Review Focus 1
         assert!(squircle(Rect::from_min_size(pos2(0.0, 0.0), vec2(0.0, 40.0)), 10.0).is_empty());
         assert!(squircle(Rect::from_min_max(pos2(10.0, 10.0), pos2(0.0, 0.0)), 10.0).is_empty());
         assert!(squircle(Rect::NAN, 10.0).is_empty());
     }
-    #[test] fn softness_scales_the_radius() {
+    #[test]
+    fn softness_scales_the_radius() {
         assert_eq!(Softness::default(), Softness::Soft);
         let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(200.0, 100.0));
         assert_eq!(outline(rect, 20.0, Softness::Soft), squircle(rect, 20.0));
-        assert_eq!(outline(rect, 20.0, Softness::Crisp), squircle(rect, 20.0 * 0.55));
+        assert_eq!(
+            outline(rect, 20.0, Softness::Crisp),
+            squircle(rect, 20.0 * 0.55)
+        );
         assert_eq!(corner_radius(rect, 20.0, Softness::Softer), 30.0);
         assert_eq!(corner_radius(rect, 20.0, Softness::Round), 28.0);
         let small = Rect::from_min_size(pos2(0.0, 0.0), vec2(120.0, 40.0));

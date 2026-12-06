@@ -9,6 +9,6 @@ mod tokens;
 mod tones;
 
 pub use oklch::{colour_of, contrast, fit, mix, oklab_to_linear, oklch, to_oklch};
-pub use scheme::{deepen, Scheme, DAY_PAGE};
+pub use scheme::{DAY_PAGE, Scheme, deepen};
 pub use tokens::Tokens;
-pub use tones::{own_step, tones, Strength, TONE_LIGHTNESS, TONE_STEPS};
+pub use tones::{Strength, TONE_LIGHTNESS, TONE_STEPS, own_step, tones};

@@ -14,12 +14,21 @@ pub struct Motion {
 }
 
 /// Colours and fades, in every character.
-pub const SMOOTH: Motion = Motion { stiffness: 260.0, damping: 1.0 };
+pub const SMOOTH: Motion = Motion {
+    stiffness: 260.0,
+    damping: 1.0,
+};
 /// A whole theme changing: over before the eye dwells on the in-between.
-pub const THEME: Motion = Motion { stiffness: 620.0, damping: 1.0 };
+pub const THEME: Motion = Motion {
+    stiffness: 620.0,
+    damping: 1.0,
+};
 
 /// What every spring becomes when the theme asks for reduced motion.
-const REDUCED: Motion = Motion { stiffness: 1400.0, damping: 1.0 };
+const REDUCED: Motion = Motion {
+    stiffness: 1400.0,
+    damping: 1.0,
+};
 
 /// Where a spring is and how fast it moves.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -38,7 +47,7 @@ impl Spring {
     pub fn step(&mut self, target: f32, dt: f32, motion: Motion) -> bool {
         let rests = |s: &Spring| s.x == target && s.v == 0.0;
         // An empty or broken frame changes nothing; a long one counts as a twentieth of a second.
-        if !(dt > 0.0) {
+        if dt.is_nan() || dt <= 0.0 {
             return rests(self);
         }
         let dt = dt.min(0.05);
@@ -73,27 +82,54 @@ impl Character {
     /// What follows a finger: a press, a switch.
     pub fn touch(self) -> Motion {
         match self {
-            Character::Snappy => Motion { stiffness: 520.0, damping: 0.62 },
-            Character::Bouncy => Motion { stiffness: 380.0, damping: 0.40 },
-            Character::Crisp => Motion { stiffness: 1100.0, damping: 1.0 },
+            Character::Snappy => Motion {
+                stiffness: 520.0,
+                damping: 0.62,
+            },
+            Character::Bouncy => Motion {
+                stiffness: 380.0,
+                damping: 0.40,
+            },
+            Character::Crisp => Motion {
+                stiffness: 1100.0,
+                damping: 1.0,
+            },
         }
     }
 
     /// What moves across: a selection, a toast.
     pub fn travel(self) -> Motion {
         match self {
-            Character::Snappy => Motion { stiffness: 520.0, damping: 0.80 },
-            Character::Bouncy => Motion { stiffness: 360.0, damping: 0.50 },
-            Character::Crisp => Motion { stiffness: 900.0, damping: 0.95 },
+            Character::Snappy => Motion {
+                stiffness: 520.0,
+                damping: 0.80,
+            },
+            Character::Bouncy => Motion {
+                stiffness: 360.0,
+                damping: 0.50,
+            },
+            Character::Crisp => Motion {
+                stiffness: 900.0,
+                damping: 0.95,
+            },
         }
     }
 
     /// Rows coming in.
     pub fn arrive(self) -> Motion {
         match self {
-            Character::Snappy => Motion { stiffness: 220.0, damping: 0.85 },
-            Character::Bouncy => Motion { stiffness: 170.0, damping: 0.58 },
-            Character::Crisp => Motion { stiffness: 520.0, damping: 1.0 },
+            Character::Snappy => Motion {
+                stiffness: 220.0,
+                damping: 0.85,
+            },
+            Character::Bouncy => Motion {
+                stiffness: 170.0,
+                damping: 0.58,
+            },
+            Character::Crisp => Motion {
+                stiffness: 520.0,
+                damping: 1.0,
+            },
         }
     }
 
@@ -121,11 +157,20 @@ pub fn spring(ui: &Ui, id: Id, target: f32, motion: Motion) -> f32 {
 /// The same, starting at `start`.
 pub fn spring_from(ui: &Ui, id: Id, start: f32, target: f32, motion: Motion) -> f32 {
     // With reduced motion every spring is a short glide with no bounce.
-    let motion = if crate::theme(ui.ctx()).reduced_motion { REDUCED } else { motion };
+    let motion = if crate::theme(ui.ctx()).reduced_motion {
+        REDUCED
+    } else {
+        motion
+    };
     let dt = ui.input(|i| i.stable_dt);
-    let mut kept = ui.ctx().data_mut(|d| *d.get_temp_mut_or_default::<Kept>(id));
+    let mut kept = ui
+        .ctx()
+        .data_mut(|d| *d.get_temp_mut_or_default::<Kept>(id));
     if !kept.started {
-        kept = Kept { spring: Spring::at(start), started: true };
+        kept = Kept {
+            spring: Spring::at(start),
+            started: true,
+        };
     }
     if !kept.spring.step(target, dt, motion) {
         ui.ctx().request_repaint();
@@ -138,32 +183,47 @@ pub fn spring_from(ui: &Ui, id: Id, start: f32, target: f32, motion: Motion) -> 
 mod tests {
     use super::*;
 
-    fn run(motion: Motion, hz: f32, seconds: f32) -> (f32, f32) { // (where it ends, the furthest it got)
+    fn run(motion: Motion, hz: f32, seconds: f32) -> (f32, f32) {
+        // (where it ends, the furthest it got)
         let mut s = Spring::at(0.0);
         let mut peak = 0.0_f32;
-        for _ in 0..(seconds * hz) as usize { s.step(1.0, 1.0 / hz, motion); peak = peak.max(s.x); }
+        for _ in 0..(seconds * hz) as usize {
+            s.step(1.0, 1.0 / hz, motion);
+            peak = peak.max(s.x);
+        }
         (s.x, peak)
     }
-    #[test] fn every_character_arrives() {
+    #[test]
+    fn every_character_arrives() {
         for c in [Character::Snappy, Character::Bouncy, Character::Crisp] {
             for m in [c.touch(), c.travel(), c.arrive()] {
                 assert_eq!(run(m, 60.0, 2.0).0, 1.0, "{c:?} {m:?}");
             }
         }
     }
-    #[test] fn snappy_overshoots_a_little_bouncy_more_crisp_not_at_all() {
+    #[test]
+    fn snappy_overshoots_a_little_bouncy_more_crisp_not_at_all() {
         let peak = |m| run(m, 240.0, 2.0).1;
         assert!((1.05..1.12).contains(&peak(Character::Snappy.touch())));
         assert!((1.20..1.30).contains(&peak(Character::Bouncy.touch())));
         assert!(peak(Character::Crisp.touch()) <= 1.001);
         assert!(peak(SMOOTH) <= 1.001);
     }
-    #[test] fn the_frame_rate_does_not_change_the_motion() {
-        let at = |hz: f32| { let mut s = Spring::at(0.0); for _ in 0..(0.2 * hz) as usize { s.step(1.0, 1.0 / hz, Character::Snappy.touch()); } s.x };
+    #[test]
+    fn the_frame_rate_does_not_change_the_motion() {
+        let at = |hz: f32| {
+            let mut s = Spring::at(0.0);
+            for _ in 0..(0.2 * hz) as usize {
+                s.step(1.0, 1.0 / hz, Character::Snappy.touch());
+            }
+            s.x
+        };
         assert!((at(60.0) - at(240.0)).abs() < 0.01);
         assert!((at(30.0) - at(240.0)).abs() < 0.02);
     }
-    #[test] fn a_long_frame_and_an_empty_one() {                  // Review Focus 2
+    #[test]
+    fn a_long_frame_and_an_empty_one() {
+        // Review Focus 2
         let mut s = Spring::at(0.0);
         s.step(1.0, 60.0, Character::Bouncy.touch());
         assert!(s.x.is_finite() && s.v.is_finite());
@@ -172,10 +232,13 @@ mod tests {
         assert_eq!(s, before);
         s.step(1.0, f32::NAN, Character::Bouncy.touch());
         assert_eq!(s, before);
-        for _ in 0..200 { s.step(1.0, 60.0, Character::Bouncy.touch()); }
+        for _ in 0..200 {
+            s.step(1.0, 60.0, Character::Bouncy.touch());
+        }
         assert_eq!(s.x, 1.0);
     }
-    #[test] fn the_default_character_is_snappy() {
+    #[test]
+    fn the_default_character_is_snappy() {
         assert_eq!(Character::default(), Character::Snappy);
         assert_eq!(Character::Snappy.stagger(), 0.045);
     }

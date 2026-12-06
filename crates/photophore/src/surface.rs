@@ -38,7 +38,15 @@ pub fn surface(ui: &Ui, look: &Look, rect: Rect, radius: f32, role: Role, lift: 
 
 /// A floating surface (toolbar, menu, dialog, toast, command palette): as `surface`, in `look.floating_finish`.
 pub fn floating(ui: &Ui, look: &Look, rect: Rect, radius: f32, role: Role, lift: f32) -> Painted {
-    draw(ui.painter(), look, look.floating_finish, rect, radius, role, lift)
+    draw(
+        ui.painter(),
+        look,
+        look.floating_finish,
+        rect,
+        radius,
+        role,
+        lift,
+    )
 }
 
 /// The fill a role gets in this look, before any finish is applied.
@@ -59,18 +67,39 @@ fn fill_in(look: &Look, finish: Finish, role: Role) -> Color32 {
     }
 }
 
-fn draw(p: &Painter, look: &Look, finish: Finish, rect: Rect, radius: f32, role: Role, lift: f32) -> Painted {
+fn draw(
+    p: &Painter,
+    look: &Look,
+    finish: Finish,
+    rect: Rect,
+    radius: f32,
+    role: Role,
+    lift: f32,
+) -> Painted {
     let fill = fill_in(look, finish, role);
-    let ink = if role == Role::Accent { look.tokens.on_accent } else { look.tokens.text };
+    let ink = if role == Role::Accent {
+        look.tokens.on_accent
+    } else {
+        look.tokens.text
+    };
     let painted = Painted { fill, ink };
     let has_area = |v: f32| v.is_finite() && v > 0.0;
     if !has_area(rect.width()) || !has_area(rect.height()) {
         return painted;
     }
-    let radius = if radius.is_finite() { radius.max(0.0) } else { 0.0 };
-    let lift = if lift.is_finite() { lift.clamp(0.0, 1.5) } else { 0.0 };
+    let radius = if radius.is_finite() {
+        radius.max(0.0)
+    } else {
+        0.0
+    };
+    let lift = if lift.is_finite() {
+        lift.clamp(0.0, 1.5)
+    } else {
+        0.0
+    };
     let shape = |r: Rect| outline(r, radius, look.softness);
-    let corner = CornerRadius::same(corner_radius(rect, radius, look.softness).clamp(0.0, 255.0) as u8);
+    let corner =
+        CornerRadius::same(corner_radius(rect, radius, look.softness).clamp(0.0, 255.0) as u8);
     let night = look.night.clamp(0.0, 1.0);
 
     if role == Role::Well {
@@ -81,7 +110,10 @@ fn draw(p: &Painter, look: &Look, finish: Finish, rect: Rect, radius: f32, role:
             let light = Color32::from_white_alpha(lerp(200.0, 22.0, night));
             hairline(p, shape(rect.shrink(0.5)), shade, light);
         } else {
-            p.add(Shape::closed_line(shape(rect.shrink(0.5)), Stroke::new(1.0, look.tokens.line)));
+            p.add(Shape::closed_line(
+                shape(rect.shrink(0.5)),
+                Stroke::new(1.0, look.tokens.line),
+            ));
         }
         return painted;
     }
@@ -92,20 +124,44 @@ fn draw(p: &Painter, look: &Look, finish: Finish, rect: Rect, radius: f32, role:
                 // Lit from the upper left, shaded to the lower right.
                 let light = Color32::from_white_alpha(lerp(210.0, 20.0, night));
                 let shade = Color32::from_black_alpha(lerp(46.0, 150.0, night));
-                p.add(Shadow { offset: [-5, -5], blur: 12, spread: 0, color: light }.as_shape(rect, corner));
-                p.add(Shadow { offset: [6, 6], blur: 14, spread: 0, color: shade }.as_shape(rect, corner));
+                p.add(
+                    Shadow {
+                        offset: [-5, -5],
+                        blur: 12,
+                        spread: 0,
+                        color: light,
+                    }
+                    .as_shape(rect, corner),
+                );
+                p.add(
+                    Shadow {
+                        offset: [6, 6],
+                        blur: 14,
+                        spread: 0,
+                        color: shade,
+                    }
+                    .as_shape(rect, corner),
+                );
             }
             _ => shadow(p, rect, corner, lift, look.tokens.shadow),
         }
     }
     if finish == Finish::Satin {
-        let (top, bottom) = (mix(fill, Color32::WHITE, 0.075), mix(fill, Color32::BLACK, 0.075 * 1.3));
+        let (top, bottom) = (
+            mix(fill, Color32::WHITE, 0.075),
+            mix(fill, Color32::BLACK, 0.075 * 1.3),
+        );
         fill_down(p, shape(rect), top, bottom);
     } else {
         p.add(Shape::convex_polygon(shape(rect), fill, Stroke::NONE));
     }
     if finish != Finish::Clay {
-        hairline(p, shape(rect.shrink(0.5)), look.tokens.edge_top, look.tokens.edge_bottom);
+        hairline(
+            p,
+            shape(rect.shrink(0.5)),
+            look.tokens.edge_top,
+            look.tokens.edge_bottom,
+        );
     }
     painted
 }
@@ -117,10 +173,23 @@ fn lerp(a: f32, b: f32, t: f32) -> u8 {
 /// Two shadows: a tight one that grounds the surface and a wide one that lifts it.
 fn shadow(p: &Painter, rect: Rect, corner: CornerRadius, lift: f32, strength: f32) {
     let black = |a: f32| Color32::from_black_alpha((a * strength * 255.0).clamp(0.0, 255.0) as u8);
-    p.add(Shadow { offset: [0, 1], blur: 3, spread: 0, color: black(0.22) }.as_shape(rect, corner));
     p.add(
-        Shadow { offset: [0, (4.0 + 8.0 * lift) as i8], blur: (12.0 + 20.0 * lift) as u8, spread: 0, color: black(0.20 + 0.12 * lift) }
-            .as_shape(rect, corner),
+        Shadow {
+            offset: [0, 1],
+            blur: 3,
+            spread: 0,
+            color: black(0.22),
+        }
+        .as_shape(rect, corner),
+    );
+    p.add(
+        Shadow {
+            offset: [0, (4.0 + 8.0 * lift) as i8],
+            blur: (12.0 + 20.0 * lift) as u8,
+            spread: 0,
+            color: black(0.20 + 0.12 * lift),
+        }
+        .as_shape(rect, corner),
     );
 }
 
@@ -129,7 +198,13 @@ fn hairline(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
     if points.is_empty() {
         return;
     }
-    let stroke = PathStroke::new_uv(1.0, move |bounds: Rect, at: Pos2| mix(top, bottom, (at.y - bounds.top()) / bounds.height().max(1.0)));
+    let stroke = PathStroke::new_uv(1.0, move |bounds: Rect, at: Pos2| {
+        mix(
+            top,
+            bottom,
+            (at.y - bounds.top()) / bounds.height().max(1.0),
+        )
+    });
     p.add(Shape::closed_line(points, stroke));
 }
 
@@ -138,9 +213,14 @@ fn fill_down(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
     if points.is_empty() {
         return;
     }
-    let (lo, hi) = points.iter().fold((f32::MAX, f32::MIN), |(lo, hi), at| (lo.min(at.y), hi.max(at.y)));
+    let (lo, hi) = points.iter().fold((f32::MAX, f32::MIN), |(lo, hi), at| {
+        (lo.min(at.y), hi.max(at.y))
+    });
     let at_y = move |y: f32| mix(top, bottom, (y - lo) / (hi - lo).max(1.0));
-    let centre = points.iter().fold(vec2(0.0, 0.0), |sum, at| sum + at.to_vec2()) / points.len() as f32;
+    let centre = points
+        .iter()
+        .fold(vec2(0.0, 0.0), |sum, at| sum + at.to_vec2())
+        / points.len() as f32;
     let mut mesh = Mesh::default();
     mesh.colored_vertex(centre.to_pos2(), at_y(centre.y));
     for at in &points {
@@ -152,5 +232,8 @@ fn fill_down(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
     }
     p.add(Shape::mesh(mesh));
     // The mesh has a hard edge; a line of the same colours over it smooths it.
-    p.add(Shape::closed_line(points, PathStroke::new_uv(1.0, move |_bounds: Rect, at: Pos2| at_y(at.y))));
+    p.add(Shape::closed_line(
+        points,
+        PathStroke::new_uv(1.0, move |_bounds: Rect, at: Pos2| at_y(at.y)),
+    ));
 }

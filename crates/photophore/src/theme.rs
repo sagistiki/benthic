@@ -2,7 +2,7 @@
 
 use egui::{Color32, Context, Id, Ui};
 
-use crate::motion::{Character, Spring, SMOOTH, THEME};
+use crate::motion::{Character, SMOOTH, Spring, THEME};
 use crate::palette::{Scheme, Tokens};
 use crate::shape::Softness;
 
@@ -59,13 +59,19 @@ impl Default for Theme {
 impl Theme {
     /// A theme of this scheme; the rest as in `Default`.
     pub fn new(scheme: Scheme) -> Theme {
-        Theme { scheme, ..Theme::default() }
+        Theme {
+            scheme,
+            ..Theme::default()
+        }
     }
     pub fn finish(self, finish: Finish) -> Theme {
         Theme { finish, ..self }
     }
     pub fn floating_finish(self, finish: Finish) -> Theme {
-        Theme { floating_finish: Some(finish), ..self }
+        Theme {
+            floating_finish: Some(finish),
+            ..self
+        }
     }
     pub fn softness(self, softness: Softness) -> Theme {
         Theme { softness, ..self }
@@ -77,7 +83,10 @@ impl Theme {
         Theme { character, ..self }
     }
     pub fn reduced_motion(self, reduced: bool) -> Theme {
-        Theme { reduced_motion: reduced, ..self }
+        Theme {
+            reduced_motion: reduced,
+            ..self
+        }
     }
 }
 
@@ -118,7 +127,21 @@ const CHANNELS: usize = COLOURS * 4 + 1;
 
 /// A set of tokens as numbers from 0 to 1, each of which can follow a spring.
 fn channels(t: &Tokens) -> [f32; CHANNELS] {
-    let colours = [t.bg, t.surface, t.raised, t.well, t.line, t.text, t.muted, t.accent, t.on_accent, t.second, t.third, t.edge_top, t.edge_bottom];
+    let colours = [
+        t.bg,
+        t.surface,
+        t.raised,
+        t.well,
+        t.line,
+        t.text,
+        t.muted,
+        t.accent,
+        t.on_accent,
+        t.second,
+        t.third,
+        t.edge_top,
+        t.edge_bottom,
+    ];
     let mut out = [0.0; CHANNELS];
     for (i, c) in colours.iter().enumerate() {
         for (k, v) in c.to_array().iter().enumerate() {
@@ -131,7 +154,14 @@ fn channels(t: &Tokens) -> [f32; CHANNELS] {
 
 fn tokens_of(c: &[f32; CHANNELS]) -> Tokens {
     let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
-    let colour = |i: usize| Color32::from_rgba_premultiplied(byte(c[i * 4]), byte(c[i * 4 + 1]), byte(c[i * 4 + 2]), byte(c[i * 4 + 3]));
+    let colour = |i: usize| {
+        Color32::from_rgba_premultiplied(
+            byte(c[i * 4]),
+            byte(c[i * 4 + 1]),
+            byte(c[i * 4 + 2]),
+            byte(c[i * 4 + 3]),
+        )
+    };
     Tokens {
         bg: colour(0),
         surface: colour(1),
@@ -170,7 +200,10 @@ impl Glide {
     }
 
     fn tokens(&self) -> Tokens {
-        let (day, dark) = (tokens_of(&self.day.map(|s| s.x)), tokens_of(&self.dark.map(|s| s.x)));
+        let (day, dark) = (
+            tokens_of(&self.day.map(|s| s.x)),
+            tokens_of(&self.dark.map(|s| s.x)),
+        );
         day.lerp(dark, self.night.x)
     }
 }
@@ -186,12 +219,17 @@ pub(crate) fn look(ui: &Ui) -> Look {
     };
     let night_target = if dark { 1.0 } else { 0.0 };
     let pass = ctx.cumulative_pass_nr();
-    let mut glide = ctx.data(|d| d.get_temp::<Glide>(glide_id())).unwrap_or_else(|| Glide::at(&theme.scheme, night_target));
+    let mut glide = ctx
+        .data(|d| d.get_temp::<Glide>(glide_id()))
+        .unwrap_or_else(|| Glide::at(&theme.scheme, night_target));
     // However often it is asked for in one frame, the look moves once a frame.
     if glide.pass != pass {
         glide.pass = pass;
         let dt = ui.input(|i| i.stable_dt);
-        let (day, dark) = (channels(&theme.scheme.tokens(false)), channels(&theme.scheme.tokens(true)));
+        let (day, dark) = (
+            channels(&theme.scheme.tokens(false)),
+            channels(&theme.scheme.tokens(true)),
+        );
         let mut resting = glide.night.step(night_target, dt, THEME);
         for i in 0..CHANNELS {
             resting &= glide.day[i].step(day[i], dt, SMOOTH);

@@ -35,7 +35,11 @@ pub fn fit(l: f32, c: f32, h: f32) -> [f32; 3] {
     let (mut lo, mut hi) = (0.0, c);
     for _ in 0..18 {
         let mid = (lo + hi) / 2.0;
-        if shows(oklab_to_linear(lab_of(l, mid, h))) { lo = mid } else { hi = mid }
+        if shows(oklab_to_linear(lab_of(l, mid, h))) {
+            lo = mid
+        } else {
+            hi = mid
+        }
     }
     lab_of(l, lo, h)
 }
@@ -44,7 +48,11 @@ pub fn fit(l: f32, c: f32, h: f32) -> [f32; 3] {
 pub fn to_oklch(c: Color32) -> [f32; 3] {
     let lin = |v: u8| {
         let v = f32::from(v) / 255.0;
-        if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        if v <= 0.040_45 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
     };
     let (r, g, b) = (lin(c.r()), lin(c.g()), lin(c.b()));
     let l = (0.412_221_46 * r + 0.536_332_55 * g + 0.051_445_995 * b).cbrt();
@@ -55,17 +63,29 @@ pub fn to_oklch(c: Color32) -> [f32; 3] {
         1.977_998_5 * l - 2.428_592_2 * m + 0.450_593_7 * s,
         0.025_904_037 * l + 0.782_771_77 * m - 0.808_675_77 * s,
     ];
-    [lab[0], lab[1].hypot(lab[2]), lab[2].atan2(lab[1]).to_degrees().rem_euclid(360.0)]
+    [
+        lab[0],
+        lab[1].hypot(lab[2]),
+        lab[2].atan2(lab[1]).to_degrees().rem_euclid(360.0),
+    ]
 }
 
 fn gamma(v: f32) -> f32 {
     let v = v.clamp(0.0, 1.0);
-    if v <= 0.003_130_8 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
+    if v <= 0.003_130_8 {
+        12.92 * v
+    } else {
+        1.055 * v.powf(1.0 / 2.4) - 0.055
+    }
 }
 
 pub fn colour_of(lab: [f32; 3]) -> Color32 {
     let [r, g, b] = oklab_to_linear(lab);
-    Color32::from_rgb((gamma(r) * 255.0).round() as u8, (gamma(g) * 255.0).round() as u8, (gamma(b) * 255.0).round() as u8)
+    Color32::from_rgb(
+        (gamma(r) * 255.0).round() as u8,
+        (gamma(g) * 255.0).round() as u8,
+        (gamma(b) * 255.0).round() as u8,
+    )
 }
 
 /// A colour by lightness (0 to 1), chroma (0 to about 0.3) and hue (degrees).
@@ -76,7 +96,11 @@ pub fn oklch(l: f32, c: f32, h: f32) -> Color32 {
 fn luminance(c: Color32) -> f32 {
     let lin = |v: u8| {
         let v = f32::from(v) / 255.0;
-        if v <= 0.040_45 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+        if v <= 0.040_45 {
+            v / 12.92
+        } else {
+            ((v + 0.055) / 1.055).powf(2.4)
+        }
     };
     0.2126 * lin(c.r()) + 0.7152 * lin(c.g()) + 0.0722 * lin(c.b())
 }
@@ -97,21 +121,29 @@ mod tests {
     use super::*;
     use egui::Color32;
 
-    #[test] fn white_and_black() {
+    #[test]
+    fn white_and_black() {
         assert_eq!(oklch(1.0, 0.0, 0.0), Color32::WHITE);
         assert_eq!(oklch(0.0, 0.0, 0.0), Color32::BLACK);
     }
-    #[test] fn srgb_red_round_trips() {
+    #[test]
+    fn srgb_red_round_trips() {
         let c = oklch(0.6280, 0.2577, 29.23);
         assert!(c.r() >= 253 && c.g() <= 3 && c.b() <= 3, "{c:?}");
     }
-    #[test] fn fit_brings_a_colour_no_screen_can_show_into_range() {
+    #[test]
+    fn fit_brings_a_colour_no_screen_can_show_into_range() {
         let lab = fit(0.7, 0.5, 140.0);
-        assert!(oklab_to_linear(lab).iter().all(|v| (-0.001..=1.001).contains(v)));
+        assert!(
+            oklab_to_linear(lab)
+                .iter()
+                .all(|v| (-0.001..=1.001).contains(v))
+        );
         assert!((lab[1].hypot(lab[2])) < 0.5);
         assert!((lab[0] - 0.7).abs() < 1e-6, "lightness is kept");
     }
-    #[test] fn contrast_of_black_on_white_is_21() {
+    #[test]
+    fn contrast_of_black_on_white_is_21() {
         assert!((contrast(Color32::BLACK, Color32::WHITE) - 21.0).abs() < 0.01);
         assert!((contrast(Color32::WHITE, Color32::WHITE) - 1.0).abs() < 1e-6);
     }

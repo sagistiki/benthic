@@ -1,0 +1,370 @@
+//! The gallery: every part of Photophore in every theme.
+//!
+//! The controls on the bar are plain egui, in egui's own font: Photophore's own components
+//! and text arrive in plans 1b to 1d and replace them then.
+
+use eframe::egui::{self, Align2, Color32, FontId, Id, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
+use photophore::motion::{Character, spring, spring_from};
+use photophore::palette::{DAY_PAGE, Scheme, Strength, TONE_STEPS, contrast, own_step};
+use photophore::shape::{Softness, outline};
+use photophore::surface::{Role, floating, surface};
+use photophore::theme::{Finish, Look, Mode, Theme};
+
+/// The four pages.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub enum Page {
+    #[default]
+    Colour,
+    Shape,
+    Surface,
+    Motion,
+}
+
+/// The gallery's state: the theme being shown and the page.
+#[derive(Clone, Copy, Debug, PartialEq, Default)]
+pub struct Gallery {
+    pub theme: Theme,
+    pub page: Page,
+}
+
+impl Gallery {
+    /// Installs `self.theme`, draws the bar and the page.
+    pub fn ui(&mut self, ui: &mut Ui) {
+        photophore::install(ui.ctx(), self.theme);
+        let look = photophore::look(ui);
+        let full = ui.max_rect();
+        ui.painter().rect_filled(full, 0.0, look.tokens.bg);
+        *ui.visuals_mut() = if look.night > 0.5 {
+            egui::Visuals::dark()
+        } else {
+            egui::Visuals::light()
+        };
+        ui.visuals_mut().override_text_color = Some(look.tokens.text);
+        ui.add_space(12.0);
+        ui.horizontal_wrapped(|ui| {
+            ui.add_space(12.0);
+            self.bar(ui);
+        });
+        ui.horizontal(|ui| {
+            ui.add_space(12.0);
+            for (page, name) in [
+                (Page::Colour, "Colour"),
+                (Page::Shape, "Shape"),
+                (Page::Surface, "Surface"),
+                (Page::Motion, "Motion"),
+            ] {
+                if ui.selectable_label(self.page == page, name).clicked() {
+                    self.page = page;
+                }
+            }
+        });
+        ui.add_space(12.0);
+        let area = Rect::from_min_max(
+            pos2(full.left() + 24.0, ui.cursor().top()),
+            full.max - vec2(24.0, 12.0),
+        );
+        let mut page = ui.new_child(egui::UiBuilder::new().max_rect(area));
+        match self.page {
+            Page::Colour => colour_page(&mut page, &look, &self.theme.scheme),
+            Page::Shape => shape_page(&mut page, &look),
+            Page::Surface => surface_page(&mut page, &look),
+            Page::Motion => motion_page(&mut page, &look),
+        }
+    }
+
+    fn bar(&mut self, ui: &mut Ui) {
+        let t = &mut self.theme;
+        let scheme_name = Scheme::ALL
+            .iter()
+            .find(|(_, s)| *s == t.scheme)
+            .map_or("Custom", |(n, _)| n);
+        egui::ComboBox::new("scheme", "Scheme")
+            .selected_text(scheme_name)
+            .show_ui(ui, |ui| {
+                for (name, scheme) in Scheme::ALL {
+                    ui.selectable_value(&mut t.scheme, scheme, name);
+                }
+            });
+        egui::ComboBox::new("finish", "Finish")
+            .selected_text(format!("{:?}", t.finish))
+            .show_ui(ui, |ui| {
+                for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {
+                    ui.selectable_value(&mut t.finish, finish, format!("{finish:?}"));
+                }
+            });
+        let floating = t
+            .floating_finish
+            .map_or("As finish".to_owned(), |f| format!("{f:?}"));
+        egui::ComboBox::new("floating", "Floating")
+            .selected_text(floating)
+            .show_ui(ui, |ui| {
+                ui.selectable_value(&mut t.floating_finish, None, "As finish");
+                for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {
+                    ui.selectable_value(
+                        &mut t.floating_finish,
+                        Some(finish),
+                        format!("{finish:?}"),
+                    );
+                }
+            });
+        egui::ComboBox::new("softness", "Softness")
+            .selected_text(format!("{:?}", t.softness))
+            .show_ui(ui, |ui| {
+                for softness in [
+                    Softness::Crisp,
+                    Softness::Soft,
+                    Softness::Softer,
+                    Softness::Round,
+                ] {
+                    ui.selectable_value(&mut t.softness, softness, format!("{softness:?}"));
+                }
+            });
+        egui::ComboBox::new("mode", "Mode")
+            .selected_text(format!("{:?}", t.mode))
+            .show_ui(ui, |ui| {
+                for mode in [Mode::System, Mode::Dark, Mode::Light] {
+                    ui.selectable_value(&mut t.mode, mode, format!("{mode:?}"));
+                }
+            });
+        egui::ComboBox::new("character", "Character")
+            .selected_text(format!("{:?}", t.character))
+            .show_ui(ui, |ui| {
+                for character in [Character::Snappy, Character::Bouncy, Character::Crisp] {
+                    ui.selectable_value(&mut t.character, character, format!("{character:?}"));
+                }
+            });
+    }
+}
+
+fn caption(ui: &Ui, at: egui::Pos2, text: &str, colour: Color32) {
+    ui.painter().text(
+        at,
+        Align2::LEFT_TOP,
+        text,
+        FontId::proportional(12.0),
+        colour,
+    );
+}
+
+fn colour_page(ui: &mut Ui, look: &Look, scheme: &Scheme) {
+    let t = &look.tokens;
+    // The scheme's colour in ten steps, at three strengths; a dot on the colour's own step.
+    let own = own_step(scheme.colour());
+    for (name, strength) in [
+        ("Given", Strength::Given),
+        ("Muted", Strength::Muted),
+        ("Vivid", Strength::Vivid),
+    ] {
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::hover());
+        caption(ui, rect.left_top() + vec2(0.0, 14.0), name, t.muted);
+        let cell = (rect.width() - 64.0) / 10.0;
+        for (i, colour) in scheme.tones(strength).into_iter().enumerate() {
+            let swatch = Rect::from_min_size(
+                pos2(rect.left() + 64.0 + i as f32 * cell, rect.top()),
+                vec2(cell - 4.0, 30.0),
+            );
+            ui.painter().rect_filled(swatch, 8.0, colour);
+            if strength == Strength::Given && i == own {
+                let ink = if contrast(Color32::BLACK, colour) > contrast(Color32::WHITE, colour) {
+                    Color32::BLACK
+                } else {
+                    Color32::WHITE
+                };
+                ui.painter().circle_filled(swatch.center(), 4.0, ink);
+            }
+        }
+    }
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+    let cell = (rect.width() - 64.0) / 10.0;
+    for (i, step) in TONE_STEPS.iter().enumerate() {
+        let at = pos2(
+            rect.left() + 64.0 + i as f32 * cell + (cell - 4.0) / 2.0,
+            rect.top(),
+        );
+        ui.painter().text(
+            at,
+            Align2::CENTER_TOP,
+            step.to_string(),
+            FontId::proportional(11.0),
+            t.muted,
+        );
+    }
+    ui.add_space(14.0);
+
+    // One swatch per token, the three rules beside the ones they bind.
+    let rule = |name: &str, has: f32, needs: f32| {
+        let fails = if has < needs { "  FAILS" } else { "" };
+        format!("{name}  {has:.1} : 1  (needs {needs:.1}){fails}")
+    };
+    let accent_page = if look.night > 0.5 { t.bg } else { DAY_PAGE };
+    let rows: [(String, Color32); 13] = [
+        ("bg".into(), t.bg),
+        ("surface".into(), t.surface),
+        ("raised".into(), t.raised),
+        ("well".into(), t.well),
+        ("line".into(), t.line),
+        (rule("text", contrast(t.text, t.surface), 7.0), t.text),
+        ("muted".into(), t.muted),
+        (
+            rule("accent", contrast(t.accent, accent_page), 1.6),
+            t.accent,
+        ),
+        (
+            rule("on_accent", contrast(t.on_accent, t.accent), 4.5),
+            t.on_accent,
+        ),
+        ("second".into(), t.second),
+        ("third".into(), t.third),
+        ("edge_top".into(), t.edge_top),
+        ("edge_bottom".into(), t.edge_bottom),
+    ];
+    ui.columns(2, |columns| {
+        for (i, (label, colour)) in rows.iter().enumerate() {
+            let ui = &mut columns[i % 2];
+            ui.horizontal(|ui| {
+                let (swatch, _) = ui.allocate_exact_size(vec2(28.0, 20.0), Sense::hover());
+                ui.painter().rect_filled(swatch, 6.0, *colour);
+                ui.painter().rect_stroke(
+                    swatch,
+                    6.0,
+                    Stroke::new(1.0, t.line),
+                    egui::StrokeKind::Inside,
+                );
+                ui.label(label);
+            });
+        }
+    });
+}
+
+fn shape_page(ui: &mut Ui, look: &Look) {
+    for softness in [
+        Softness::Crisp,
+        Softness::Soft,
+        Softness::Softer,
+        Softness::Round,
+    ] {
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 84.0), Sense::hover());
+        let shape = Rect::from_min_size(rect.left_top(), vec2(200.0, 64.0));
+        ui.painter().add(Shape::convex_polygon(
+            outline(shape, 14.0, softness),
+            look.tokens.surface,
+            Stroke::new(1.0, look.tokens.line),
+        ));
+        caption(
+            ui,
+            pos2(shape.right() + 16.0, shape.center().y - 7.0),
+            &format!("{softness:?}"),
+            look.tokens.text,
+        );
+    }
+}
+
+fn surface_page(ui: &mut Ui, look: &Look) {
+    let roles = [
+        (Role::Surface, "Surface"),
+        (Role::Raised, "Raised"),
+        (Role::Well, "Well"),
+        (Role::Accent, "Accent"),
+    ];
+    let row = |ui: &mut Ui,
+               label: &str,
+               draw: &dyn Fn(&Ui, Rect, Role) -> photophore::surface::Painted| {
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
+        caption(ui, rect.left_top(), label, look.tokens.muted);
+        let cell = rect.width() / 4.0;
+        for (i, (role, name)) in roles.iter().enumerate() {
+            let plate = Rect::from_min_size(
+                pos2(rect.left() + i as f32 * cell, rect.top() + 22.0),
+                vec2(cell - 20.0, 60.0),
+            );
+            let painted = draw(ui, plate, *role);
+            ui.painter().text(
+                plate.center(),
+                Align2::CENTER_CENTER,
+                *name,
+                FontId::proportional(13.0),
+                painted.ink,
+            );
+        }
+    };
+    for lift in [0.0, 0.3, 1.0] {
+        row(ui, &format!("lift {lift}"), &|ui, rect, role| {
+            surface(ui, look, rect, 14.0, role, lift)
+        });
+    }
+    row(
+        ui,
+        &format!("floating, lift 1, in {:?}", look.floating_finish),
+        &|ui, rect, role| floating(ui, look, rect, 14.0, role, 1.0),
+    );
+}
+
+fn motion_page(ui: &mut Ui, look: &Look) {
+    let t = &look.tokens;
+    let c = look.character;
+    let pointer = ui.input(|i| i.pointer.hover_pos()).map(|p| p.x);
+    for (name, motion) in [
+        ("touch", c.touch()),
+        ("travel", c.travel()),
+        ("arrive", c.arrive()),
+    ] {
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 44.0), Sense::hover());
+        caption(ui, rect.left_top(), name, t.muted);
+        let track = Rect::from_min_max(
+            pos2(rect.left() + 70.0, rect.center().y - 1.0),
+            pos2(rect.right() - 12.0, rect.center().y + 1.0),
+        );
+        ui.painter().rect_filled(track, 1.0, t.line);
+        let target = pointer
+            .unwrap_or(track.left())
+            .clamp(track.left(), track.right());
+        let x = spring(ui, Id::unique(("follow", name)), target, motion);
+        ui.painter()
+            .circle_filled(pos2(x, track.center().y), 9.0, t.accent);
+    }
+    ui.add_space(12.0);
+    let restarted = Id::unique("restarted");
+    let (count, since) = ui
+        .ctx()
+        .data(|d| d.get_temp::<(u32, f64)>(restarted))
+        .unwrap_or((0, 0.0));
+    let now = ui.input(|i| i.time);
+    if ui.button("Restart").clicked() {
+        ui.ctx()
+            .data_mut(|d| d.insert_temp(restarted, (count + 1, now)));
+    }
+    ui.add_space(8.0);
+    for i in 0..5 {
+        let (rect, _) =
+            ui.allocate_exact_size(vec2(ui.available_width().min(420.0), 40.0), Sense::hover());
+        let due = since + i as f64 * c.stagger();
+        let arrived = now >= due;
+        let shift = spring_from(
+            ui,
+            Id::unique(("arrive", count, i)),
+            40.0,
+            if arrived { 0.0 } else { 40.0 },
+            c.arrive(),
+        );
+        let opacity = spring_from(
+            ui,
+            Id::unique(("fade", count, i)),
+            0.0,
+            if arrived { 1.0 } else { 0.0 },
+            photophore::motion::SMOOTH,
+        );
+        if !arrived {
+            ui.ctx().request_repaint();
+        }
+        let plate = rect.shrink2(vec2(0.0, 4.0)).translate(vec2(0.0, shift));
+        let fill = t.surface.gamma_multiply(opacity.clamp(0.0, 1.0));
+        ui.painter().rect_filled(plate, 10.0, fill);
+        ui.painter().text(
+            plate.left_center() + vec2(14.0, 0.0),
+            Align2::LEFT_CENTER,
+            format!("Row {}", i + 1),
+            FontId::proportional(13.0),
+            t.text.gamma_multiply(opacity.clamp(0.0, 1.0)),
+        );
+    }
+}
