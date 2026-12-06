@@ -21,8 +21,10 @@ pub fn rasterise(parts: &[Part], solid: bool, side: u32) -> Vec<u8> {
     let heavy = solid_stroke(parts);
     let mut ink = Paint::default();
     ink.set_color_rgba8(255, 255, 255, 255);
-    let mut hole = Paint::default();
-    hole.blend_mode = BlendMode::Clear;
+    let hole = Paint {
+        blend_mode: BlendMode::Clear,
+        ..Paint::default()
+    };
     for part in parts {
         let Some(path) = path_of(&part.points, part.closed) else {
             continue;
