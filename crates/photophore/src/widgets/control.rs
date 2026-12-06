@@ -40,12 +40,19 @@ pub struct State {
 
 /// Senses `rect` as a control: clicks and focus when enabled, nothing when not.
 pub fn control(ui: &mut Ui, id: Id, rect: Rect, enabled: bool) -> (Response, State) {
+    control_with(ui, id, rect, enabled, Sense::click())
+}
+
+/// The same, sensing what the control needs (a slider is dragged too).
+pub(crate) fn control_with(
+    ui: &mut Ui,
+    id: Id,
+    rect: Rect,
+    enabled: bool,
+    sense: Sense,
+) -> (Response, State) {
     let enabled = enabled && ui.is_enabled();
-    let sense = if enabled {
-        Sense::click()
-    } else {
-        Sense::hover()
-    };
+    let sense = if enabled { sense } else { Sense::hover() };
     let response = ui.interact(rect, id, sense);
     let look = crate::look(ui);
     let touch = look.character.touch();
