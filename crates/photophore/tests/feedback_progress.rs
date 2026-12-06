@@ -56,7 +56,7 @@ fn the_six_heights() {
 #[test]
 fn values_are_held_in_range() {
     let ctx = context(Theme::default());
-    for (shapes, _) in [frame(&ctx, 0.0, |ui| {
+    let (shapes, _) = frame(&ctx, 0.0, |ui| {
         for v in [-1.0, 2.0, f32::NAN, f32::INFINITY] {
             ui.add(Progress::fill(v).label("Odd"));
             ui.add(Progress::tall(v));
@@ -65,10 +65,9 @@ fn values_are_held_in_range() {
         }
         ui.add(Progress::steps(3, 0));
         ui.add(Progress::steps(9999, 10000).width(200.0));
-    })] {
-        let bad = common::bad_points(&shapes);
-        assert!(bad.is_empty(), "{bad:?}");
-    }
+    });
+    let bad = common::bad_points(&shapes);
+    assert!(bad.is_empty(), "{bad:?}");
     let harness = Harness::new_ui(|ui| {
         ui.add(Progress::fill(2.0).label("Too far"));
     });
