@@ -1,0 +1,9 @@
+[package]
+name = "photophore"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+description = "A design and motion system for Rust interfaces, as a layer on egui. Work in progress: this release only holds the name."
+readme = "README.md"
+keywords = ["gui", "egui", "design-system", "ui", "animation"]
+categories = ["gui"]
