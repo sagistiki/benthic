@@ -280,6 +280,40 @@ fn clean(text: &str, multiline: bool) -> String {
         .collect()
 }
 
+impl crate::layout::Piece for TextField<'_> {
+    fn measure(&mut self, ui: &Ui, _id: egui::Id, max: egui::Vec2) -> egui::Vec2 {
+        let room = if max.x.is_finite() {
+            max.x.max(0.0)
+        } else {
+            240.0
+        };
+        let width = self.width.map_or(room, |w| w.min(room));
+        let height = if self.multiline {
+            install_fonts(ui.ctx());
+            let row_h = ui
+                .fonts_mut(|f| f.row_height(&self.style.font_id()))
+                .max(8.0);
+            self.rows as f32 * row_h + 2.0 * PAD_Y
+        } else {
+            ONE_LINE
+        };
+        vec2(width, height)
+    }
+    fn show(&mut self, ui: &mut Ui, _id: egui::Id, rect: Rect) {
+        let field = TextField {
+            text: &mut *self.text,
+            multiline: self.multiline,
+            salt: self.salt,
+            hint: self.hint.clone(),
+            width: Some(rect.width()),
+            rows: self.rows,
+            style: self.style,
+            label: self.label.clone(),
+        };
+        ui.put(rect, field);
+    }
+}
+
 /// Most rows a field of several grows to before it scrolls.
 const MOST_ROWS: usize = 8;
 

@@ -1,0 +1,11 @@
+//! Layout: rows, columns, stacks and wrapping rows of pieces that are measured
+//! before they are drawn, spaced from a fixed scale, and turned over by
+//! themselves when the interface reads from the right.
+
+mod egui_piece;
+mod piece;
+mod space;
+
+pub use egui_piece::Egui;
+pub use piece::{Align, Item, Piece, Spacer};
+pub use space::Space;

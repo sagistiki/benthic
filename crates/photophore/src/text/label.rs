@@ -7,6 +7,7 @@ use super::style::{TextStyle, install_fonts};
 
 /// A label in the text scale, in the theme's text colour unless told otherwise.
 /// Publishes its text as its name.
+#[derive(Clone, Copy)]
 pub struct Text<'a> {
     text: &'a str,
     style: TextStyle,
@@ -52,5 +53,16 @@ impl Widget for Text<'_> {
         let text = self.text.to_owned();
         response.widget_info(|| WidgetInfo::labeled(egui::Role::Label, true, text.clone()));
         response
+    }
+}
+
+impl crate::layout::Piece for Text<'_> {
+    fn measure(&mut self, ui: &Ui, _id: egui::Id, max: egui::Vec2) -> egui::Vec2 {
+        install_fonts(ui.ctx());
+        let (size, _) = measure(ui.ctx(), self.text, self.style);
+        egui::vec2(size.x.min(max.x.max(0.0)), size.y)
+    }
+    fn show(&mut self, ui: &mut Ui, _id: egui::Id, rect: egui::Rect) {
+        ui.put(rect, *self);
     }
 }
