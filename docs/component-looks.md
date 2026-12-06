@@ -1,0 +1,107 @@
+# The chosen looks, in numbers
+
+Read out of the option boards Sagi chose from (`../squircle-ui/src/*_board.rs`) on 2026-12-06, for building the components of phase 1d. The boards were drawn with neutral grey tokens; the kit draws with its own tokens (`Tokens`: bg, surface, raised, well, line, text, muted, accent, on_accent) and its own finishes (`surface()`), so the rules below are read as rules on tokens, not as hex values. "Night / day" values that differ are blended in the kit by `look.night`. The decisions themselves are in `design-decisions.md`, rows 18 to 44.
+
+## Shared helpers on the boards
+
+- `mix(a, b, t)`: a byte-wise lerp of sRGB values (the kit's `palette::mix`).
+- `squircle(rect, radius)`: a superellipse corner of power 3.3 spanning 1.5287 × radius, falling toward a circle when squeezed (the kit's `shape::outline`).
+- `round(rect)`: a full stadium, or a circle when square.
+- `hairline(points, top, bottom)`: a 1 px closed stroke coloured from `top` at the top of its bounds to `bottom` at the bottom, on `rect.shrink(0.5)`.
+  - Raised surface: night white α30 → white α6; day black α10 → black α26.
+  - Raised piece inside a hollow (chosen segment, toolbar tool): night white α34 → α8; day black α8 → α24.
+  - Filled primary button: white α52 → black α34.
+- `shadow(rect, radius, lift, strength)`: two layers. Tight: offset (0, 1), blur 3, black α 0.22·strength. Wide: offset (0, 4 + 8·lift), blur 12 + 20·lift, black α (0.20 + 0.12·lift)·strength. Strength 1.0 by night; 0.42 (surfaces, buttons) or 0.5 (pieces in hollows, knobs, tooltip) by day. Lifts used: 0 (knob, chosen segment), 0.10 (button at rest), 0.30 (card), 0.42 (button hover), 0.50 (tooltip), 0.60 (floating toolbar), 0.90 (menu).
+- `hollow_edge`: the edge of every Inset hollow (switch track, checkbox, radio, slider, segmented track, progress track), on `rect.shrink(0.5)`: a 1 px stroke in `mix(line, muted, 0.5 night / 0.3 day)`, plus a hairline from black α120 (night) or α34 (day) at the top to transparent at the bottom.
+- Focus ring: 2.0 px at `expand(3.5)` (outline radius grows by 3.5), in night `mix(accent, white, 0.35)`, day `accent`.
+- Faces: Body = weight 400, Strong = weight 620.
+- Fixed colours: red #ee6055, green #60d394, yellow #ffd97d, dark ink #1c1c1e.
+
+## Buttons: Solid (row 18)
+
+- Heights: Small 30, Medium 38, default 44, Large 48. Radius h·0.30. Pressed: the rect shrinks to 0.97 about its centre.
+- Label: size clamp(h·0.33, 12.5, 15.5), Strong. Icon: round(h·0.46). Icon to label gap 7; centred as one group; the icon leads (on the reading-start side), or trails when asked.
+- Roles: Primary = filled with the accent; Danger = filled with red; Secondary = a raised surface; Quiet = no plate.
+- Text on a filled plate: white or dark ink, whichever has more contrast (the kit: `on_accent` for the accent).
+- Filled plate: hover `mix(c, white, 0.10 night / 0.14 day)`, pressed `mix(c, black, 0.14)`. Hairline white α52 → black α34. Disabled: fill `mix(bg, text, 0.09)`, label `mix(muted, fill, 0.35)`, no shadow, no hairline.
+- Secondary: fill surface; hover night raised / day `mix(surface, bg, 0.45)`; pressed `mix(surface, black, 0.22 night / 0.07 day)`; standard raised hairline; text colour text. Disabled: label `mix(text, bg, 0.55)`, no shadow (the board keeps the plate).
+- Quiet: hover wash `mix(bg, text, 0.07)`, pressed `mix(bg, text, 0.12)`; label and icon in accent-tinted text: night `mix(accent, white, 0.48)`, day `mix(accent, black, 0.28)`.
+- Shadow: lift 0.10 at rest and in focus, 0.42 on hover, none pressed or disabled.
+- Focus: the ring on `outline(rect.expand(3.5), (h + 7)·0.30)`.
+- Busy: a spinner in the icon slot, radius mark/2 − 2: a full circle at 30 % of the label colour and a 110° arc from −90°, both 1.8 px.
+- Icon buttons: square (30, 38, 44, 48), the same roles and rules, icon round(h·0.46).
+
+## Switch, checkbox, radio: Inset (row 19)
+
+Switch:
+- Sizes 36×22, 46×28 (default), 56×34. Track a full stadium.
+- Track: off well; on `mix(accent, black, 0.10)`; disabled `mix(bg, text, 0.17 on / 0.09 off)`. Hover: on `mix(c, white, 0.11)`; off night `mix(c, white, 0.11)`, day `mix(c, black, 0.07)`. Hollow edge when not disabled, on and off.
+- Knob: padding 4, diameter h − 8; pressed it stretches to 1.28 × its width toward the other side. Position: on (and not RTL) at the right; RTL mirrors.
+- Knob colour: white; night and off `mix(raised, white, 0.36)`; disabled `mix(bg, text, 0.34 night / 0.24 day)`. Shadow at lift 0 (strength 1 night / 0.5 day). Edge: night hairline white α60 → black α30; day 1 px `mix(line, muted, 0.35)`.
+- Order: track, hollow edge, focus ring (`round(rect.expand(3.5))`), knob shadow, knob, knob edge. The knob moves with the Bouncy-like spring of the theme's character (touch).
+
+Checkbox:
+- Sizes 18 / 22 / 26. Outline radius size·0.30.
+- Empty: well + hollow edge; disabled `mix(bg, text, 0.13)`, no edge. No hover on an empty box.
+- Checked or mixed: accent, hover `mix(accent, white, 0.12)`; white mark (the kit: on_accent). Disabled: fill dead, mark `mix(muted, dead, 0.3)`.
+- Check mark: a polyline through centre + size·(−0.24, 0.02), (−0.07, 0.19), (0.25, −0.17), width max(size·0.095, 1.8), round caps. Mixed: a line from (−0.22, 0) to (0.22, 0).
+- Focus ring on `outline(rect.expand(3.5), (size + 7)·0.30)`.
+
+Radio:
+- Sizes 18 / 22 / 26. Off: well circle + hollow edge. On: accent circle, a dot shadow (offset 0,2, blur 6, black α70), a white dot of radius r·0.42. Disabled as the checkbox. Focus ring at r + 3.5.
+- Label 13.5 Body, 9 after the circle; muted when disabled.
+
+## Slider: Bar (row 21)
+
+- Track: 28 thick (32 while held), radius 9 fixed, well, hollow edge; disabled `mix(bg, text, 0.06)`.
+- Fill: inset 3, radius 6.5, accent (hover `mix(accent, white, 0.10)`, disabled `mix(bg, text, 0.22)`); its shortest span is thick − 6 so it is never a sliver.
+- Handle: a white pill 3 wide, thick − 16 tall (12 at rest, 16 held), its centre 9 back from the fill's end; disabled `mix(bg, text, 0.4)`. No knob outside the bar.
+- Ticks: dots of radius 1.5, white at 75 % inside the fill, muted at 70 % outside.
+- Focus: the ring around the whole bar, `outline(track.expand(3.5), 11)`.
+- Held: a value plate 38×24, radius 8, fill text, text 12 Strong in bg, 32 above the value end.
+- RTL: starts at the right and fills leftward. Vertical (fader): the same along the other axis.
+
+## Segmented control and tabs: Raised (main), Block (option) (row 27)
+
+- Track: outline radius h·0.30, well, hollow edge. Padding 3, no gap. Cells (width − 6)/n; in RTL item 0 is at the right.
+- Cell outline radius cell height·0.30.
+- Ink: text when chosen or hovered, muted otherwise, `mix(muted, bg, 0.5)` disabled.
+- Raised, chosen: fill night raised / day white (the kit: Raised role), shadow at lift 0 (strength 1 / 0.5), hairline night white α34 → α8, day black α8 → α24.
+- Block, chosen: accent, ink on_accent, no shadow, no edge.
+- Hover on a cell not chosen: `mix(well, text, 0.07)`.
+- Focus: the ring drawn inside the cell, on `outline(cell.shrink(1))`.
+- Label clamp(h·0.33, 12, 14.5) from the track height; chosen label Strong, the others Body. Icon round(h·0.44), gap 6, centred; RTL puts the icon to the label's right.
+- Heights: 40 default, 30 small, 34 in an inspector. The chosen marker slides with a spring (Snappy); label colours blend by nearness.
+- Block is for a choice that is the main thing on its screen, never beside a primary button.
+
+## Badges and counts: Solid (row 31)
+
+- Full pill. Heights 24 standard, 20 small (counts, tables), 22 people, 28 tags. Text 11 when h < 22, else 12, Strong. Padding h·0.42. Icon round(h·0.58), gap 4.
+- Tones: Plain (fill `mix(bg, text, 0.78)`), Accent, Good #60d394, Care #ffd97d, Bad #ee6055. Text white or dark ink, whichever reads more.
+- Close mark (a removable tag): the close icon at 0.82 of the icon size, ink at 75 %, adding mark + 3 to the width.
+- A count on an icon: always solid red #ee6055, dark ink text 10.5 Strong, 18×18 (1 sign), 24 (2), 30 (3+), centred at the icon centre + (11, −9) for a 24 icon, with a 2 pt ring of the page colour round it.
+
+## Tooltip: Ink (row 32)
+
+- The page's colours turned round: fill text, words bg, faint `mix(bg, text, 0.4)`.
+- 30 tall; width 12 + text + 12 (+ 34 for a key hint). Radius 9. Shadow at lift 0.5 (strength 1 / 0.5). No hairline.
+- Placed 8 below its anchor, centred on it, with a point 12 wide and 6 tall toward the anchor.
+- Text 12.5 Body. Key hint: a 28×18 chip, radius 5.5, fill `mix(fill, words, 0.14)`, a command icon 10.5 and the key 11 Strong in faint.
+
+## Sheen: Soft (row 23)
+
+- A band 144 wide, upright, peak white α0.30 with a sin² profile across it, dimmed toward both ends of the fill so it never shows past a round corner; clipped to the filled part.
+- It crosses in 1.1 s, rests 0.9 s (a 2 s cycle); skipped when the fill is shorter than 1.5 × its height. Drawn on progress fills only.
+
+## Divider (no option round; the uses drawn on the boards)
+
+- Inside cards and lists: 1 px line at 70 %, inset 18. Menu groups: 1 px line at 80 %, inset 12, in a 9 pt slot. Column edges and header rules: 1 px full line. A vertical rule between tool groups: 1 px line, 20 tall.
+
+## Chip (no option round; the closest drawn pieces)
+
+- Removable tags are Solid badges 28 tall with a close mark; "add" is a Plain badge with a plus icon.
+- Key chips: 28×18 r5.5 (tooltip), 30×20 r6 fill `mix(behind, text, 0.09)` (command palette).
+
+## Text field: Well (row 20, built in 1b)
+
+- Focus edge 1.5 accent (night `mix(accent, white, 0.28)`), radius h·0.30, padding 14, label above 12 Strong muted 21 above the field. Rest edge 1 px `mix(line, muted, 0.45 night / 0.3 day)` and a top hairline black α110 / α30. Disabled fill `mix(bg, text, 0.05)`, no edge.
