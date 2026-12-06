@@ -156,7 +156,7 @@ mod tests {
                     .into_iter()
                     .flatten()
                     .filter_map(|p| o.get(p))
-                    .any(|t| *t + 1 == *typed || (joins_before(letters[*t]) && *t + 1 == *typed));
+                    .any(|t| *t + 1 == *typed);
                 assert!(
                     near,
                     "the point typed at {typed} stands away from its letter: {o:?}"
