@@ -18,6 +18,9 @@ pub const SMOOTH: Motion = Motion { stiffness: 260.0, damping: 1.0 };
 /// A whole theme changing: over before the eye dwells on the in-between.
 pub const THEME: Motion = Motion { stiffness: 620.0, damping: 1.0 };
 
+/// What every spring becomes when the theme asks for reduced motion.
+const REDUCED: Motion = Motion { stiffness: 1400.0, damping: 1.0 };
+
 /// Where a spring is and how fast it moves.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Spring {
@@ -117,6 +120,8 @@ pub fn spring(ui: &Ui, id: Id, target: f32, motion: Motion) -> f32 {
 
 /// The same, starting at `start`.
 pub fn spring_from(ui: &Ui, id: Id, start: f32, target: f32, motion: Motion) -> f32 {
+    // With reduced motion every spring is a short glide with no bounce.
+    let motion = if crate::theme(ui.ctx()).reduced_motion { REDUCED } else { motion };
     let dt = ui.input(|i| i.stable_dt);
     let mut kept = ui.ctx().data_mut(|d| *d.get_temp_mut_or_default::<Kept>(id));
     if !kept.started {

@@ -1,9 +1,27 @@
 //! Photophore: a design and motion system for Rust interfaces, as a layer on egui.
 //!
-//! Work in progress. This release only holds the name; there is nothing to use yet.
+//! Work in progress: the foundations (colour, shape, motion, theme) come first.
 
 pub mod motion;
 pub mod palette;
 pub mod shape;
 pub mod surface;
 pub mod theme;
+
+use theme::{Look, Theme};
+
+/// Sets the theme. Safe to call every frame.
+pub fn install(ctx: &egui::Context, theme: Theme) {
+    theme::install(ctx, theme);
+}
+
+/// What was installed, or `Theme::default()`.
+pub fn theme(ctx: &egui::Context) -> Theme {
+    theme::installed(ctx)
+}
+
+/// The theme as it is on screen this frame, gliding toward the installed one.
+/// Call it once per frame per place that draws.
+pub fn look(ui: &egui::Ui) -> Look {
+    theme::look(ui)
+}
