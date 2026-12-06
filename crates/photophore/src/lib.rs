@@ -7,6 +7,7 @@ pub mod icon;
 pub mod layout;
 pub mod motion;
 pub mod palette;
+pub mod record;
 pub mod shape;
 pub mod surface;
 pub mod text;

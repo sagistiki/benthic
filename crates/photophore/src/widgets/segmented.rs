@@ -353,6 +353,25 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                 for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
                     painter.galley(pos2(text_x + x, y), galley.clone(), ink);
                 }
+                let under = if near > 0.5 {
+                    match self.look {
+                        SegmentedLook::Raised => crate::surface::fill_of(look, Role::Raised),
+                        SegmentedLook::Block => t.accent,
+                    }
+                } else {
+                    t.well
+                };
+                let (size, strong) = crate::record::font_of(line);
+                crate::record::line(
+                    ui.ctx(),
+                    pos2(text_x, y),
+                    line,
+                    ink,
+                    Some(under),
+                    size,
+                    strong,
+                    (r.width() - mark - gap).max(0.0),
+                );
             }
             if let Some(icon) = segment.icon {
                 let at = Rect::from_center_size(

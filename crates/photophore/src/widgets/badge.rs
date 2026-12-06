@@ -124,6 +124,16 @@ impl Pill<'_> {
             for (dx, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
                 painter.galley(pos2(left + dx, y), galley.clone(), ink);
             }
+            crate::record::line(
+                ui.ctx(),
+                pos2(left, y),
+                line,
+                ink,
+                Some(fill),
+                self.text_size(),
+                true,
+                (rect.width() - 2.0 * self.pad() - self.lead() - self.close_width()).max(0.0),
+            );
             x += dir * text;
         }
         self.close.then(|| {

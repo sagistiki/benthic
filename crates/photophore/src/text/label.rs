@@ -49,6 +49,20 @@ impl Widget for Text<'_> {
                 (rect.left_top(), Align2::LEFT_TOP)
             };
             paint_text(ui.painter(), at, anchor, self.text, self.style, colour);
+            // (What of it the clip leaves in sight: the rest is cut.)
+            let seen = rect.intersect(ui.clip_rect());
+            crate::record::push(
+                ui.ctx(),
+                crate::record::TextRecord {
+                    rect,
+                    ink: colour,
+                    under: None,
+                    size: self.style.size(),
+                    strong: self.style.weight() >= 600,
+                    cut: (rect.width() - seen.width().max(0.0)).max(0.0),
+                    text: self.text.to_owned(),
+                },
+            );
         }
         let text = self.text.to_owned();
         response.widget_info(|| WidgetInfo::labeled(egui::Role::Label, true, text.clone()));

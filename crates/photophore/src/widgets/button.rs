@@ -61,8 +61,15 @@ fn accent_text(look: &Look) -> Color32 {
     )
 }
 
-/// Paints a button's plate in `rect` for its role and state, and returns the colour of what stands on it.
-fn plate(ui: &Ui, look: &Look, rect: Rect, role: ButtonRole, state: State) -> Color32 {
+/// Paints a button's plate in `rect` for its role and state, and returns its fill (none for a
+/// quiet button) and the colour of what stands on it.
+fn plate(
+    ui: &Ui,
+    look: &Look,
+    rect: Rect,
+    role: ButtonRole,
+    state: State,
+) -> (Option<Color32>, Color32) {
     let t = &look.tokens;
     let h = rect.height();
     let radius = h * 0.30;
@@ -70,7 +77,7 @@ fn plate(ui: &Ui, look: &Look, rect: Rect, role: ButtonRole, state: State) -> Co
     let rect = Rect::from_center_size(rect.center(), rect.size() * (1.0 - 0.03 * state.press));
     if !state.enabled {
         if role == ButtonRole::Quiet {
-            return mix(t.muted, t.bg, 0.45);
+            return (None, mix(t.muted, t.bg, 0.45));
         }
         let fill = mix(t.bg, t.text, 0.09);
         ui.painter().add(Shape::convex_polygon(
@@ -78,7 +85,7 @@ fn plate(ui: &Ui, look: &Look, rect: Rect, role: ButtonRole, state: State) -> Co
             fill,
             Stroke::NONE,
         ));
-        return mix(t.muted, fill, 0.35);
+        return (Some(fill), mix(t.muted, fill, 0.35));
     }
     let lift = (0.10 + 0.32 * state.hover) * (1.0 - state.press);
     let shift = |c: Color32| {
@@ -92,37 +99,46 @@ fn plate(ui: &Ui, look: &Look, rect: Rect, role: ButtonRole, state: State) -> Co
     match role {
         ButtonRole::Primary => {
             let fill = shift(t.accent);
-            surface_in(
-                ui,
-                look,
-                rect,
-                radius,
-                Role::Accent,
-                lift,
-                fill,
-                t.on_accent,
+            (
+                Some(fill),
+                surface_in(
+                    ui,
+                    look,
+                    rect,
+                    radius,
+                    Role::Accent,
+                    lift,
+                    fill,
+                    t.on_accent,
+                )
+                .ink,
             )
-            .ink
         }
         ButtonRole::Danger => {
             let fill = shift(RED);
-            surface_in(
-                ui,
-                look,
-                rect,
-                radius,
-                Role::Accent,
-                lift,
-                fill,
-                ink_on(RED),
+            (
+                Some(fill),
+                surface_in(
+                    ui,
+                    look,
+                    rect,
+                    radius,
+                    Role::Accent,
+                    lift,
+                    fill,
+                    ink_on(RED),
+                )
+                .ink,
             )
-            .ink
         }
         ButtonRole::Secondary => {
             let hover = mix(mix(t.surface, t.bg, 0.45), t.raised, look.night);
             let pressed = mix(t.surface, Color32::BLACK, 0.07 + (0.22 - 0.07) * look.night);
             let fill = mix(mix(t.surface, hover, state.hover), pressed, state.press);
-            surface_in(ui, look, rect, radius, Role::Raised, lift, fill, t.text).ink
+            (
+                Some(fill),
+                surface_in(ui, look, rect, radius, Role::Raised, lift, fill, t.text).ink,
+            )
         }
         ButtonRole::Quiet => {
             let wash = 0.07 * state.hover + 0.05 * state.press;
@@ -133,7 +149,7 @@ fn plate(ui: &Ui, look: &Look, rect: Rect, role: ButtonRole, state: State) -> Co
                     Stroke::NONE,
                 ));
             }
-            accent_text(look)
+            (None, accent_text(look))
         }
     }
 }
@@ -175,7 +191,7 @@ impl Content<'_> {
         let gap = if mark > 0.0 && text > 0.0 { 7.0 } else { 0.0 };
         text + gap + mark
     }
-    fn paint(&self, ui: &Ui, look: &Look, rect: Rect, ink: Color32) {
+    fn paint(&self, ui: &Ui, look: &Look, rect: Rect, ink: Color32, under: Option<Color32>) {
         let h = rect.height();
         let line = (!self.label.is_empty()).then(|| {
             set_line(
@@ -213,6 +229,17 @@ impl Content<'_> {
             for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
                 painter.galley(pos2(text_x + x, y), galley.clone(), ink);
             }
+            let size = Self::label_size(h);
+            crate::record::line(
+                ui.ctx(),
+                pos2(text_x, y),
+                line,
+                ink,
+                under,
+                size,
+                true,
+                (inner.width() - mark - gap).max(0.0),
+            );
         }
         if mark > 0.0 {
             let at = Rect::from_center_size(
@@ -330,8 +357,8 @@ impl<'a> Button<'a> {
             } else {
                 state
             };
-            let ink = plate(ui, &look, rect, self.role, shown);
-            self.content.paint(ui, &look, rect, ink);
+            let (fill, ink) = plate(ui, &look, rect, self.role, shown);
+            self.content.paint(ui, &look, rect, ink, fill);
             if state.focus {
                 focus_ring(ui, &look, rect, rect.height() * 0.30);
             }
@@ -393,7 +420,7 @@ impl<'a> IconButton<'a> {
         let (response, state) = control(ui, id, rect, self.enabled);
         if ui.is_rect_visible(rect) {
             let look = crate::look(ui);
-            let ink = plate(ui, &look, rect, self.role, state);
+            let (_, ink) = plate(ui, &look, rect, self.role, state);
             let mark = (rect.height() * 0.46).round();
             Icon::new(self.icon).paint(
                 ui,

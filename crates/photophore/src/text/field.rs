@@ -759,6 +759,24 @@ impl egui::Widget for TextField<'_> {
                         colour,
                     );
                 }
+                // (A field's line scrolls rather than being cut: nothing of it counts as cut.)
+                crate::record::push(
+                    ui.ctx(),
+                    crate::record::TextRecord {
+                        rect: Rect::from_min_size(pos2(left, top), vec2(laid_row.width, row_h)),
+                        ink: colour,
+                        under: Some(look.tokens.well),
+                        size: style.size(),
+                        strong: style.weight() >= 600,
+                        cut: 0.0,
+                        text: edit
+                            .text
+                            .chars()
+                            .skip(laid_row.start)
+                            .take(laid_row.len)
+                            .collect(),
+                    },
+                );
             }
             if focused && row >= kept.top && row < kept.top + shown_rows {
                 let x = cursor_x(kept.shift);

@@ -107,6 +107,18 @@ fn paint_label(ui: &Ui, row: &Row) {
         for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
             painter.galley(pos2(at.x + x, at.y), galley.clone(), Color32::PLACEHOLDER);
         }
+        let room = (row.whole.right().min(at.x + line.width) - row.whole.left().max(at.x)).max(0.0);
+        let (size, strong) = crate::record::font_of(line);
+        crate::record::line(
+            ui.ctx(),
+            *at,
+            line,
+            crate::record::ink_of(line),
+            None,
+            size,
+            strong,
+            room,
+        );
     }
 }
 

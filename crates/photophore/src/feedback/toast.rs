@@ -335,7 +335,7 @@ fn card(ui: &mut Ui, look: &Look, rect: Rect, id: u64, toast: &Toast, fade: f32)
         format!("{}. {}", toast.title, toast.text)
     };
     card.widget_info(|| WidgetInfo::labeled(egui::Role::Alert, true, summary.clone()));
-    floating(ui, look, rect, 16.0, Role::Surface, 0.8);
+    let card_fill = floating(ui, look, rect, 16.0, Role::Surface, 0.8).fill;
     let (mark, icon) = readable(look, toast.kind);
     let job = if toast.done.is_some() { 8.0 } else { 0.0 };
     let mid = rect.top() + (rect.height() - job) / 2.0;
@@ -431,6 +431,17 @@ fn card(ui: &mut Ui, look: &Look, rect: Rect, id: u64, toast: &Toast, fade: f32)
         for (dx, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
             painter.galley(pos2(x + dx, y - line.height / 2.0), galley.clone(), colour);
         }
+        let (size, strong) = crate::record::font_of(&line);
+        crate::record::line(
+            ui.ctx(),
+            pos2(x, y - line.height / 2.0),
+            &line,
+            colour,
+            Some(card_fill),
+            size,
+            strong,
+            words.width(),
+        );
     };
     let strong = TextStyle::Label.font_id().family;
     let body = TextStyle::Body.font_id().family;

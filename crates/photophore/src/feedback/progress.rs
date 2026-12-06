@@ -163,6 +163,16 @@ impl<'a> Progress<'a> {
                 for (dx, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
                     painter.galley(pos2(x + dx, top), galley.clone(), colour);
                 }
+                crate::record::line(
+                    ui.ctx(),
+                    pos2(x, top),
+                    &line,
+                    colour,
+                    None,
+                    12.5,
+                    true,
+                    at.width(),
+                );
             }
         };
         match self.kind {

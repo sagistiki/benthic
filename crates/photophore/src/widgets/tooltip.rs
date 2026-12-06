@@ -103,6 +103,16 @@ pub fn paint_tooltip(ctx: &Context, response: &Response, text: &str, key: Option
     for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
         painter.galley(pos2(text_x + x, y), galley.clone(), ink);
     }
+    crate::record::line(
+        ctx,
+        pos2(text_x, y),
+        &line,
+        ink,
+        Some(plate),
+        12.5,
+        false,
+        (size.x - 24.0 - hint).max(0.0),
+    );
     if let Some(key) = key {
         let chip = Rect::from_min_size(pos2(chip_x, rect.center().y - 9.0), vec2(28.0, 18.0));
         painter.add(Shape::convex_polygon(
