@@ -12,7 +12,7 @@ use photophore::surface::{Role, floating, surface};
 use photophore::text::{Text, TextField, TextStyle, paint_text, visual_map};
 use photophore::theme::{Direction, Finish, Look, Mode, Theme};
 
-/// The six pages.
+/// The seven pages.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub enum Page {
     #[default]
@@ -22,6 +22,7 @@ pub enum Page {
     Motion,
     Text,
     Layout,
+    Components,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -58,6 +59,7 @@ impl Gallery {
                 (Page::Motion, "Motion"),
                 (Page::Text, "Text"),
                 (Page::Layout, "Layout"),
+                (Page::Components, "Components"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -77,6 +79,7 @@ impl Gallery {
             Page::Motion => motion_page(&mut page, &look),
             Page::Text => text_page(&mut page, &look),
             Page::Layout => layout_page(&mut page, &look),
+            Page::Components => components_page(&mut page, &look),
         }
     }
 
@@ -624,4 +627,218 @@ fn layout_page(ui: &mut Ui, look: &Look) {
         .add(panes)
         .show(ui);
     ui.ctx().data_mut(|d| d.insert_temp(id, fields));
+}
+
+/// What the components page remembers between frames.
+#[derive(Clone)]
+struct Demo {
+    wifi: bool,
+    sync: bool,
+    remember: bool,
+    some: bool,
+    mode: usize,
+    level: f32,
+    quality: f32,
+    view: usize,
+    period: usize,
+    tags: Vec<&'static str>,
+    solid: bool,
+}
+
+impl Default for Demo {
+    fn default() -> Self {
+        Self {
+            wifi: true,
+            sync: false,
+            remember: true,
+            some: false,
+            mode: 1,
+            level: 0.62,
+            quality: 2.0,
+            view: 0,
+            period: 1,
+            tags: vec!["Techno", "House", "Live"],
+            solid: false,
+        }
+    }
+}
+
+fn components_page(ui: &mut Ui, look: &Look) {
+    use photophore::widgets::{
+        Badge, Button, ButtonRole, Checkbox, Chip, ControlSize, Divider, IconButton, Radio,
+        Segmented, SegmentedLook, Slider, Toggle, Tone, count_on, tooltip,
+    };
+    let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
+    let id = Id::unique("photophore-gallery-components");
+    let mut d = ui
+        .ctx()
+        .data_mut(|data| data.get_temp_mut_or_default::<Demo>(id).clone());
+    let title = |text: &'static str| Text::new(text).style(TextStyle::Heading);
+
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            let buttons = Row::wrapping()
+                .gap(Space::S12)
+                .align(Align::Center)
+                .add(Button::new(say("Save", "שמירה")))
+                .add(Button::secondary(say("Upload", "העלאה")).icon("upload"))
+                .add(Button::quiet(say("Learn more", "עוד")).trailing_icon("arrow-right"))
+                .add(Button::danger(say("Delete", "מחיקה")))
+                .add(Button::new(say("Off", "כבוי")).enabled(false))
+                .add(Button::secondary(say("Saving", "שומר")).busy(true))
+                .add(IconButton::new("settings", "Settings"))
+                .add(IconButton::new("more", "More").role(ButtonRole::Quiet))
+                .add(Egui::new(|ui| {
+                    let r = ui.add(IconButton::new("copy", "Duplicate"));
+                    tooltip(&r, say("Duplicate the show", "שכפול המופע"), Some("D"));
+                }));
+            let sizes = Row::wrapping()
+                .gap(Space::S12)
+                .align(Align::Center)
+                .add(Button::new(say("Small", "קטן")).size(ControlSize::Small))
+                .add(Button::new(say("Medium", "בינוני")).size(ControlSize::Medium))
+                .add(Button::new(say("Regular", "רגיל")).size(ControlSize::Regular))
+                .add(Button::new(say("Large", "גדול")).size(ControlSize::Large));
+            let mut off = true;
+            let mut none = false;
+            let choices = Row::wrapping()
+                .gap(Space::S32)
+                .add(
+                    Column::new()
+                        .gap(Space::S12)
+                        .add(Toggle::new(&mut d.wifi).label("Wi-Fi"))
+                        .add(Toggle::new(&mut d.sync).label(say("Sync", "סנכרון")))
+                        .add(
+                            Toggle::new(&mut off)
+                                .label(say("Off", "כבוי"))
+                                .enabled(false),
+                        ),
+                )
+                .add(
+                    Column::new()
+                        .gap(Space::S12)
+                        .add(Checkbox::new(&mut d.remember).label(say("Remember me", "לזכור אותי")))
+                        .add(
+                            Checkbox::new(&mut d.some)
+                                .mixed(true)
+                                .label(say("All lights", "כל האורות")),
+                        )
+                        .add(
+                            Checkbox::new(&mut none)
+                                .label(say("Off", "כבוי"))
+                                .enabled(false),
+                        ),
+                )
+                .add({
+                    // (Radios of one choice share one value: they are added one after another in one piece.)
+                    let mode = &mut d.mode;
+                    Egui::new(move |ui| {
+                        ui.spacing_mut().item_spacing.y = 12.0;
+                        for (i, (en, he)) in
+                            [("Night", "לילה"), ("Day", "יום"), ("Auto", "אוטומטי")]
+                                .into_iter()
+                                .enumerate()
+                        {
+                            ui.add(Radio::new(mode, i, say(en, he)));
+                        }
+                    })
+                });
+            let sliders = Column::new()
+                .gap(Space::S16)
+                .add(
+                    Slider::new(&mut d.level, 0.0..=1.0)
+                        .length(360.0)
+                        .label(say("Brightness", "בהירות")),
+                )
+                .add(
+                    Slider::new(&mut d.quality, 0.0..=4.0)
+                        .step(1.0)
+                        .ticks(5)
+                        .length(360.0)
+                        .label(say("Quality", "איכות")),
+                );
+            let segmented = Column::new()
+                .gap(Space::S16)
+                .add(
+                    Segmented::new(&mut d.view)
+                        .item(0, say("Overview", "סקירה"))
+                        .item(1, say("Cues", "רמזים"))
+                        .item(2, say("Lights", "אורות"))
+                        .item(3, say("Settings", "הגדרות"))
+                        .width(440.0),
+                )
+                .add(
+                    Segmented::new(&mut d.period)
+                        .item(0, say("Week", "שבוע"))
+                        .item(1, say("Month", "חודש"))
+                        .item(2, say("Year", "שנה"))
+                        .look(SegmentedLook::Block)
+                        .width(300.0),
+                );
+            let tags = &mut d.tags;
+            let badges = Row::wrapping()
+                .gap(Space::S8)
+                .align(Align::Center)
+                .add(Badge::new(say("Draft", "טיוטה")))
+                .add(Badge::new(say("Live", "חי")).tone(Tone::Accent))
+                .add(Badge::new(say("Done", "בוצע")).tone(Tone::Good))
+                .add(Badge::new(say("Late", "באיחור")).tone(Tone::Care))
+                .add(Badge::new(say("Failed", "נכשל")).tone(Tone::Bad))
+                .add(Egui::new(move |ui| {
+                    ui.horizontal(|ui| {
+                        let mut gone = None;
+                        for (i, tag) in tags.iter().enumerate() {
+                            if Chip::new(tag).removable(true).show(ui).removed {
+                                gone = Some(i);
+                            }
+                        }
+                        if let Some(i) = gone {
+                            tags.remove(i);
+                        }
+                        let (rect, _) = ui.allocate_exact_size(vec2(36.0, 28.0), Sense::hover());
+                        photophore::icon::Icon::new("bell").paint(
+                            ui,
+                            Rect::from_center_size(rect.center(), vec2(22.0, 22.0)),
+                            ui.visuals().text_color(),
+                        );
+                        count_on(ui, rect.center(), 22.0, 3);
+                    });
+                }));
+            let mut icons = Row::wrapping().gap(Space::S12);
+            for name in photophore::icon::names() {
+                icons = icons.add(photophore::icon::Icon::new(name).size(20.0).solid(d.solid));
+            }
+            let mut solid = d.solid;
+            Column::new()
+                .gap(Space::S24)
+                .align(Align::Stretch)
+                .add(title(say("Buttons", "כפתורים")))
+                .add(buttons)
+                .add(sizes)
+                .add(Divider::new())
+                .add(title(say("Choices", "בחירות")))
+                .add(choices)
+                .add(Divider::new())
+                .add(title(say("Sliders", "מחוונים")))
+                .add(sliders)
+                .add(Divider::new())
+                .add(title(say("Segmented", "בחירה מקוטעת")))
+                .add(segmented)
+                .add(Divider::new())
+                .add(title(say("Badges and tags", "תגים ותגיות")))
+                .add(badges)
+                .add(Divider::new())
+                .add(
+                    Row::new()
+                        .gap(Space::S16)
+                        .align(Align::Center)
+                        .add(title(say("Icons", "אייקונים")))
+                        .add(Toggle::new(&mut solid).label(say("Solid", "מלא"))),
+                )
+                .add(icons)
+                .show(ui);
+            d.solid = solid;
+        });
+    ui.ctx().data_mut(|data| data.insert_temp(id, d));
 }

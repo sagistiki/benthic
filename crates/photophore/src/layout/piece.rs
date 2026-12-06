@@ -100,6 +100,10 @@ impl Piece for Spacer {
     }
 }
 
+/// How far past a container's edge its children may still draw: room for the soft
+/// shadow of a raised piece (lift up to about 0.5). Text is cut at its own edge regardless.
+pub(crate) const SHADOW_ROOM: f32 = 32.0;
+
 /// A size that can be drawn: finite and not below nothing.
 pub(crate) fn sane(size: Vec2) -> Vec2 {
     let one = |v: f32| if v.is_finite() { v.max(0.0) } else { 0.0 };

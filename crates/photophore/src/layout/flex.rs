@@ -11,7 +11,7 @@ use taffy::prelude::{
     LengthPercentage, NodeId, Size, Style, TaffyTree,
 };
 
-use super::piece::{Align, Item, Piece, sane};
+use super::piece::{Align, Item, Piece, SHADOW_ROOM, sane};
 use super::space::Space;
 
 /// How the children of a row or a column are spread along it.
@@ -286,9 +286,12 @@ impl<'a> Flex<'a> {
             Some(size.x),
         );
         let rtl = crate::look(ui).rtl;
-        let clip = ui
-            .clip_rect()
-            .intersect(Rect::from_min_size(rect.min, size));
+        let own = Rect::from_min_size(rect.min, size);
+        // A child that fits keeps room for its shadow past the edge; one that sticks out is cut at it.
+        let (roomy, exact) = (
+            ui.clip_rect().intersect(own.expand(SHADOW_ROOM)),
+            ui.clip_rect().intersect(own),
+        );
         for (i, (child, r)) in self.children.iter_mut().zip(rects).enumerate() {
             if !(r.min.x.is_finite()
                 && r.min.y.is_finite()
@@ -304,7 +307,11 @@ impl<'a> Flex<'a> {
                 r = Rect::from_min_size(pos2(x, r.top()), r.size());
             }
             let mut inner = ui.new_child(UiBuilder::new().max_rect(r).id_salt(i));
-            inner.set_clip_rect(clip);
+            inner.set_clip_rect(if own.expand(0.5).contains_rect(r) {
+                roomy
+            } else {
+                exact
+            });
             child.show(&mut inner, id.with(i), r);
         }
     }

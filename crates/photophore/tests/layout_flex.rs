@@ -260,12 +260,13 @@ fn too_much_content_shrinks_then_is_clipped() {
         row.show(ui);
     });
     assert_eq!(rect_of(&seen, "1").width(), 120.0);
+    // what can be seen of each shape (its bounds within its clip) stays inside the row
     for shape in &shapes {
-        assert!(
-            shape.clip_rect.right() <= 300.0 + 0.01,
-            "drawn past the row: {:?}",
-            shape.clip_rect
-        );
+        let seen = shape
+            .shape
+            .visual_bounding_rect()
+            .intersect(shape.clip_rect);
+        assert!(seen.right() <= 300.0 + 0.01, "drawn past the row: {seen:?}");
     }
     // with shrink, they share what there is
     let seen = Seen::default();
@@ -525,4 +526,31 @@ fn a_field_beside_its_label_leaves_the_label_whole() {
             );
         }
     }
+}
+
+#[test]
+fn shadows_are_not_cut_at_the_container_edge() {
+    let ctx = context(Direction::Ltr);
+    let shapes = frame(&ctx, 300.0, |ui| {
+        Row::new()
+            .add(photophore::widgets::Button::new("Save"))
+            .show(ui);
+    });
+    // the button's shadow reaches below the row: the clip leaves it room
+    let row_bottom = shapes
+        .iter()
+        .filter_map(|s| match &s.shape {
+            egui::Shape::Text(t) => Some(t.pos.y),
+            _ => None,
+        })
+        .next()
+        .expect("a label");
+    let deepest_clip = shapes
+        .iter()
+        .map(|s| s.clip_rect.bottom())
+        .fold(f32::MIN, f32::max);
+    assert!(
+        deepest_clip >= 44.0 + 16.0,
+        "clip ends at {deepest_clip} (label at {row_bottom})"
+    );
 }

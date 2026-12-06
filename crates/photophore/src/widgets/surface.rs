@@ -64,7 +64,10 @@ impl Piece for Surface<'_> {
         if let Some(child) = self.child.as_mut() {
             let inner = rect.shrink(self.padding.points());
             let mut child_ui = ui.new_child(UiBuilder::new().max_rect(inner).id_salt(0));
-            child_ui.set_clip_rect(ui.clip_rect().intersect(rect));
+            child_ui.set_clip_rect(
+                ui.clip_rect()
+                    .intersect(rect.expand(crate::layout::SHADOW_ROOM)),
+            );
             child.show(&mut child_ui, id.with(0), inner);
         }
     }

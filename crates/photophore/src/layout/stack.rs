@@ -2,7 +2,7 @@
 
 use egui::{Id, Rect, Response, Sense, Ui, UiBuilder, Vec2, pos2, vec2};
 
-use super::piece::{Align, Piece, sane};
+use super::piece::{Align, Piece, SHADOW_ROOM, sane};
 use super::space::Space;
 
 /// Children drawn one over the other, in the order added. As big as its biggest
@@ -94,7 +94,8 @@ impl Piece for Stack<'_> {
         let inner = rect.shrink(self.padding.points());
         let room = sane(inner.size());
         let rtl = crate::look(ui).rtl;
-        let clip = ui.clip_rect().intersect(rect);
+        let clip = ui.clip_rect().intersect(rect.expand(SHADOW_ROOM));
+        let exact = ui.clip_rect().intersect(rect);
         for (i, child) in self.children.iter_mut().enumerate() {
             let size = sane(child.measure(ui, id.with(i), room));
             let (x, w) = place(self.align.0, room.x, size.x);
@@ -102,7 +103,11 @@ impl Piece for Stack<'_> {
             let x = if rtl { room.x - x - w } else { x };
             let r = Rect::from_min_size(pos2(inner.left() + x, inner.top() + y), vec2(w, h));
             let mut child_ui = ui.new_child(UiBuilder::new().max_rect(r).id_salt(i));
-            child_ui.set_clip_rect(clip);
+            child_ui.set_clip_rect(if rect.expand(0.5).contains_rect(r) {
+                clip
+            } else {
+                exact
+            });
             child.show(&mut child_ui, id.with(i), r);
         }
     }

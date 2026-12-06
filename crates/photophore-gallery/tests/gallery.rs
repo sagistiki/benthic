@@ -27,6 +27,7 @@ fn every_combination_draws() {
         Page::Motion,
         Page::Text,
         Page::Layout,
+        Page::Components,
     ];
     for (name, scheme) in Scheme::ALL {
         for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {
@@ -122,6 +123,16 @@ fn the_default_gallery_looks_like_this() {
             Direction::Rtl,
             "gallery_layout_blue_soft_night_rtl",
         ),
+        (
+            Page::Components,
+            Direction::Ltr,
+            "gallery_components_blue_soft_night_ltr",
+        ),
+        (
+            Page::Components,
+            Direction::Rtl,
+            "gallery_components_blue_soft_night_rtl",
+        ),
     ] {
         let mut gallery = Gallery {
             page,
@@ -137,4 +148,47 @@ fn the_default_gallery_looks_like_this() {
         results.extend_harness(&mut harness);
     }
     results.unwrap();
+}
+
+#[test]
+fn the_components_page_by_day() {
+    let mut gallery = Gallery {
+        page: Page::Components,
+        theme: Theme::default().mode(Mode::Light),
+    };
+    let mut harness = Harness::builder()
+        .with_size(vec2(900.0, 640.0))
+        .with_pixels_per_point(2.0)
+        .wgpu()
+        .build_ui(move |ui| gallery.ui(ui));
+    harness.run_steps(3);
+    harness.snapshot("gallery_components_blue_soft_day_ltr");
+}
+
+#[test]
+fn the_keyboard_walks_the_components_page() {
+    let mut gallery = Gallery {
+        page: Page::Components,
+        theme: Theme::default(),
+    };
+    let mut harness = Harness::builder()
+        .with_size(vec2(900.0, 640.0))
+        .build_ui(move |ui| gallery.ui(ui));
+    harness.run_steps(3);
+    let mut seen = Vec::new();
+    for _ in 0..60 {
+        harness.key_press(egui::Key::Tab);
+        harness.run_steps(1);
+        if let Some(id) = harness.ctx.memory(|m| m.focused()) {
+            seen.push(id);
+        }
+    }
+    let mut distinct = seen.clone();
+    distinct.sort_by_key(|id| id.value());
+    distinct.dedup();
+    assert!(
+        distinct.len() >= 30,
+        "Tab reached {} widgets",
+        distinct.len()
+    );
 }
