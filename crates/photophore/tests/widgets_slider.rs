@@ -115,13 +115,11 @@ fn the_arrows_step_and_turn_over_from_the_right() {
         p.frame(vec![key(Key::Tab, false)], &mut add);
         p.frame(vec![key(Key::ArrowRight, true)], &mut add);
         p.frame(vec![key(Key::ArrowRight, false)], &mut add);
-        drop(add);
         assert!((value - after_right).abs() < 1e-4, "{direction:?}: {value}");
         let mut add =
             |ui: &mut Ui| ui.add(Slider::new(&mut value, 0.0..=1.0).step(0.1).label("Level"));
         p.frame(vec![key(Key::End, true)], &mut add);
         p.frame(vec![key(Key::End, false)], &mut add);
-        drop(add);
         assert_eq!(value, 1.0);
     }
 }
