@@ -21,6 +21,8 @@ pub struct TextRecord {
     /// How many points of the line did not fit.
     pub cut: f32,
     pub text: String,
+    /// The words of something switched off: exempt from contrast, as WCAG has it.
+    pub inactive: bool,
 }
 
 #[derive(Default)]
@@ -66,6 +68,15 @@ pub(crate) fn on(ctx: &Context) -> bool {
     recorder(ctx).lock().is_ok_and(|r| r.on)
 }
 
+/// Marks the words recorded last as those of something switched off.
+pub(crate) fn last_inactive(ctx: &Context) {
+    if let Ok(mut r) = recorder(ctx).lock()
+        && let Some(t) = r.texts.last_mut()
+    {
+        t.inactive = true;
+    }
+}
+
 /// Records words painted some other way.
 pub(crate) fn push(ctx: &Context, record: TextRecord) {
     if let Ok(mut r) = recorder(ctx).lock()
@@ -109,6 +120,7 @@ pub(crate) fn line(
         strong,
         cut: (line.width - room).max(0.0),
         text,
+        inactive: false,
     };
     if let Ok(mut r) = recorder(ctx).lock() {
         r.texts.push(record);

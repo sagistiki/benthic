@@ -144,7 +144,7 @@ impl Pill<'_> {
                 ink.gamma_multiply(0.75),
                 look.rtl,
             );
-            Rect::from_center_size(c, Vec2::splat(mark + 6.0))
+            Rect::from_center_size(c, Vec2::splat((mark + 6.0).max(24.0)))
         })
     }
 }

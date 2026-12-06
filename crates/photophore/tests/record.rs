@@ -97,3 +97,42 @@ fn every_component_with_words_records_them() {
         assert!(texts.iter().any(|t| t == word), "{word} not in {texts:?}");
     }
 }
+
+#[test]
+fn disabled_words_say_so_and_painted_text_is_recorded() {
+    let ctx = ready();
+    record::start(&ctx);
+    let mut on = false;
+    frame(&ctx, |ui| {
+        ui.add(Toggle::new(&mut on).label("Off").enabled(false));
+        ui.add(Button::new("Gone").enabled(false));
+        photophore::text::paint_text(
+            ui.painter(),
+            Pos2::new(10.0, 300.0),
+            egui::Align2::LEFT_TOP,
+            "Painted",
+            photophore::text::TextStyle::Body,
+            egui::Color32::WHITE,
+        );
+    });
+    let texts = record::take(&ctx);
+    for word in ["Off", "Gone"] {
+        let t = texts.iter().find(|t| t.text == word).expect(word);
+        assert!(t.inactive, "{word}");
+    }
+    assert!(texts.iter().any(|t| t.text == "Painted" && !t.inactive));
+}
+
+#[test]
+fn a_box_label_is_not_cut() {
+    let ctx = ready();
+    record::start(&ctx);
+    let (mut a, mut b) = (true, 0);
+    frame(&ctx, |ui| {
+        ui.add(Checkbox::new(&mut a).label("Remember me"));
+        ui.add(photophore::widgets::Radio::new(&mut b, 0, "Night"));
+    });
+    for t in record::take(&ctx) {
+        assert_eq!(t.cut, 0.0, "{} is cut by {}", t.text, t.cut);
+    }
+}

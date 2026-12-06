@@ -286,3 +286,15 @@ fn small_pieces_look_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn a_chips_close_mark_takes_a_finger() {
+    let harness = Harness::new_ui(|ui| {
+        Chip::new("Techno").removable(true).show(ui);
+    });
+    use egui_kittest::kittest::Queryable;
+    let close = harness
+        .get_by_role_and_label(egui::accesskit::Role::Button, "Remove Techno")
+        .rect();
+    assert!(close.width() >= 24.0 && close.height() >= 24.0, "{close:?}");
+}

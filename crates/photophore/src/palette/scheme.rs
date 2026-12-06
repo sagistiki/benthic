@@ -413,6 +413,19 @@ mod tests {
         }
     }
     #[test]
+    fn muted_text_reads_on_the_page_and_on_a_surface() {
+        // Found by photophore-check: a caption in muted on the day page read at 4.47:1.
+        for (name, scheme) in Scheme::ALL {
+            for dark in [true, false] {
+                let t = scheme.tokens(dark);
+                for (under, what) in [(t.bg, "page"), (t.surface, "surface")] {
+                    let ratio = contrast(t.muted, under);
+                    assert!(ratio >= 4.5, "{name} dark={dark} on the {what}: {ratio:.2}");
+                }
+            }
+        }
+    }
+    #[test]
     fn every_colour_keeps_the_three_rules() {
         // Review finding: an accent of middle luminance read at under 4.5:1 with white and with the ink.
         let steps = [

@@ -68,27 +68,37 @@ fn label_line(ui: &Ui, label: Option<&str>, colour: Color32) -> Option<SetLine> 
     ))
 }
 
+/// What takes a click is never under 24 points either way, however small what is drawn.
+const TOUCH: f32 = 24.0;
+
 fn natural(ui: &Ui, mark: Vec2, label: Option<&str>) -> Vec2 {
-    match label_line(ui, label, Color32::WHITE) {
-        Some(line) => vec2(mark.x + 9.0 + line.width, mark.y.max(line.height)),
+    let size = match label_line(ui, label, Color32::WHITE) {
+        // (The mark stands in at least its 24 points of touch; the label comes 9 after them.)
+        Some(line) => vec2(
+            mark.x.max(TOUCH) + 9.0 + line.width,
+            mark.y.max(line.height),
+        ),
         None => mark,
-    }
+    };
+    size.max(Vec2::splat(TOUCH))
 }
 
 fn row(ui: &Ui, look: &Look, rect: Rect, mark: Vec2, label: Option<(&str, Color32)>) -> Row {
     let cy = rect.center().y;
+    // (A mark narrower than a finger stands in the middle of its 24 points.)
+    let inset = ((TOUCH - mark.x) / 2.0).max(0.0);
     let (mark_x, label_side) = if look.rtl {
-        (rect.right() - mark.x, -1.0)
+        (rect.right() - mark.x - inset, -1.0)
     } else {
-        (rect.left(), 1.0)
+        (rect.left() + inset, 1.0)
     };
     let mark_rect = Rect::from_min_size(pos2(mark_x, cy - mark.y / 2.0), mark);
     let label = label.and_then(|(text, colour)| {
         let line = label_line(ui, Some(text), colour)?;
         let x = if label_side > 0.0 {
-            mark_rect.right() + 9.0
+            mark_rect.right() + inset + 9.0
         } else {
-            mark_rect.left() - 9.0 - line.width
+            mark_rect.left() - inset - 9.0 - line.width
         };
         Some((pos2(x, cy - line.height / 2.0), line))
     });
@@ -192,6 +202,9 @@ impl<'a> Toggle<'a> {
             );
             paint_switch(ui, &look, row.mark, at.clamp(-0.2, 1.2), state);
             paint_label(ui, &row);
+            if !state.enabled && self.label.is_some() {
+                crate::record::last_inactive(ui.ctx());
+            }
         }
         let (enabled, on, label) = (
             self.enabled,
@@ -336,6 +349,9 @@ impl<'a> Checkbox<'a> {
             );
             paint_box(ui, &look, row.mark, *self.checked, self.mixed, state);
             paint_label(ui, &row);
+            if !state.enabled && self.label.is_some() {
+                crate::record::last_inactive(ui.ctx());
+            }
         }
         let (enabled, label) = (
             self.enabled,
@@ -466,6 +482,9 @@ impl<'a, T: PartialEq + Clone> Radio<'a, T> {
             );
             paint_radio(ui, &look, row.mark, on, state);
             paint_label(ui, &row);
+            if !state.enabled {
+                crate::record::last_inactive(ui.ctx());
+            }
         }
         let (enabled, label) = (self.enabled, self.label.to_owned());
         response.widget_info(|| {

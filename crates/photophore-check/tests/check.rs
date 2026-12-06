@@ -155,3 +155,36 @@ fn it_writes_a_picture_and_json() {
     let json = std::fs::read_to_string(dir.join("report.json")).unwrap();
     assert!(json.starts_with('{') && json.contains("\"findings\""));
 }
+
+#[test]
+fn switched_off_words_are_not_judged_for_contrast() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        ui.add(Button::new("Save").enabled(false));
+        ui.add(Text::new("Words"));
+    })
+    .expect("checked");
+    assert!(
+        !kinds(&report).contains(&Kind::Contrast),
+        "{}",
+        report.json()
+    );
+}
+
+#[test]
+fn controls_of_different_sizes_are_not_measured_for_spacing() {
+    use photophore::widgets::ControlSize;
+    let report = check(Options::default(), |ui: &mut Ui| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.add(Button::new("Small").size(ControlSize::Small));
+            ui.add_space(5.0);
+            ui.add(Button::new("Large").size(ControlSize::Large));
+        });
+    })
+    .expect("checked");
+    assert!(
+        !kinds(&report).contains(&Kind::Spacing),
+        "{}",
+        report.json()
+    );
+}

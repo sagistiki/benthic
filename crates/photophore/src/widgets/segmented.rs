@@ -372,6 +372,9 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                     strong,
                     (r.width() - mark - gap).max(0.0),
                 );
+                if !self.enabled {
+                    crate::record::last_inactive(ui.ctx());
+                }
             }
             if let Some(icon) = segment.icon {
                 let at = Rect::from_center_size(

@@ -33,6 +33,7 @@ pub(crate) fn judge(
         );
     }
     for t in texts {
+        // (Words of something switched off are exempt from contrast, as WCAG has it.)
         let large = t.size >= 18.0 || (t.strong && t.size >= 14.0);
         let needs = if large { 3.0 } else { 4.5 };
         let unders: Vec<Color32> = match t.under {
@@ -43,7 +44,7 @@ pub(crate) fn judge(
             .iter()
             .map(|u| contrast(over(t.ink, *u), *u))
             .fold(f32::INFINITY, f32::min);
-        if worst.is_finite() && worst < needs {
+        if !t.inactive && worst.is_finite() && worst < needs {
             found(
                 Kind::Contrast,
                 t.rect,
@@ -93,10 +94,10 @@ pub(crate) fn judge(
                 );
             }
             // Side by side, or one under the other: the gap between them is on the scale.
-            let rows = a.rect.y_range().intersection(b.rect.y_range()).span()
-                > 0.5 * a.rect.height().min(b.rect.height());
-            let cols = a.rect.x_range().intersection(b.rect.x_range()).span()
-                > 0.5 * a.rect.width().min(b.rect.width());
+            // (Only controls of one size that line up are measured: centred ones of other sizes stand apart by design.)
+            let same = |x: f32, y: f32| (x - y).abs() < 0.5;
+            let rows = same(a.rect.height(), b.rect.height()) && same(a.rect.top(), b.rect.top());
+            let cols = same(a.rect.width(), b.rect.width()) && same(a.rect.left(), b.rect.left());
             let gap = if rows {
                 Some((b.rect.left() - a.rect.right()).max(a.rect.left() - b.rect.right()))
             } else if cols {

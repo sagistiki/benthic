@@ -160,8 +160,9 @@ fn the_knob_moves_to_the_end_and_from_the_right_to_the_start() {
 fn the_sizes() {
     let mut p = Page::new(Theme::default());
     for (size, w, h, side) in [
-        (ToggleSize::Small, 36.0, 22.0, 18.0),
-        (ToggleSize::Regular, 46.0, 28.0, 22.0),
+        // (What is drawn is 22 high at the smallest; what takes a click is never under 24.)
+        (ToggleSize::Small, 36.0, 24.0, 24.0),
+        (ToggleSize::Regular, 46.0, 28.0, 24.0),
         (ToggleSize::Large, 56.0, 34.0, 26.0),
     ] {
         let mut on = false;

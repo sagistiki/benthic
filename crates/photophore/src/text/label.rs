@@ -2,7 +2,7 @@
 
 use egui::{Align2, Color32, Response, Sense, Ui, Widget, WidgetInfo};
 
-use super::runs::{measure, paint_text};
+use super::runs::{measure, paint_text_as};
 use super::style::{TextStyle, install_fonts};
 
 /// A label in the text scale, in the theme's text colour unless told otherwise.
@@ -48,7 +48,15 @@ impl Widget for Text<'_> {
             } else {
                 (rect.left_top(), Align2::LEFT_TOP)
             };
-            paint_text(ui.painter(), at, anchor, self.text, self.style, colour);
+            paint_text_as(
+                ui.painter(),
+                at,
+                anchor,
+                self.text,
+                self.style,
+                colour,
+                false,
+            );
             // (What of it the clip leaves in sight: the rest is cut.)
             let seen = rect.intersect(ui.clip_rect());
             crate::record::push(
@@ -61,6 +69,7 @@ impl Widget for Text<'_> {
                     strong: self.style.weight() >= 600,
                     cut: (rect.width() - seen.width().max(0.0)).max(0.0),
                     text: self.text.to_owned(),
+                    inactive: false,
                 },
             );
         }

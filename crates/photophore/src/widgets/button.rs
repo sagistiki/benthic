@@ -359,6 +359,9 @@ impl<'a> Button<'a> {
             };
             let (fill, ink) = plate(ui, &look, rect, self.role, shown);
             self.content.paint(ui, &look, rect, ink, fill);
+            if !self.enabled && !self.content.label.is_empty() {
+                crate::record::last_inactive(ui.ctx());
+            }
             if state.focus {
                 focus_ring(ui, &look, rect, rect.height() * 0.30);
             }

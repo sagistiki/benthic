@@ -153,6 +153,19 @@ pub fn paint_text(
     style: TextStyle,
     colour: Color32,
 ) -> Rect {
+    paint_text_as(painter, at, anchor, text, style, colour, true)
+}
+
+/// The same; `record` says whether the words go to `photophore::record` (a `Text` records its own).
+pub(crate) fn paint_text_as(
+    painter: &Painter,
+    at: Pos2,
+    anchor: Align2,
+    text: &str,
+    style: TextStyle,
+    colour: Color32,
+    record: bool,
+) -> Rect {
     let font = style.font_id();
     let lines: Vec<SetLine> = text
         .split('\n')
@@ -173,6 +186,18 @@ pub fn paint_text(
         // (A run of nothing but spaces keeps its width but is not painted: epaint gives its bounds as NaN.)
         for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
             painter.galley(pos2(left + x, y), galley.clone(), colour);
+        }
+        if record {
+            crate::record::line(
+                painter.ctx(),
+                pos2(left, y),
+                line,
+                colour,
+                None,
+                style.size(),
+                style.weight() >= 600,
+                f32::INFINITY,
+            );
         }
         y += line.height;
     }

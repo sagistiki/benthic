@@ -775,6 +775,7 @@ impl egui::Widget for TextField<'_> {
                             .skip(laid_row.start)
                             .take(laid_row.len)
                             .collect(),
+                        inactive: false,
                     },
                 );
             }

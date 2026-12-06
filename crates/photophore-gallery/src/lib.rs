@@ -3,7 +3,7 @@
 //! The controls on the bar are plain egui, in egui's own font: Photophore's own components
 //! arrive in plans 1c and 1d and replace them then. The Text page shows Photophore's text.
 
-use eframe::egui::{self, Align2, Color32, FontId, Id, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
+use eframe::egui::{self, Align2, Color32, Id, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use photophore::layout::{Align, Column, Egui, Item, Piece, Row, Space, Spacer, Stack};
 use photophore::motion::{Character, spring, spring_from};
 use photophore::palette::{DAY_PAGE, Scheme, Strength, TONE_STEPS, contrast, own_step};
@@ -158,11 +158,12 @@ impl Gallery {
 }
 
 fn caption(ui: &Ui, at: egui::Pos2, text: &str, colour: Color32) {
-    ui.painter().text(
+    paint_text(
+        ui.painter(),
         at,
         Align2::LEFT_TOP,
         text,
-        FontId::proportional(12.0),
+        TextStyle::Caption,
         colour,
     );
 }
@@ -202,11 +203,12 @@ fn colour_page(ui: &mut Ui, look: &Look, scheme: &Scheme) {
             rect.left() + 64.0 + i as f32 * cell + (cell - 4.0) / 2.0,
             rect.top(),
         );
-        ui.painter().text(
+        paint_text(
+            ui.painter(),
             at,
             Align2::CENTER_TOP,
-            step.to_string(),
-            FontId::proportional(11.0),
+            &step.to_string(),
+            TextStyle::Caption,
             t.muted,
         );
     }
@@ -290,7 +292,7 @@ fn surface_page(ui: &mut Ui, look: &Look) {
     let row = |ui: &mut Ui,
                label: &str,
                draw: &dyn Fn(&Ui, Rect, Role) -> photophore::surface::Painted| {
-        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 96.0), Sense::hover());
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 128.0), Sense::hover());
         caption(ui, rect.left_top(), label, look.tokens.muted);
         let cell = rect.width() / 4.0;
         for (i, (role, name)) in roles.iter().enumerate() {
@@ -299,11 +301,12 @@ fn surface_page(ui: &mut Ui, look: &Look) {
                 vec2(cell - 20.0, 60.0),
             );
             let painted = draw(ui, plate, *role);
-            ui.painter().text(
+            paint_text(
+                ui.painter(),
                 plate.center(),
                 Align2::CENTER_CENTER,
-                *name,
-                FontId::proportional(13.0),
+                name,
+                TextStyle::Label,
                 painted.ink,
             );
         }
@@ -350,7 +353,10 @@ fn motion_page(ui: &mut Ui, look: &Look) {
         .data(|d| d.get_temp::<(u32, f64)>(restarted))
         .unwrap_or((0, 0.0));
     let now = ui.input(|i| i.time);
-    if ui.button("Restart").clicked() {
+    if ui
+        .add(photophore::widgets::Button::secondary("Restart"))
+        .clicked()
+    {
         ui.ctx()
             .data_mut(|d| d.insert_temp(restarted, (count + 1, now)));
     }
@@ -380,11 +386,12 @@ fn motion_page(ui: &mut Ui, look: &Look) {
         let plate = rect.shrink2(vec2(0.0, 4.0)).translate(vec2(0.0, shift));
         let fill = t.surface.gamma_multiply(opacity.clamp(0.0, 1.0));
         ui.painter().rect_filled(plate, 10.0, fill);
-        ui.painter().text(
+        paint_text(
+            ui.painter(),
             plate.left_center() + vec2(14.0, 0.0),
             Align2::LEFT_CENTER,
-            format!("Row {}", i + 1),
-            FontId::proportional(13.0),
+            &format!("Row {}", i + 1),
+            TextStyle::Body,
             t.text.gamma_multiply(opacity.clamp(0.0, 1.0)),
         );
     }
@@ -541,7 +548,7 @@ fn layout_page(ui: &mut Ui, look: &Look) {
         .add(Text::new(say("Layout", "פריסה")).style(TextStyle::Title))
         .add(Spacer::grow())
         .add(Egui::new(|ui| {
-            let _ = ui.button("Share");
+            ui.add(photophore::widgets::Button::secondary("Share"));
         }));
 
     let names = [
