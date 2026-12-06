@@ -1,11 +1,13 @@
 //! Surfaces in the three finishes, and the floating finish.
 
+mod common;
+
 use egui::{Context, RawInput, Rect, Ui, pos2, vec2};
 use egui_kittest::{Harness, SnapshotResults};
 use photophore::motion::Character;
 use photophore::palette::{Scheme, contrast};
 use photophore::shape::Softness;
-use photophore::surface::{Painted, Role, fill_of, floating, surface};
+use photophore::surface::{Painted, Role, fill_of, floating, satin_ends, surface};
 use photophore::theme::{Finish, Look};
 
 const ROLES: [Role; 4] = [Role::Surface, Role::Raised, Role::Well, Role::Accent];
@@ -24,8 +26,8 @@ fn look_of(scheme: Scheme, dark: bool, finish: Finish, floating_finish: Finish) 
     }
 }
 
-/// Runs one frame with `draw`, and returns every shape position it painted.
-fn paint(draw: impl FnMut(&mut Ui)) -> Vec<f32> {
+/// Runs one frame with `draw`, and returns every NaN point it painted.
+fn paint(draw: impl FnMut(&mut Ui)) -> Vec<String> {
     let ctx = Context::default();
     let mut out = ctx.run_ui(
         RawInput {
@@ -35,13 +37,7 @@ fn paint(draw: impl FnMut(&mut Ui)) -> Vec<f32> {
         draw,
     );
     out.textures_delta.clear();
-    out.shapes
-        .iter()
-        .flat_map(|c| {
-            let r = c.shape.visual_bounding_rect();
-            [r.min.x, r.min.y, r.max.x, r.max.y]
-        })
-        .collect()
+    common::bad_points(&out.shapes)
 }
 
 fn one(draw: impl FnOnce(&Ui) -> Painted) -> Painted {
@@ -125,12 +121,12 @@ fn odd_rects_draw_nothing_and_do_not_panic() {
         let look = look_of(Scheme::BLUE, true, finish, finish);
         for (rect, radius, lift) in cases {
             for role in ROLES {
-                let positions = paint(|ui| {
+                let bad = paint(|ui| {
                     surface(ui, &look, rect, radius, role, lift);
                     floating(ui, &look, rect, radius, role, lift);
                 });
                 assert!(
-                    positions.iter().all(|v| !v.is_nan()),
+                    bad.is_empty(),
                     "{finish:?} {rect:?} r={radius} lift={lift} {role:?}"
                 );
             }
@@ -188,4 +184,29 @@ fn the_six_approved_looks() {
         }
     }
     results.unwrap();
+}
+
+#[test]
+fn a_nan_point_is_seen() {
+    let bad = paint(|ui| {
+        ui.painter().line(
+            vec![pos2(0.0, 0.0), pos2(f32::NAN, 1.0), pos2(5.0, 5.0)],
+            egui::Stroke::new(1.0, egui::Color32::WHITE),
+        );
+    });
+    assert_eq!(bad.len(), 1, "{bad:?}");
+}
+
+#[test]
+fn white_reads_on_the_whole_of_a_satin_accent() {
+    for (name, scheme) in Scheme::ALL {
+        for dark in [true, false] {
+            let t = scheme.tokens(dark);
+            let (top, bottom) = satin_ends(t.accent, Role::Accent, t.on_accent);
+            for end in [top, bottom] {
+                let ratio = contrast(t.on_accent, end);
+                assert!(ratio >= 4.5, "{name} dark={dark}: {ratio:.2}");
+            }
+        }
+    }
 }

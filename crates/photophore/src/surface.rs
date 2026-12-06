@@ -7,7 +7,7 @@
 use egui::epaint::{PathStroke, Shadow};
 use egui::{Color32, CornerRadius, Mesh, Painter, Pos2, Rect, Shape, Stroke, Ui, vec2};
 
-use crate::palette::mix;
+use crate::palette::{contrast, mix};
 use crate::shape::{corner_radius, outline};
 use crate::theme::{Finish, Look};
 
@@ -147,10 +147,7 @@ fn draw(
         }
     }
     if finish == Finish::Satin {
-        let (top, bottom) = (
-            mix(fill, Color32::WHITE, 0.075),
-            mix(fill, Color32::BLACK, 0.075 * 1.3),
-        );
+        let (top, bottom) = satin_ends(fill, role, ink);
         fill_down(p, shape(rect), top, bottom);
     } else {
         p.add(Shape::convex_polygon(shape(rect), fill, Stroke::NONE));
@@ -209,6 +206,24 @@ fn hairline(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
 }
 
 /// A fill that runs from `top` at the top of the shape to `bottom` at its bottom.
+/// The top and bottom of a Satin fill under text of colour `ink`. On an accent one end is
+/// the fill itself and the other moves away from the ink, so the text keeps its contrast.
+pub fn satin_ends(fill: Color32, role: Role, ink: Color32) -> (Color32, Color32) {
+    let (top, bottom) = (
+        mix(fill, Color32::WHITE, 0.075),
+        mix(fill, Color32::BLACK, 0.075 * 1.3),
+    );
+    if role != Role::Accent {
+        return (top, bottom);
+    }
+    // (The sheen only ever moves away from the text on it: light text, the bottom darkens; dark text, the top lightens.)
+    if contrast(ink, bottom) >= contrast(ink, top) {
+        (fill, bottom)
+    } else {
+        (top, fill)
+    }
+}
+
 fn fill_down(p: &Painter, points: Vec<Pos2>, top: Color32, bottom: Color32) {
     if points.is_empty() {
         return;

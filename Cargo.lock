@@ -1668,6 +1668,7 @@ name = "photophore-gallery"
 version = "0.0.0"
 dependencies = [
  "eframe",
+ "egui",
  "egui_kittest",
  "photophore",
 ]

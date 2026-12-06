@@ -54,6 +54,12 @@ pub fn outline(rect: Rect, radius: f32, softness: Softness) -> Vec<Pos2> {
 /// The radius a rounded-rect shadow under `outline(rect, radius, softness)` should use.
 pub fn corner_radius(rect: Rect, radius: f32, softness: Softness) -> f32 {
     let half = rect.width().min(rect.height()) / 2.0;
+    // (A radius below nothing, or none at all, is a square corner.)
+    let radius = if radius.is_nan() {
+        0.0
+    } else {
+        radius.max(0.0)
+    };
     match softness.scale() {
         Some(k) => (radius * k).min(half),
         None => half.min(28.0),
@@ -103,6 +109,15 @@ mod tests {
             let (a, b, c) = (points[i], points[(i + 1) % n], points[(i + 2) % n]);
             (b - a).x * (c - b).y - (b - a).y * (c - b).x >= -1e-3
         })
+    }
+    #[test]
+    fn a_radius_below_nothing_is_nothing() {
+        let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(100.0, 40.0));
+        for softness in [Softness::Crisp, Softness::Soft, Softness::Softer] {
+            assert_eq!(corner_radius(rect, -5.0, softness), 0.0);
+            assert_eq!(corner_radius(rect, f32::NAN, softness), 0.0);
+            assert_eq!(corner_radius(rect, f32::NEG_INFINITY, softness), 0.0);
+        }
     }
     #[test]
     fn a_squircle_is_finite_convex_and_inside_its_rect() {

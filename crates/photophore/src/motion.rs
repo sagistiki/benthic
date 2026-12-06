@@ -153,6 +153,53 @@ impl Character {
 struct Kept {
     spring: Spring,
     started: bool,
+    /// The pass it was last asked for in.
+    used: u64,
+}
+
+/// The springs in egui's memory, and the pass they were last swept in.
+#[derive(Clone, Default)]
+struct Kepts {
+    ids: Vec<Id>,
+    swept: u64,
+}
+
+/// Passes a spring may go unused before it is let go.
+const UNUSED: u64 = 60;
+
+/// Once a pass: lets go of the springs not asked for in the last `UNUSED` passes.
+fn sweep(ctx: &egui::Context, pass: u64) {
+    let registry = Id::unique("photophore-springs");
+    ctx.data_mut(|d| {
+        let mut kepts = d.get_temp::<Kepts>(registry).unwrap_or_default();
+        if kepts.swept == pass && pass != 0 {
+            return;
+        }
+        kepts.swept = pass;
+        kepts.ids.retain(|id| match d.get_temp::<Kept>(*id) {
+            Some(kept) if pass.saturating_sub(kept.used) <= UNUSED => true,
+            Some(_) => {
+                d.remove::<Kept>(*id);
+                false
+            }
+            None => false,
+        });
+        d.insert_temp(registry, kepts);
+    });
+}
+
+fn register(ctx: &egui::Context, id: Id) {
+    let registry = Id::unique("photophore-springs");
+    ctx.data_mut(|d| {
+        let mut kepts = d.get_temp::<Kepts>(registry).unwrap_or_default();
+        kepts.ids.push(id);
+        d.insert_temp(registry, kepts);
+    });
+}
+
+/// How many springs egui's memory holds.
+pub fn springs_kept(ctx: &egui::Context) -> usize {
+    ctx.data_mut(|d| d.count::<Kept>())
 }
 
 /// A value that follows `target`, kept in egui's memory under `id`. Starts on its target.
@@ -169,15 +216,21 @@ pub fn spring_from(ui: &Ui, id: Id, start: f32, target: f32, motion: Motion) -> 
         motion
     };
     let dt = ui.input(|i| i.stable_dt);
+    let pass = ui.ctx().cumulative_pass_nr();
+    sweep(ui.ctx(), pass);
     let mut kept = ui
         .ctx()
-        .data_mut(|d| *d.get_temp_mut_or_default::<Kept>(id));
+        .data_mut(|d| d.get_temp::<Kept>(id))
+        .unwrap_or_default();
     if !kept.started {
         kept = Kept {
             spring: Spring::at(start),
             started: true,
+            used: pass,
         };
+        register(ui.ctx(), id);
     }
+    kept.used = pass;
     if !kept.spring.step(target, dt, motion) {
         ui.ctx().request_repaint();
     }

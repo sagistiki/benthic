@@ -1,5 +1,8 @@
 //! The gallery draws in every combination, reports the colour rules, and looks as it did.
 
+#[path = "../../photophore/tests/common/mod.rs"]
+mod common;
+
 use eframe::egui::{self, Context, RawInput, vec2};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::{Harness, SnapshotResults};
@@ -54,20 +57,11 @@ fn every_combination_draws() {
                             };
                             let mut out = ctx.run_ui(input, |ui| gallery.ui(ui));
                             out.textures_delta.clear();
-                            for shape in &out.shapes {
-                                let r = shape.shape.visual_bounding_rect();
-                                // An empty shape has no extent at all; it is not a broken coordinate.
-                                if r == egui::Rect::NOTHING {
-                                    continue;
-                                }
-                                let ok = [r.min.x, r.min.y, r.max.x, r.max.y]
-                                    .iter()
-                                    .all(|v| v.is_finite());
-                                assert!(
-                                    ok,
-                                    "{name} {finish:?} {softness:?} {mode:?} {page:?} {direction:?}: {r:?}"
-                                );
-                            }
+                            let bad = common::bad_points(&out.shapes);
+                            assert!(
+                                bad.is_empty(),
+                                "{name} {finish:?} {softness:?} {mode:?} {page:?} {direction:?}: {bad:?}"
+                            );
                         }
                     }
                 }
