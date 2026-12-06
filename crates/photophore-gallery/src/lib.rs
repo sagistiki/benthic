@@ -1,16 +1,17 @@
 //! The gallery: every part of Photophore in every theme.
 //!
 //! The controls on the bar are plain egui, in egui's own font: Photophore's own components
-//! and text arrive in plans 1b to 1d and replace them then.
+//! arrive in plans 1c and 1d and replace them then. The Text page shows Photophore's text.
 
 use eframe::egui::{self, Align2, Color32, FontId, Id, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use photophore::motion::{Character, spring, spring_from};
 use photophore::palette::{DAY_PAGE, Scheme, Strength, TONE_STEPS, contrast, own_step};
 use photophore::shape::{Softness, outline};
 use photophore::surface::{Role, floating, surface};
-use photophore::theme::{Finish, Look, Mode, Theme};
+use photophore::text::{Text, TextField, TextStyle, paint_text, visual_map};
+use photophore::theme::{Direction, Finish, Look, Mode, Theme};
 
-/// The four pages.
+/// The five pages.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub enum Page {
     #[default]
@@ -18,6 +19,7 @@ pub enum Page {
     Shape,
     Surface,
     Motion,
+    Text,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -52,6 +54,7 @@ impl Gallery {
                 (Page::Shape, "Shape"),
                 (Page::Surface, "Surface"),
                 (Page::Motion, "Motion"),
+                (Page::Text, "Text"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -69,6 +72,7 @@ impl Gallery {
             Page::Shape => shape_page(&mut page, &look),
             Page::Surface => surface_page(&mut page, &look),
             Page::Motion => motion_page(&mut page, &look),
+            Page::Text => text_page(&mut page, &look),
         }
     }
 
@@ -131,6 +135,13 @@ impl Gallery {
             .show_ui(ui, |ui| {
                 for character in [Character::Snappy, Character::Bouncy, Character::Crisp] {
                     ui.selectable_value(&mut t.character, character, format!("{character:?}"));
+                }
+            });
+        egui::ComboBox::new("direction", "Direction")
+            .selected_text(format!("{:?}", t.direction))
+            .show_ui(ui, |ui| {
+                for direction in [Direction::Auto, Direction::Ltr, Direction::Rtl] {
+                    ui.selectable_value(&mut t.direction, direction, format!("{direction:?}"));
                 }
             });
     }
@@ -366,5 +377,115 @@ fn motion_page(ui: &mut Ui, look: &Look) {
             FontId::proportional(13.0),
             t.text.gamma_multiply(opacity.clamp(0.0, 1.0)),
         );
+    }
+}
+
+/// The nine lines every text change is read against.
+const SPECIMEN: [&str; 9] = [
+    "Hello, world",
+    "שלום עולם",
+    "שלום world",
+    "Hello עולם 123",
+    "המחיר הוא 120 ₪ (כולל מע״מ)",
+    "שָׁלוֹם עֲלֵיכֶם",
+    "Rust 1.95 ו-egui 0.38",
+    "\u{200F}(טקסט)",
+    "a\u{2067}שלום\u{2069}b",
+];
+
+/// The two fields' texts, kept between frames.
+#[derive(Clone)]
+struct Fields {
+    latin: String,
+    hebrew: String,
+}
+
+fn text_page(ui: &mut Ui, look: &Look) {
+    let t = &look.tokens;
+    let area = ui.max_rect();
+    let half = (area.width() - 32.0) / 2.0;
+    // With the interface from the right, the columns and their labels change sides.
+    let (first, second) = if look.rtl {
+        (area.right() - half, area.left())
+    } else {
+        (area.left(), area.left() + half + 32.0)
+    };
+    let column = |x: f32| Rect::from_min_size(pos2(x, area.top()), vec2(half, area.height()));
+    let layout = if look.rtl {
+        egui::Layout::top_down(egui::Align::Max)
+    } else {
+        egui::Layout::top_down(egui::Align::Min)
+    };
+
+    // The scale, and the two fields.
+    let mut left = ui.new_child(
+        egui::UiBuilder::new()
+            .max_rect(column(first))
+            .layout(layout),
+    );
+    for (style, name) in [
+        (TextStyle::Title, "Title"),
+        (TextStyle::Heading, "Heading"),
+        (TextStyle::Body, "Body"),
+        (TextStyle::Label, "Label"),
+        (TextStyle::Caption, "Caption"),
+    ] {
+        let line = format!("{name}  {} · {}", style.size(), style.weight());
+        left.add(Text::new(&line).style(style));
+        left.add_space(8.0);
+    }
+    left.add_space(16.0);
+    let id = Id::unique("photophore-gallery-fields");
+    let mut fields = left.ctx().data_mut(|d| {
+        d.get_temp_mut_or_insert_with(id, || Fields {
+            latin: "Friday night".to_owned(),
+            hebrew: "ליל שישי".to_owned(),
+        })
+        .clone()
+    });
+    for (label, text) in [
+        ("Show name", &mut fields.latin),
+        ("שם המופע", &mut fields.hebrew),
+    ] {
+        let width = half.min(320.0);
+        // (A caption stands on the side its own text is read from, over its field.)
+        let side = if visual_map(label, None).from_right {
+            egui::Layout::right_to_left(egui::Align::Min)
+        } else {
+            egui::Layout::left_to_right(egui::Align::Min)
+        };
+        left.allocate_ui_with_layout(vec2(width, 16.0), side, |ui| {
+            ui.set_min_width(width);
+            ui.add(Text::new(label).style(TextStyle::Caption).colour(t.muted));
+        });
+        left.add_space(6.0);
+        left.add(
+            TextField::singleline(text)
+                .id_salt(label)
+                .label(label)
+                .desired_width(width),
+        );
+        left.add_space(14.0);
+    }
+    left.ctx().data_mut(|d| d.insert_temp(id, fields));
+
+    // The specimen, each line on its own side.
+    let lines = column(second);
+    let mut y = lines.top() + 4.0;
+    for line in SPECIMEN {
+        let (x, anchor) = if visual_map(line, None).from_right {
+            (lines.right(), Align2::RIGHT_TOP)
+        } else {
+            (lines.left(), Align2::LEFT_TOP)
+        };
+        let took = paint_text(
+            ui.painter(),
+            pos2(x, y),
+            anchor,
+            line,
+            TextStyle::Body,
+            t.text,
+        );
+        y = took.bottom() + 12.0;
     }
 }

@@ -130,3 +130,29 @@ fn every_line_of_the_specimen() {
     harness.run();
     harness.snapshot("text_lines_night");
 }
+
+#[test]
+fn a_space_between_hebrew_words_paints_no_broken_shape() {
+    let ctx = ready();
+    let mut out = ctx.run_ui(RawInput::default(), |ui| {
+        paint_text(
+            ui.painter(),
+            pos2(300.0, 20.0),
+            Align2::RIGHT_TOP,
+            "שלום עולם יפה",
+            TextStyle::Body,
+            Color32::WHITE,
+        );
+    });
+    out.textures_delta.clear();
+    assert!(!out.shapes.is_empty());
+    for shape in &out.shapes {
+        let r = shape.shape.visual_bounding_rect();
+        let coords = [r.min.x, r.min.y, r.max.x, r.max.y];
+        assert!(
+            !coords.iter().any(|v| v.is_nan()),
+            "{r:?} of {:?}",
+            shape.shape
+        );
+    }
+}

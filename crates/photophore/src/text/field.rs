@@ -705,7 +705,8 @@ impl egui::Widget for TextField<'_> {
                         );
                     }
                 }
-                for (x, galley) in &laid_row.runs {
+                // (A run of nothing but spaces keeps its width but is not painted: epaint gives its bounds as NaN.)
+                for (x, galley) in laid_row.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
                     painter.galley(
                         pos2(left + x, top + (row_h - galley.size().y).max(0.0) * 0.5),
                         galley.clone(),

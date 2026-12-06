@@ -132,7 +132,8 @@ pub fn paint_text(
             egui::Align::Center => block.center().x - line.width / 2.0,
             egui::Align::Max => block.right() - line.width,
         };
-        for (x, galley) in &line.runs {
+        // (A run of nothing but spaces keeps its width but is not painted: epaint gives its bounds as NaN.)
+        for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
             painter.galley(pos2(left + x, y), galley.clone(), colour);
         }
         y += line.height;

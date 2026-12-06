@@ -1,12 +1,12 @@
 //! The gallery draws in every combination, reports the colour rules, and looks as it did.
 
 use eframe::egui::{self, Context, RawInput, vec2};
-use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
+use egui_kittest::{Harness, SnapshotResults};
 use photophore::motion::Character;
 use photophore::palette::Scheme;
 use photophore::shape::Softness;
-use photophore::theme::{Finish, Mode, Theme};
+use photophore::theme::{Direction, Finish, Mode, Theme};
 use photophore_gallery::{Gallery, Page};
 
 #[test]
@@ -17,19 +17,29 @@ fn every_combination_draws() {
         Softness::Softer,
         Softness::Round,
     ];
-    let pages = [Page::Colour, Page::Shape, Page::Surface, Page::Motion];
+    let pages = [
+        Page::Colour,
+        Page::Shape,
+        Page::Surface,
+        Page::Motion,
+        Page::Text,
+    ];
     for (name, scheme) in Scheme::ALL {
         for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {
             for softness in softnesses {
                 for mode in [Mode::Dark, Mode::Light] {
-                    for page in pages {
+                    for (page, direction) in pages
+                        .into_iter()
+                        .flat_map(|p| [(p, Direction::Ltr), (p, Direction::Rtl)])
+                    {
                         let ctx = Context::default();
                         let mut gallery = Gallery {
                             theme: Theme::new(scheme)
                                 .finish(finish)
                                 .softness(softness)
                                 .mode(mode)
-                                .character(Character::Bouncy),
+                                .character(Character::Bouncy)
+                                .direction(direction),
                             page,
                         };
                         for frame in 0..3 {
@@ -55,7 +65,7 @@ fn every_combination_draws() {
                                     .all(|v| v.is_finite());
                                 assert!(
                                     ok,
-                                    "{name} {finish:?} {softness:?} {mode:?} {page:?}: {r:?}"
+                                    "{name} {finish:?} {softness:?} {mode:?} {page:?} {direction:?}: {r:?}"
                                 );
                             }
                         }
@@ -81,13 +91,41 @@ fn the_colour_page_reports_the_rules_as_kept() {
 }
 
 #[test]
-fn the_default_gallery_looks_like_this() {
-    let mut gallery = Gallery::default();
+fn the_text_page_has_both_fields() {
+    let mut gallery = Gallery {
+        theme: Theme::new(Scheme::BLUE).mode(Mode::Dark),
+        page: Page::Text,
+    };
     let mut harness = Harness::builder()
         .with_size(vec2(900.0, 640.0))
-        .with_pixels_per_point(2.0)
-        .wgpu()
         .build_ui(move |ui| gallery.ui(ui));
     harness.run_steps(3);
-    harness.snapshot("gallery_colour_blue_soft_night");
+    // (Each label is shown above its field too; the field is the one that takes text.)
+    let field = |label| harness.get_by_role_and_label(egui::accesskit::Role::TextInput, label);
+    assert_eq!(field("Show name").value().as_deref(), Some("Friday night"));
+    assert_eq!(field("שם המופע").value().as_deref(), Some("ליל שישי"));
+    harness.get_by_label_contains("Title  24 · 700");
+}
+
+#[test]
+fn the_default_gallery_looks_like_this() {
+    let mut results = SnapshotResults::new();
+    for (page, name) in [
+        (Page::Colour, "gallery_colour_blue_soft_night"),
+        (Page::Text, "gallery_text_blue_soft_night"),
+    ] {
+        let mut gallery = Gallery {
+            page,
+            ..Gallery::default()
+        };
+        let mut harness = Harness::builder()
+            .with_size(vec2(900.0, 640.0))
+            .with_pixels_per_point(2.0)
+            .wgpu()
+            .build_ui(move |ui| gallery.ui(ui));
+        harness.run_steps(3);
+        harness.snapshot(name);
+        results.extend_harness(&mut harness);
+    }
+    results.unwrap();
 }
