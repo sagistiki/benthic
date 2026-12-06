@@ -120,7 +120,7 @@ Block F approved (2026-12-06): 223 icons are approved. He asked how the timeline
 
 Block G, the stage in depth, approved (2026-12-06) after four were redrawn two ways each: the laser and the truss at his word, the strobe and the crossfader because Claude had named them as its weakest. He chose `laser` as a fan of beams from one point, `truss` as a dense length with end plates, `strobe` as a wide lamp flashing every way, `crossfader` as a slot and a cap. 241 icons are approved.
 
-Block H, weather, people and a few more, shown 2026-12-06 and waiting for his word (15): snow, flame, sunrise, cloud-sun, tree, mountain, waves, crown, dice, frown, meh, accessibility, id-card, user-circle, medal.
+Block H, weather, people and a few more, approved as shown (2026-12-06): snow, flame, sunrise, cloud-sun, tree, mountain, waves, crown, dice, frown, meh, accessibility, id-card, user-circle, medal. 256 icons are approved.
 
 Blocks to come (letters are given when a block is shown): weather, people and the rest (flame, snow, wind, sunrise, puzzle, dice, crown, rocket, hand, thumbs up). More ideas for the pack itself: animated icons that draw themselves or change state (play to pause, menu to close, check drawing in); a third weight, duotone, where a body gets a faint fill; a 16 px cut of the busiest icons; mirrored versions that follow right-to-left.
 
