@@ -4,7 +4,7 @@ use egui::{Color32, Context, RawInput, Theme as SystemTheme};
 use photophore::motion::{Character, spring_from};
 use photophore::palette::Scheme;
 use photophore::shape::Softness;
-use photophore::theme::{Finish, Look, Mode, Theme};
+use photophore::theme::{Direction, Finish, Look, Mode, Theme, rtl_language};
 use photophore::{install, look, theme};
 
 /// Runs frames of 1/60 s from `*t` on, and returns the look of the last one.
@@ -164,4 +164,26 @@ fn reduced_motion_makes_springs_plain() {
     }
     assert!(highest <= 1.0005, "{highest}");
     assert_eq!(last, 1.0);
+}
+
+#[test]
+fn languages_written_from_the_right() {
+    for tag in [
+        "he", "he-IL", "iw", "ar", "ar-EG", "fa", "ur", "yi", "HE_il",
+    ] {
+        assert!(rtl_language(tag), "{tag}");
+    }
+    for tag in ["en", "en-US", "de-DE", "", "hebrew", "heb"] {
+        assert!(!rtl_language(tag), "{tag}");
+    }
+}
+
+#[test]
+fn a_fixed_direction_is_kept() {
+    assert_eq!(Theme::default().direction, Direction::Auto);
+    let ctx = Context::default();
+    install(&ctx, Theme::default().direction(Direction::Rtl));
+    assert!(frames(&ctx, &mut 0.0, 1, None).rtl);
+    install(&ctx, Theme::default().direction(Direction::Ltr));
+    assert!(!frames(&ctx, &mut 1.0, 1, None).rtl);
 }

@@ -28,6 +28,37 @@ pub enum Mode {
     Light,
 }
 
+/// Which side an interface starts from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum Direction {
+    /// By the system's language.
+    #[default]
+    Auto,
+    Ltr,
+    Rtl,
+}
+
+/// Whether a language tag (en-US, he-IL, ar, fa, ur, yi, ...) is written from the right.
+pub fn rtl_language(tag: &str) -> bool {
+    let language = tag.split(['-', '_', '.', '@']).next().unwrap_or("");
+    [
+        "he", "iw", "ar", "fa", "ur", "yi", "ji", "ps", "sd", "ug", "dv", "ckb",
+    ]
+    .iter()
+    .any(|rtl| language.eq_ignore_ascii_case(rtl))
+}
+
+/// Whether the system's language is written from the right, asked once per context.
+fn system_rtl(ctx: &Context) -> bool {
+    let id = Id::unique("photophore-system-rtl");
+    if let Some(rtl) = ctx.data(|d| d.get_temp::<bool>(id)) {
+        return rtl;
+    }
+    let rtl = sys_locale::get_locale().is_some_and(|tag| rtl_language(&tag));
+    ctx.data_mut(|d| d.insert_temp(id, rtl));
+    rtl
+}
+
 /// Everything an app chooses about how it looks.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Theme {
@@ -40,6 +71,8 @@ pub struct Theme {
     pub reduced_motion: bool,
     /// The finish of floating surfaces (toolbar, menu, dialog, toast, command palette). `None` follows `finish`.
     pub floating_finish: Option<Finish>,
+    /// Which side the interface starts from.
+    pub direction: Direction,
 }
 
 impl Default for Theme {
@@ -52,6 +85,7 @@ impl Default for Theme {
             character: Character::Snappy,
             reduced_motion: false,
             floating_finish: None,
+            direction: Direction::Auto,
         }
     }
 }
@@ -88,6 +122,9 @@ impl Theme {
             ..self
         }
     }
+    pub fn direction(self, direction: Direction) -> Theme {
+        Theme { direction, ..self }
+    }
 }
 
 /// What drawing code reads: the theme as it is on screen this frame.
@@ -102,6 +139,8 @@ pub struct Look {
     pub reduced_motion: bool,
     /// 0 by day, 1 by night, in between while it changes.
     pub night: f32,
+    /// The interface starts from the right.
+    pub rtl: bool,
 }
 
 fn installed_id() -> Id {
@@ -248,5 +287,10 @@ pub(crate) fn look(ui: &Ui) -> Look {
         character: theme.character,
         reduced_motion: theme.reduced_motion,
         night: glide.night.x,
+        rtl: match theme.direction {
+            Direction::Ltr => false,
+            Direction::Rtl => true,
+            Direction::Auto => system_rtl(ctx),
+        },
     }
 }

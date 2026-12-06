@@ -20,6 +20,7 @@ fn look_of(scheme: Scheme, dark: bool, finish: Finish, floating_finish: Finish) 
         character: Character::Snappy,
         reduced_motion: false,
         night: if dark { 1.0 } else { 0.0 },
+        rtl: false,
     }
 }
 
