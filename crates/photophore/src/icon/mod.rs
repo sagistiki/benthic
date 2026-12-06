@@ -1,11 +1,15 @@
 //! Icons: the 256 Sagi approved, as a fine line or solid, plain or with a variant.
 
 mod geometry;
+mod raster;
+mod widget;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 pub use geometry::{Group, IconDef, Kind, Part, solid_stroke};
+pub use raster::rasterise;
+pub use widget::{Icon, textures_kept};
 
 /// Every icon, built once.
 pub fn all() -> &'static [IconDef] {

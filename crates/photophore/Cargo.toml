@@ -12,6 +12,7 @@ categories = ["gui"]
 [dependencies]
 egui = "0.38"
 sys-locale = "0.3"
+tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }
 taffy = { version = "0.16", default-features = false, features = ["std", "taffy_tree", "flexbox"] }
 unicode-bidi = "0.3"
 
