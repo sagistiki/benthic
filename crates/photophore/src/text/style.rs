@@ -53,14 +53,25 @@ fn family(weight: u16) -> FontFamily {
     FontFamily::Name(format!("photophore-{weight}").into())
 }
 
-/// Adds Photophore's families to the context's fonts, once.
-/// Leaves every other font and family as it was.
+/// Adds Photophore's families to the context's fonts when they are not there:
+/// at first, and again if the app sets fonts of its own later. Leaves every other
+/// font and family as it was. Cheap enough to call every frame.
 pub fn install_fonts(ctx: &Context) {
-    let flag = Id::unique("photophore-fonts");
-    if ctx.data(|d| d.get_temp::<bool>(flag)).unwrap_or(false) {
+    let ours = family(WEIGHTS[0]);
+    let present = ctx.fonts(|f| {
+        let defs = f.definitions();
+        defs.font_data.contains_key("photophore-Manrope-400") && defs.families.contains_key(&ours)
+    });
+    if present {
         return;
     }
-    ctx.data_mut(|d| d.insert_temp(flag, true));
+    // (Fonts asked for arrive at the next pass: ask once a pass, or they would be added twice.)
+    let asked = Id::unique("photophore-fonts-asked");
+    let pass = ctx.cumulative_pass_nr();
+    if ctx.data(|d| d.get_temp::<u64>(asked)) == Some(pass) {
+        return;
+    }
+    ctx.data_mut(|d| d.insert_temp(asked, pass));
     for weight in WEIGHTS {
         for (name, bytes) in [("Manrope", MANROPE), ("Assistant", ASSISTANT)] {
             let tweak = FontTweak {
@@ -77,4 +88,5 @@ pub fn install_fonts(ctx: &Context) {
             });
         }
     }
+    ctx.request_repaint();
 }

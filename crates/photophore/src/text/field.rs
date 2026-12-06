@@ -281,7 +281,16 @@ impl egui::Widget for TextField<'_> {
             None => ui.auto_id_with("photophore field"),
         };
         let mut kept: Kept = ui.ctx().data_mut(|d| d.get_temp(id)).unwrap_or_default();
-        let mut edit = Edit::new(text, kept.cursor, kept.anchor);
+        // (A field of one line shows a line break it was given as a space, letter for letter,
+        // so nothing it holds is out of sight; the text it was given changes only when edited.)
+        let shown: String = if multiline {
+            text.clone()
+        } else {
+            text.chars()
+                .map(|c| if matches!(c, '\n' | '\r') { ' ' } else { c })
+                .collect()
+        };
+        let mut edit = Edit::new(&shown, kept.cursor, kept.anchor);
         let width = width
             .unwrap_or(f32::INFINITY)
             .min(ui.available_width())
@@ -409,9 +418,9 @@ impl egui::Widget for TextField<'_> {
                 .ctx()
                 .data_mut(|d| d.remove_temp(past_id))
                 .unwrap_or_default();
-            if past.seen != *text {
+            if past.seen != shown {
                 past = Past {
-                    seen: text.clone(),
+                    seen: shown.clone(),
                     ..Default::default()
                 };
             }

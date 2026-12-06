@@ -117,8 +117,12 @@ impl Edit {
         if self.cursor == 0 {
             return false;
         }
+        let letters = self.letters();
         let from = if word {
             self.word_start(self.cursor)
+        } else if joins_before(letters[self.cursor - 1]) {
+            // A point alone: a wrong vowel is taken back and retyped, its letter stays.
+            self.cursor - 1
         } else {
             self.whole(self.cursor - 1)
         };
@@ -189,10 +193,10 @@ impl Edit {
     pub fn word_start(&self, at: usize) -> usize {
         let letters = self.letters();
         let mut i = at.min(letters.len());
-        while i > 0 && !letters[i - 1].is_alphanumeric() && letters[i - 1] != '\n' {
+        while i > 0 && !in_word(letters[i - 1]) && letters[i - 1] != '\n' {
             i -= 1;
         }
-        while i > 0 && letters[i - 1].is_alphanumeric() {
+        while i > 0 && in_word(letters[i - 1]) {
             i -= 1;
         }
         // (At a line's start, the line break is the "word" before it.)
@@ -203,10 +207,10 @@ impl Edit {
     pub fn word_end(&self, at: usize) -> usize {
         let letters = self.letters();
         let mut i = at.min(letters.len());
-        while i < letters.len() && !letters[i].is_alphanumeric() && letters[i] != '\n' {
+        while i < letters.len() && !in_word(letters[i]) && letters[i] != '\n' {
             i += 1;
         }
-        while i < letters.len() && letters[i].is_alphanumeric() {
+        while i < letters.len() && in_word(letters[i]) {
             i += 1;
         }
         if i == at && i < letters.len() {
@@ -220,7 +224,7 @@ impl Edit {
     pub fn word_at(&self, at: usize) -> (usize, usize) {
         let letters = self.letters();
         let at = at.min(letters.len());
-        let word = |c: &char| c.is_alphanumeric();
+        let word = |c: &char| in_word(*c);
         let (mut from, mut to) = (at, at);
         while from > 0 && word(&letters[from - 1]) {
             from -= 1;
@@ -230,6 +234,11 @@ impl Edit {
         }
         (from, to)
     }
+}
+
+/// Whether a letter belongs to a word: letters and digits, and the marks on them.
+fn in_word(c: char) -> bool {
+    c.is_alphanumeric() || joins_before(c)
 }
 
 /// A place the cursor can stand on a line: after how many of the line's
@@ -670,14 +679,28 @@ mod tests {
                 );
             }
         }
-        // Backspace takes a letter with all its points.
+        // Backspace takes the last point alone (a wrong vowel is fixed by retyping it), then the letter.
         let mut e = Edit::new("שָׁלוֹ", 99, None);
+        assert!(e.backspace(false));
+        assert_eq!(text(&e), ("שָׁלו", 5));
         assert!(e.backspace(false));
         assert_eq!(text(&e), ("שָׁל", 4));
         // Delete too.
         let mut e = Edit::new("שָׁלוֹם", 0, None);
         assert!(e.delete(false));
         assert_eq!(text(&e), ("לוֹם", 0));
+        // Words hold their marks: Latin accents typed apart, cantillation.
+        let e = Edit::new("Cafe\u{301}s", 0, None);
+        assert_eq!(e.word_at(1), (0, 6));
+        let mut e = Edit::new("Cafe\u{301}s x", 0, None);
+        assert!(e.delete(true));
+        assert_eq!(e.text, " x");
+        let mut e = Edit::new("אב\u{591}ג", 0, None);
+        assert!(e.delete(true));
+        assert_eq!(e.text, "");
+        let mut e = Edit::new("x Cafe\u{301}", 99, None);
+        assert!(e.backspace(true));
+        assert_eq!(e.text, "x ");
         // An edit made at a place inside a letter is held at the letter's start.
         let e = Edit::new("שָׁלוֹם", 2, Some(5));
         assert_eq!((e.cursor, e.anchor), (0, Some(4)));

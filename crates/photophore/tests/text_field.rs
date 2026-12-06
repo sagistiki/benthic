@@ -405,3 +405,14 @@ fn the_field_says_what_it_is() {
     );
     assert_eq!(node.value().as_deref(), Some("שלום"));
 }
+
+#[test]
+fn a_single_line_field_shows_a_line_break_it_was_given_as_a_space() {
+    let mut p = Page::new("a\nb", false);
+    let rect = p.rect();
+    assert_eq!(rect.height(), 44.0);
+    // a click at the right of a Latin line is its end: after the b, not after the a
+    p.click(pos2(rect.right() - 15.0, rect.center().y));
+    p.type_("c");
+    assert_eq!(p.text, "a bc");
+}

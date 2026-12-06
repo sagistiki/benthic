@@ -140,3 +140,38 @@ fn the_apps_own_fonts_are_kept() {
         );
     });
 }
+
+#[test]
+fn fonts_set_again_by_the_app_are_joined_again() {
+    let ctx = Context::default();
+    install_fonts(&ctx);
+    frame(&ctx);
+    // later the app sets fonts of its own, which leaves out Photophore's families
+    let mut defs = FontDefinitions::default();
+    defs.font_data.insert(
+        "app-font".to_owned(),
+        Arc::new(FontData::from_static(include_bytes!(
+            "../assets/fonts/Assistant.ttf"
+        ))),
+    );
+    defs.families
+        .insert(FontFamily::Proportional, vec!["app-font".to_owned()]);
+    ctx.set_fonts(defs);
+    frame(&ctx);
+    // Photophore's widgets ask for their fonts every frame; within a frame or two they are back
+    for _ in 0..2 {
+        install_fonts(&ctx);
+        install_fonts(&ctx);
+        frame(&ctx);
+    }
+    ctx.fonts(|f| {
+        let ours = &f.definitions().families[&TextStyle::Body.font_id().family];
+        assert_eq!(ours.len(), 2, "{ours:?}");
+        assert!(
+            f.definitions()
+                .families
+                .contains_key(&FontFamily::Proportional)
+        );
+    });
+    assert!(ctx.fonts_mut(|f| f.has_glyphs(&TextStyle::Body.font_id(), "שלום abc")));
+}
