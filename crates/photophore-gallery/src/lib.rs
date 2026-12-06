@@ -4,6 +4,7 @@
 //! arrive in plans 1c and 1d and replace them then. The Text page shows Photophore's text.
 
 use eframe::egui::{self, Align2, Color32, FontId, Id, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
+use photophore::layout::{Align, Column, Egui, Item, Piece, Row, Space, Spacer, Stack};
 use photophore::motion::{Character, spring, spring_from};
 use photophore::palette::{DAY_PAGE, Scheme, Strength, TONE_STEPS, contrast, own_step};
 use photophore::shape::{Softness, outline};
@@ -11,7 +12,7 @@ use photophore::surface::{Role, floating, surface};
 use photophore::text::{Text, TextField, TextStyle, paint_text, visual_map};
 use photophore::theme::{Direction, Finish, Look, Mode, Theme};
 
-/// The five pages.
+/// The six pages.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub enum Page {
     #[default]
@@ -20,6 +21,7 @@ pub enum Page {
     Surface,
     Motion,
     Text,
+    Layout,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -55,6 +57,7 @@ impl Gallery {
                 (Page::Surface, "Surface"),
                 (Page::Motion, "Motion"),
                 (Page::Text, "Text"),
+                (Page::Layout, "Layout"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -73,6 +76,7 @@ impl Gallery {
             Page::Surface => surface_page(&mut page, &look),
             Page::Motion => motion_page(&mut page, &look),
             Page::Text => text_page(&mut page, &look),
+            Page::Layout => layout_page(&mut page, &look),
         }
     }
 
@@ -488,4 +492,136 @@ fn text_page(ui: &mut Ui, look: &Look) {
         );
         y = took.bottom() + 12.0;
     }
+}
+
+/// A surface of a role, as a piece of a layout. (The kit's own cards arrive in 1d.)
+struct SurfacePiece {
+    look: Look,
+    role: Role,
+    size: egui::Vec2,
+}
+
+impl Piece for SurfacePiece {
+    fn measure(&mut self, _ui: &Ui, _id: Id, _max: egui::Vec2) -> egui::Vec2 {
+        self.size
+    }
+    fn show(&mut self, ui: &mut Ui, _id: Id, rect: Rect) {
+        surface(ui, &self.look, rect, 14.0, self.role, 0.3);
+    }
+}
+
+/// The layout page's two fields, kept between frames.
+#[derive(Clone)]
+struct LayoutFields {
+    name: String,
+    place: String,
+}
+
+fn layout_page(ui: &mut Ui, look: &Look) {
+    let t = &look.tokens;
+    // (From the right the page is in Hebrew, to show it turned over and read.)
+    let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
+    let id = Id::unique("photophore-gallery-layout-fields");
+    let mut fields = ui.ctx().data_mut(|d| {
+        d.get_temp_mut_or_insert_with(id, || LayoutFields {
+            name: "Friday night".to_owned(),
+            place: "Tel Aviv".to_owned(),
+        })
+        .clone()
+    });
+
+    let header = Row::new()
+        .align(Align::Center)
+        .add(Text::new(say("Layout", "פריסה")).style(TextStyle::Title))
+        .add(Spacer::grow())
+        .add(Egui::new(|ui| {
+            let _ = ui.button("Share");
+        }));
+
+    let names = [
+        ("Rows", "שורות"),
+        ("Columns", "עמודות"),
+        ("Stacks", "ערימות"),
+        ("Wrapping", "גלישה"),
+        ("Spacing", "ריווח"),
+        ("Grow", "גדילה"),
+        ("Align", "יישור"),
+        ("Direction", "כיוון"),
+    ];
+    let mut cards = Row::wrapping().gap(Space::S12);
+    for (i, (english, hebrew)) in names.into_iter().enumerate() {
+        cards = cards.add(
+            Stack::new()
+                .add(SurfacePiece {
+                    look: *look,
+                    role: Role::Raised,
+                    size: vec2(140.0, 72.0),
+                })
+                .add(
+                    Column::new()
+                        .padding(Space::S12)
+                        .gap(Space::S4)
+                        .add(Text::new(say(english, hebrew)).style(TextStyle::Label))
+                        .add(
+                            Text::new(say("one of eight", "אחד משמונה"))
+                                .style(TextStyle::Caption)
+                                .colour(t.muted),
+                        ),
+                ),
+        );
+        let _ = i;
+    }
+
+    let form = Column::new()
+        .gap(Space::S8)
+        .add(
+            Text::new(say("Show name", "שם המופע"))
+                .style(TextStyle::Caption)
+                .colour(t.muted),
+        )
+        .add(
+            TextField::singleline(&mut fields.name)
+                .id_salt("layout name")
+                .label("Show name"),
+        )
+        .add(Spacer::fixed(Space::S8))
+        .add(
+            Text::new(say("Place", "מקום"))
+                .style(TextStyle::Caption)
+                .colour(t.muted),
+        )
+        .add(
+            TextField::singleline(&mut fields.place)
+                .id_salt("layout place")
+                .label("Place"),
+        )
+        .align(Align::Stretch);
+    let notes = Column::new()
+        .gap(Space::S8)
+        .add(Text::new(say(
+            "Rows, columns, stacks and wrapping rows.",
+            "שורות, עמודות, ערימות ושורות גולשות.",
+        )))
+        .add(Text::new(say(
+            "Every gap from the scale: 4, 8, 12, 16, 24, 32.",
+            "כל רווח מהסולם: 4, 8, 12, 16, 24, 32.",
+        )))
+        .add(Text::new(say(
+            "Narrower than 560, the panes stand one under the other.",
+            "צר מ־560, החלוניות עומדות זו מתחת לזו.",
+        )));
+    let panes = Row::new()
+        .gap(Space::S24)
+        .stack_below(560.0)
+        .add_item(form, Item::new().grow(1.0))
+        .add_item(notes, Item::new().grow(1.0));
+
+    Column::new()
+        .gap(Space::S24)
+        .align(Align::Stretch)
+        .add(header)
+        .add(cards)
+        .add(panes)
+        .show(ui);
+    ui.ctx().data_mut(|d| d.insert_temp(id, fields));
 }

@@ -410,3 +410,32 @@ fn a_stack_starts_on_the_right_from_the_right() {
     assert_eq!(rect_of(&seen, "small").right(), 300.0);
     assert_eq!(rect_of(&seen, "small").top(), 0.0);
 }
+
+#[test]
+fn text_given_more_room_stands_on_its_own_side() {
+    let ctx = context(Direction::Ltr);
+    // where the painted text starts and ends, for a line shown in a 300 wide rect
+    let painted = |line: &'static str| {
+        let mut out = ctx.run_ui(RawInput::default(), |ui| {
+            let id = Id::unique(line);
+            let mut text = Text::new(line);
+            let size = text.measure(ui, id, vec2(300.0, f32::INFINITY));
+            let rect = Rect::from_min_size(pos2(0.0, 0.0), vec2(300.0, size.y));
+            let mut child = ui.new_child(UiBuilder::new().max_rect(rect));
+            Piece::show(&mut text, &mut child, id, rect);
+        });
+        out.textures_delta.clear();
+        let mut span = (f32::INFINITY, f32::NEG_INFINITY);
+        for shape in &out.shapes {
+            if let egui::Shape::Text(t) = &shape.shape {
+                span.0 = span.0.min(t.pos.x);
+                span.1 = span.1.max(t.pos.x + t.galley.size().x);
+            }
+        }
+        span
+    };
+    let latin = painted("Hello");
+    let hebrew = painted("שלום");
+    assert!(latin.0 < 1.0, "{latin:?}");
+    assert!((hebrew.1 - 300.0).abs() < 1.0, "{hebrew:?}");
+}

@@ -26,6 +26,7 @@ fn every_combination_draws() {
         Page::Surface,
         Page::Motion,
         Page::Text,
+        Page::Layout,
     ];
     for (name, scheme) in Scheme::ALL {
         for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {
@@ -104,13 +105,27 @@ fn the_text_page_has_both_fields() {
 #[test]
 fn the_default_gallery_looks_like_this() {
     let mut results = SnapshotResults::new();
-    for (page, name) in [
-        (Page::Colour, "gallery_colour_blue_soft_night"),
-        (Page::Text, "gallery_text_blue_soft_night"),
+    for (page, direction, name) in [
+        (
+            Page::Colour,
+            Direction::Auto,
+            "gallery_colour_blue_soft_night",
+        ),
+        (Page::Text, Direction::Auto, "gallery_text_blue_soft_night"),
+        (
+            Page::Layout,
+            Direction::Ltr,
+            "gallery_layout_blue_soft_night_ltr",
+        ),
+        (
+            Page::Layout,
+            Direction::Rtl,
+            "gallery_layout_blue_soft_night_rtl",
+        ),
     ] {
         let mut gallery = Gallery {
             page,
-            ..Gallery::default()
+            theme: Theme::default().direction(direction),
         };
         let mut harness = Harness::builder()
             .with_size(vec2(900.0, 640.0))

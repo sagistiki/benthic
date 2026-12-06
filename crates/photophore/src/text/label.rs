@@ -63,6 +63,16 @@ impl crate::layout::Piece for Text<'_> {
         egui::vec2(size.x.min(max.x.max(0.0)), size.y)
     }
     fn show(&mut self, ui: &mut Ui, _id: egui::Id, rect: egui::Rect) {
-        ui.put(rect, *self);
+        // (Given more room than it needs, it stands on the side its own text is read from.)
+        let (_, from_right) = measure(ui.ctx(), self.text, self.style);
+        let layout = if from_right {
+            egui::Layout::right_to_left(egui::Align::Min)
+        } else {
+            egui::Layout::left_to_right(egui::Align::Min)
+        };
+        let text = *self;
+        ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(layout), |ui| {
+            ui.add(text);
+        });
     }
 }
