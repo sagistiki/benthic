@@ -72,6 +72,8 @@ impl crate::layout::Piece for Text<'_> {
         };
         let text = *self;
         ui.scope_builder(egui::UiBuilder::new().max_rect(rect).layout(layout), |ui| {
+            // (Squeezed, it is cut at its own edge, never drawn over the piece beside it.)
+            ui.set_clip_rect(ui.clip_rect().intersect(rect));
             ui.add(text);
         });
     }

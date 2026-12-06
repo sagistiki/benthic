@@ -79,11 +79,28 @@ fn a_field_measures_its_well() {
                 .measure(ui, id, vec2(180.0, f32::INFINITY)),
         );
         sizes.push(TextField::singleline(&mut text).measure(ui, id, vec2(300.0, f32::INFINITY)));
+        sizes.push(TextField::singleline(&mut text).measure(
+            ui,
+            id,
+            vec2(f32::INFINITY, f32::INFINITY),
+        ));
+        sizes.push(
+            TextField::singleline(&mut text)
+                .desired_width(400.0)
+                .measure(ui, id, vec2(f32::INFINITY, f32::INFINITY)),
+        );
     });
     out.textures_delta.clear();
+    // a field with no width of its own asks for 240 (it grows only when told to); its own width holds with endless room
     assert_eq!(
         sizes,
-        [vec2(240.0, 44.0), vec2(180.0, 44.0), vec2(300.0, 44.0)]
+        [
+            vec2(240.0, 44.0),
+            vec2(180.0, 44.0),
+            vec2(240.0, 44.0),
+            vec2(240.0, 44.0),
+            vec2(400.0, 44.0)
+        ]
     );
 }
 

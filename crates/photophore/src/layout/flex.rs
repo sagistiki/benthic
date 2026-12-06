@@ -98,6 +98,8 @@ impl<'a> Flex<'a> {
         let column =
             self.column || matches!((self.stack_below, width), (Some(below), Some(w)) if w < below);
         let mut tree: TaffyTree<usize> = TaffyTree::new();
+        // (egui draws at fractions of a point: rounding to whole points would cut a measured text short.)
+        tree.disable_rounding();
         let leaves: Vec<NodeId> = self
             .items
             .iter()
@@ -217,6 +219,23 @@ impl<'a> Flex<'a> {
         let k = [u32::MAX, u32::MAX, key(max_width)];
         if let Some((_, size)) = self.kept.iter().find(|(kk, _)| *kk == k) {
             return *size;
+        }
+        // A row that stacks below a width decides by the room, and takes all of it, so that it is
+        // shown at the width it decided by.
+        if let (Some(_), Some(w)) = (self.stack_below, max_width) {
+            let size = self
+                .lay(
+                    ui,
+                    id,
+                    Size {
+                        width: Some(w),
+                        height: None,
+                    },
+                    Some(w),
+                )
+                .0;
+            self.kept.push((k, size));
+            return size;
         }
         // As wide as its content, or the room it has when that is less.
         let (mut size, _) = self.lay(

@@ -282,12 +282,13 @@ fn clean(text: &str, multiline: bool) -> String {
 
 impl crate::layout::Piece for TextField<'_> {
     fn measure(&mut self, ui: &Ui, _id: egui::Id, max: egui::Vec2) -> egui::Vec2 {
-        let room = if max.x.is_finite() {
-            max.x.max(0.0)
+        // (Its own width, or 240; never more than the room. It takes more only when told to grow.)
+        let own = self.width.unwrap_or(240.0).max(0.0);
+        let width = if max.x.is_finite() {
+            own.min(max.x.max(0.0))
         } else {
-            240.0
+            own
         };
-        let width = self.width.map_or(room, |w| w.min(room));
         let height = if self.multiline {
             install_fonts(ui.ctx());
             let row_h = ui

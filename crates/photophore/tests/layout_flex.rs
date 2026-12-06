@@ -439,3 +439,90 @@ fn text_given_more_room_stands_on_its_own_side() {
     assert!(latin.0 < 1.0, "{latin:?}");
     assert!((hebrew.1 - 300.0).abs() < 1.0, "{hebrew:?}");
 }
+
+#[test]
+fn stack_below_works_inside_another_container() {
+    let ctx = context(Direction::Ltr);
+    for align in [Align::Start, Align::Stretch] {
+        for (width, side_by_side) in [(1000.0, true), (500.0, false)] {
+            let seen = Seen::default();
+            frame(&ctx, width, |ui| {
+                Column::new()
+                    .align(align)
+                    .add(
+                        Row::new()
+                            .gap(Space::S16)
+                            .stack_below(560.0)
+                            .add(block(&seen, "a", 100.0, 20.0))
+                            .add(block(&seen, "b", 100.0, 20.0)),
+                    )
+                    .show(ui);
+            });
+            let (a, b) = (rect_of(&seen, "a"), rect_of(&seen, "b"));
+            assert_eq!(
+                (a.height(), b.height()),
+                (20.0, 20.0),
+                "{align:?} at {width}"
+            );
+            if side_by_side {
+                assert_eq!((b.left(), b.top()), (116.0, 0.0), "{align:?} at {width}");
+            } else {
+                assert_eq!((b.left(), b.top()), (0.0, 36.0), "{align:?} at {width}");
+            }
+        }
+    }
+}
+
+#[test]
+fn a_squeezed_text_is_not_drawn_over_its_neighbour() {
+    let ctx = context(Direction::Ltr);
+    let seen = Seen::default();
+    let shapes = frame(&ctx, 200.0, |ui| {
+        Row::new()
+            .add(Text::new("A rather long line of words that will not fit"))
+            .add(block(&seen, "b", 100.0, 20.0))
+            .show(ui);
+    });
+    let b = rect_of(&seen, "b");
+    for shape in &shapes {
+        if let egui::Shape::Text(_) = &shape.shape {
+            assert!(
+                shape.clip_rect.right() <= b.left() + 0.01,
+                "text clipped at {:?}, its neighbour starts at {}",
+                shape.clip_rect,
+                b.left()
+            );
+        }
+    }
+}
+
+#[test]
+fn a_field_beside_its_label_leaves_the_label_whole() {
+    let ctx = context(Direction::Ltr);
+    let mut name = String::from("Friday night");
+    let mut label = Vec2::ZERO;
+    let mut out = ctx.run_ui(RawInput::default(), |ui| {
+        label = Text::new("Name").measure(ui, Id::unique("l"), Vec2::INFINITY);
+    });
+    out.textures_delta.clear();
+    let shapes = frame(&ctx, 400.0, |ui| {
+        Row::new()
+            .gap(Space::S8)
+            .align(Align::Center)
+            .add(Text::new("Name"))
+            .add(photophore::text::TextField::singleline(&mut name))
+            .show(ui);
+    });
+    // the label's text is clipped no narrower than the label
+    for shape in &shapes {
+        if let egui::Shape::Text(t) = &shape.shape
+            && t.galley.text() == "Name"
+        {
+            assert!(
+                shape.clip_rect.width() >= label.x - 0.01,
+                "{:?} < {label:?}",
+                shape.clip_rect
+            );
+        }
+    }
+}
