@@ -7,8 +7,11 @@ use super::piece::{Piece, sane};
 /// An egui widget (or several) inside a Photophore container. It is measured by the
 /// size it took last frame; when that changes, the frame is thrown away and drawn again.
 pub struct Egui<'a> {
-    add: Option<Box<dyn FnOnce(&mut Ui) + 'a>>,
+    add: Option<Add<'a>>,
 }
+
+/// What an `Egui` piece draws.
+type Add<'a> = Box<dyn FnOnce(&mut Ui) + 'a>;
 
 impl<'a> Egui<'a> {
     pub fn new(add: impl FnOnce(&mut Ui) + 'a) -> Self {
