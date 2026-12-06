@@ -4,7 +4,9 @@
 mod button;
 mod control;
 mod surface;
+mod toggle;
 
 pub use button::{Button, ButtonRole, IconButton};
 pub use control::{ControlSize, State, control, focus_ring, hollow, ring_colour};
 pub use surface::Surface;
+pub use toggle::{Checkbox, Radio, Toggle, ToggleSize};
