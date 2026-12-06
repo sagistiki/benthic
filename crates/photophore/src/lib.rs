@@ -6,12 +6,14 @@ pub mod motion;
 pub mod palette;
 pub mod shape;
 pub mod surface;
+pub mod text;
 pub mod theme;
 
 use theme::{Look, Theme};
 
-/// Sets the theme. Safe to call every frame.
+/// Sets the theme and adds Photophore's fonts. Safe to call every frame.
 pub fn install(ctx: &egui::Context, theme: Theme) {
+    text::install_fonts(ctx);
     theme::install(ctx, theme);
 }
 
