@@ -1,11 +1,13 @@
 //! Text: Photophore's typefaces and their scale.
 
 mod bidi;
+mod edit;
 mod label;
 mod runs;
 mod style;
 
 pub use bidi::{VisualLine, joins_before, mirrored, steers, visual_map};
+pub use edit::{Edit, Pin, Stop, Stops, beside, nearest, stops, wrap};
 pub use label::Text;
 pub use runs::{DrawRun, SetLine, draw_runs, paint_text, set_line};
 pub use style::{TextStyle, install_fonts};
