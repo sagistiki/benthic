@@ -1,0 +1,157 @@
+//! The check: what it finds, and what it does not.
+
+use egui::{Color32, Id, Rect, Ui, pos2, vec2};
+use photophore::layout::{Column, Piece, Space};
+use photophore::text::Text;
+use photophore::widgets::{Button, IconButton, Toggle};
+use photophore_check::{Kind, Options, check};
+
+fn kinds(report: &photophore_check::Report) -> Vec<Kind> {
+    let mut k: Vec<Kind> = report.findings.iter().map(|f| f.kind).collect();
+    k.sort_by_key(|k| *k as u8);
+    k.dedup();
+    k
+}
+
+#[test]
+fn a_clean_screen_is_clean() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let mut on = true;
+        Column::new()
+            .gap(Space::S16)
+            .padding(Space::S24)
+            .add(Button::new("Save"))
+            .add(Toggle::new(&mut on).label("Wi-Fi"))
+            .show(ui);
+    })
+    .expect("checked");
+    assert!(report.is_clean(), "{}", report.json());
+}
+
+#[test]
+fn low_contrast_is_found() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let look = photophore::look(ui);
+        let faint = photophore::palette::mix(look.tokens.bg, look.tokens.text, 0.15);
+        ui.add(Text::new("Hard to read").colour(faint));
+        ui.add(Button::new("Save"));
+    })
+    .expect("checked");
+    assert!(
+        kinds(&report).contains(&Kind::Contrast),
+        "{}",
+        report.json()
+    );
+}
+
+#[test]
+fn a_tiny_control_is_found() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let mut b = IconButton::new("plus", "Add");
+        let id = Id::unique("tiny");
+        b.show(
+            ui,
+            id,
+            Rect::from_min_size(pos2(40.0, 40.0), vec2(16.0, 16.0)),
+        );
+        ui.add(Text::new("Words"));
+    })
+    .expect("checked");
+    assert!(kinds(&report).contains(&Kind::HitArea), "{}", report.json());
+}
+
+#[test]
+fn overlap_and_no_name_are_found() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let id = Id::unique("a");
+        Button::new("One").show(
+            ui,
+            id,
+            Rect::from_min_size(pos2(40.0, 40.0), vec2(120.0, 44.0)),
+        );
+        Button::new("Two").show(
+            ui,
+            id.with(1),
+            Rect::from_min_size(pos2(100.0, 50.0), vec2(120.0, 44.0)),
+        );
+        IconButton::new("plus", "").show(
+            ui,
+            id.with(2),
+            Rect::from_min_size(pos2(300.0, 40.0), vec2(44.0, 44.0)),
+        );
+    })
+    .expect("checked");
+    let k = kinds(&report);
+    assert!(
+        k.contains(&Kind::Overlap) && k.contains(&Kind::NoName),
+        "{}",
+        report.json()
+    );
+}
+
+#[test]
+fn off_scale_spacing_is_found() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        ui.horizontal(|ui| {
+            ui.spacing_mut().item_spacing.x = 0.0;
+            ui.add(Button::new("One"));
+            ui.add_space(5.0);
+            ui.add(Button::new("Two"));
+        });
+    })
+    .expect("checked");
+    assert!(kinds(&report).contains(&Kind::Spacing), "{}", report.json());
+}
+
+#[test]
+fn plain_egui_is_unknown_not_clean() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let _ = ui.button("Plain");
+    })
+    .expect("checked");
+    assert!(!report.is_clean());
+    assert!(kinds(&report).contains(&Kind::Unknown), "{}", report.json());
+}
+
+#[test]
+fn odd_screens() {
+    assert!(check(Options::default(), |_ui: &mut Ui| panic!("a broken screen")).is_err());
+    let tiny = Options {
+        size: vec2(0.0, 0.0),
+        ..Options::default()
+    };
+    let report = check(tiny, |ui: &mut Ui| {
+        ui.add(Button::new("Save"));
+    })
+    .expect("checked");
+    assert!(report.findings.is_empty());
+}
+
+#[test]
+fn the_report_is_the_same_twice() {
+    let screen = |ui: &mut Ui| {
+        ui.add(Text::new("Hard").colour(Color32::from_gray(40)));
+        ui.add(Button::new("Save"));
+    };
+    let a = check(Options::default(), screen).expect("checked").json();
+    let b = check(Options::default(), screen).expect("checked").json();
+    assert_eq!(a, b);
+}
+
+#[test]
+fn it_writes_a_picture_and_json() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        ui.add(Button::new("Save"));
+    })
+    .expect("checked");
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("photophore-check-test");
+    let _ = std::fs::remove_dir_all(&dir);
+    report.write(&dir).expect("written");
+    assert!(
+        dir.join("ltr.png").exists()
+            && dir.join("rtl.png").exists()
+            && dir.join("report.json").exists()
+    );
+    let json = std::fs::read_to_string(dir.join("report.json")).unwrap();
+    assert!(json.starts_with('{') && json.contains("\"findings\""));
+}

@@ -1,0 +1,171 @@
+//! The rules.
+
+use egui::{Color32, Rect};
+use photophore::palette::{contrast, mix};
+use photophore::record::TextRecord;
+
+use crate::Control;
+use crate::report::{Finding, Kind};
+
+/// The spacing scale.
+const SCALE: [f32; 7] = [0.0, 4.0, 8.0, 12.0, 16.0, 24.0, 32.0];
+
+pub(crate) fn judge(
+    direction: &'static str,
+    texts: &[TextRecord],
+    controls: &[Control],
+    picture: &image::RgbaImage,
+) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let mut found = |kind, rect, message: String| {
+        out.push(Finding {
+            kind,
+            direction,
+            rect,
+            message,
+        })
+    };
+    if texts.is_empty() {
+        found(
+            Kind::Unknown,
+            Rect::NOTHING,
+            "no Photophore text on this screen: contrast and cut text were not judged".to_owned(),
+        );
+    }
+    for t in texts {
+        let large = t.size >= 18.0 || (t.strong && t.size >= 14.0);
+        let needs = if large { 3.0 } else { 4.5 };
+        let unders: Vec<Color32> = match t.under {
+            Some(c) => vec![c],
+            None => around(picture, t.rect),
+        };
+        let worst = unders
+            .iter()
+            .map(|u| contrast(over(t.ink, *u), *u))
+            .fold(f32::INFINITY, f32::min);
+        if worst.is_finite() && worst < needs {
+            found(
+                Kind::Contrast,
+                t.rect,
+                format!(
+                    "\"{}\" reads at {worst:.2}:1, needs {needs:.1}:1",
+                    short(&t.text)
+                ),
+            );
+        }
+        if t.cut > 0.5 {
+            found(
+                Kind::CutText,
+                t.rect,
+                format!("\"{}\" is cut by {:.0} points", short(&t.text), t.cut),
+            );
+        }
+    }
+    for c in controls.iter().filter(|c| c.enabled) {
+        if c.rect.width() < 24.0 - 0.01 || c.rect.height() < 24.0 - 0.01 {
+            found(
+                Kind::HitArea,
+                c.rect,
+                format!(
+                    "{:?} \"{}\" is {:.0}×{:.0}, less than 24×24",
+                    c.role,
+                    c.name,
+                    c.rect.width(),
+                    c.rect.height()
+                ),
+            );
+        }
+    }
+    for c in controls {
+        if c.name.trim().is_empty() {
+            found(Kind::NoName, c.rect, format!("a {:?} with no name", c.role));
+        }
+    }
+    let enabled: Vec<&Control> = controls.iter().filter(|c| c.enabled).collect();
+    for (i, a) in enabled.iter().enumerate() {
+        for b in enabled.iter().skip(i + 1) {
+            let both = a.rect.intersect(b.rect);
+            if both.is_positive() && both.area() > 1.0 {
+                found(
+                    Kind::Overlap,
+                    both,
+                    format!("\"{}\" and \"{}\" overlap", a.name, b.name),
+                );
+            }
+            // Side by side, or one under the other: the gap between them is on the scale.
+            let rows = a.rect.y_range().intersection(b.rect.y_range()).span()
+                > 0.5 * a.rect.height().min(b.rect.height());
+            let cols = a.rect.x_range().intersection(b.rect.x_range()).span()
+                > 0.5 * a.rect.width().min(b.rect.width());
+            let gap = if rows {
+                Some((b.rect.left() - a.rect.right()).max(a.rect.left() - b.rect.right()))
+            } else if cols {
+                Some((b.rect.top() - a.rect.bottom()).max(a.rect.top() - b.rect.bottom()))
+            } else {
+                None
+            };
+            if let Some(gap) = gap
+                && gap > 0.5
+                && gap < 40.0
+                && !SCALE.iter().any(|s| (gap - s).abs() <= 0.5)
+            {
+                found(
+                    Kind::Spacing,
+                    a.rect.union(b.rect),
+                    format!(
+                        "\"{}\" and \"{}\" are {gap:.1} apart, not on the scale",
+                        a.name, b.name
+                    ),
+                );
+            }
+        }
+    }
+    out
+}
+
+/// An ink with alpha, as it lands on `under`.
+fn over(ink: Color32, under: Color32) -> Color32 {
+    let a = ink.a() as f32 / 255.0;
+    if a >= 0.999 {
+        return Color32::from_rgb(ink.r(), ink.g(), ink.b());
+    }
+    let opaque = Color32::from_rgb(
+        (ink.r() as f32 / a.max(1e-3)).min(255.0) as u8,
+        (ink.g() as f32 / a.max(1e-3)).min(255.0) as u8,
+        (ink.b() as f32 / a.max(1e-3)).min(255.0) as u8,
+    );
+    mix(under, opaque, a)
+}
+
+/// The colours just outside a rect in the picture: its corners and the middles of its edges.
+fn around(picture: &image::RgbaImage, rect: Rect) -> Vec<Color32> {
+    let (w, h) = (picture.width() as f32, picture.height() as f32);
+    let r = rect.expand(1.5);
+    let points = [
+        r.left_top(),
+        r.right_top(),
+        r.left_bottom(),
+        r.right_bottom(),
+        r.center_top(),
+        r.center_bottom(),
+        r.left_center(),
+        r.right_center(),
+    ];
+    points
+        .iter()
+        .filter(|p| p.x >= 0.0 && p.y >= 0.0 && p.x < w && p.y < h)
+        .map(|p| {
+            let px = picture.get_pixel(p.x as u32, p.y as u32);
+            Color32::from_rgb(px[0], px[1], px[2])
+        })
+        .collect()
+}
+
+fn short(text: &str) -> String {
+    let t: String = text.chars().take(40).collect();
+    if text.chars().count() > 40 {
+        format!("{t}…")
+    } else {
+        t
+    }
+}

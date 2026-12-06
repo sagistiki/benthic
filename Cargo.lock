@@ -1672,6 +1672,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "photophore-check"
+version = "0.1.0-alpha.0"
+dependencies = [
+ "egui",
+ "egui_kittest",
+ "image",
+ "photophore",
+]
+
+[[package]]
 name = "photophore-gallery"
 version = "0.0.0"
 dependencies = [
