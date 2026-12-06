@@ -12,7 +12,7 @@ use photophore::surface::{Role, floating, surface};
 use photophore::text::{Text, TextField, TextStyle, paint_text, visual_map};
 use photophore::theme::{Direction, Finish, Look, Mode, Theme};
 
-/// The seven pages.
+/// The eight pages.
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 pub enum Page {
     #[default]
@@ -23,6 +23,7 @@ pub enum Page {
     Text,
     Layout,
     Components,
+    Feedback,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -60,6 +61,7 @@ impl Gallery {
                 (Page::Text, "Text"),
                 (Page::Layout, "Layout"),
                 (Page::Components, "Components"),
+                (Page::Feedback, "Feedback"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -80,6 +82,7 @@ impl Gallery {
             Page::Text => text_page(&mut page, &look),
             Page::Layout => layout_page(&mut page, &look),
             Page::Components => components_page(&mut page, &look),
+            Page::Feedback => feedback_page(&mut page, &look),
         }
     }
 
@@ -840,5 +843,140 @@ fn components_page(ui: &mut Ui, look: &Look) {
                 .show(ui);
             d.solid = solid;
         });
+    ui.ctx().data_mut(|data| data.insert_temp(id, d));
+}
+
+/// What the feedback page remembers between frames.
+#[derive(Clone, Default)]
+struct FeedbackDemo {
+    value: f32,
+    job: Option<u64>,
+    started: f64,
+}
+
+fn feedback_page(ui: &mut Ui, look: &Look) {
+    use photophore::feedback::{Loader, Progress, Toast, Toasts};
+    use photophore::widgets::{Button, Slider};
+    let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
+    let id = Id::unique("photophore-gallery-feedback");
+    let mut d = ui.ctx().data_mut(|data| {
+        data.get_temp_mut_or_insert_with(id, || FeedbackDemo {
+            value: 0.62,
+            ..Default::default()
+        })
+        .clone()
+    });
+    let now = ui.input(|i| i.time);
+    // A job that fills over five seconds.
+    if let Some(job) = d.job {
+        let done = ((now - d.started) / 5.0).clamp(0.0, 1.0) as f32;
+        Toasts::update(ui.ctx(), job, |t| *t = t.clone().done(done));
+        if done >= 1.0 {
+            d.job = None;
+        }
+    }
+    let percent = format!("{:.0}%", d.value * 100.0);
+    let value = d.value;
+    let mut level = d.value;
+    let mut push: Option<Toast> = None;
+    let mut start_job = false;
+    let bars = Column::new()
+        .gap(Space::S16)
+        .align(Align::Stretch)
+        .add(
+            Slider::new(&mut level, 0.0..=1.0)
+                .length(360.0)
+                .label(say("Amount", "כמות")),
+        )
+        .add(
+            Progress::fill(value)
+                .label(say("Uploading", "מעלה"))
+                .detail(&percent),
+        )
+        .add(
+            Progress::tall(value)
+                .label(say("Exporting show", "מייצא את המופע"))
+                .detail(&percent),
+        )
+        .add(Progress::sweep().label(say("Connecting", "מתחבר")))
+        .add(
+            Progress::shimmer(value)
+                .label(say("Rendering", "מרנדר"))
+                .detail(&percent),
+        )
+        .add(
+            Progress::steps((value * 5.0).round() as u32, 5)
+                .label(say("Setting up", "מכין"))
+                .detail(say("Five steps", "חמישה שלבים")),
+        )
+        .add(
+            Progress::ring(value)
+                .label(say("Syncing 12 files", "מסנכרן 12 קבצים"))
+                .detail(say("About a minute left", "בערך דקה")),
+        );
+    let loaders = Row::wrapping()
+        .gap(Space::S24)
+        .align(Align::Center)
+        .add(Loader::new().size(16.0))
+        .add(Loader::new().size(20.0))
+        .add(Loader::new().size(56.0))
+        .add(Button::secondary(say("Saving", "שומר")).busy(true));
+    let toasts = Row::wrapping().gap(Space::S12).add(Egui::new(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            if ui.add(Button::secondary(say("Saved", "נשמר"))).clicked() {
+                push = Some(Toast::good(say("Show saved", "המופע נשמר")));
+            }
+            if ui.add(Button::secondary(say("Moved", "הוזז"))).clicked() {
+                push = Some(
+                    Toast::info(say("Cue 12 moved", "רמז 12 הוזז"))
+                        .text(say("It now starts at 01:24", "עכשיו הוא מתחיל ב־01:24"))
+                        .action(say("Undo", "ביטול")),
+                );
+            }
+            if ui.add(Button::secondary(say("Warning", "אזהרה"))).clicked() {
+                push = Some(
+                    Toast::care(say("Two lights did not answer", "שני פנסים לא ענו"))
+                        .text(say("Check their cables", "כדאי לבדוק את הכבלים")),
+                );
+            }
+            if ui.add(Button::danger(say("Failed", "נכשל"))).clicked() {
+                push = Some(
+                    Toast::bad(say("Could not export", "הייצוא נכשל"))
+                        .text(say("The disk is full", "הדיסק מלא")),
+                );
+            }
+            if ui.add(Button::new(say("Export", "ייצוא"))).clicked() {
+                start_job = true;
+            }
+        });
+    }));
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            Column::new()
+                .gap(Space::S24)
+                .align(Align::Stretch)
+                .add(Text::new(say("Progress", "התקדמות")).style(TextStyle::Heading))
+                .add(bars)
+                .add(Text::new(say("Loading", "טעינה")).style(TextStyle::Heading))
+                .add(loaders)
+                .add(Text::new(say("Toasts", "הודעות")).style(TextStyle::Heading))
+                .add(toasts)
+                .show(ui);
+        });
+    d.value = level;
+    if let Some(toast) = push {
+        Toasts::push(ui.ctx(), toast);
+    }
+    if start_job {
+        d.job = Some(Toasts::push(
+            ui.ctx(),
+            Toast::info(say("Exporting show", "מייצא את המופע"))
+                .text(say("About five seconds", "בערך חמש שניות"))
+                .done(0.0),
+        ));
+        d.started = now;
+    }
+    Toasts::show(ui.ctx());
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
 }

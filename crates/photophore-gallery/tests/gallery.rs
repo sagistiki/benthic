@@ -28,6 +28,7 @@ fn every_combination_draws() {
         Page::Text,
         Page::Layout,
         Page::Components,
+        Page::Feedback,
     ];
     for (name, scheme) in Scheme::ALL {
         for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {
@@ -191,4 +192,42 @@ fn the_keyboard_walks_the_components_page() {
         "Tab reached {} widgets",
         distinct.len()
     );
+}
+
+#[test]
+fn the_feedback_page_looks_like_this() {
+    let mut results = SnapshotResults::new();
+    for (direction, name) in [
+        (Direction::Ltr, "gallery_feedback_blue_soft_night_ltr"),
+        (Direction::Rtl, "gallery_feedback_blue_soft_night_rtl"),
+    ] {
+        let mut gallery = Gallery {
+            page: Page::Feedback,
+            theme: Theme::default().direction(direction),
+        };
+        let mut harness = Harness::builder()
+            .with_size(vec2(900.0, 640.0))
+            .with_pixels_per_point(2.0)
+            .wgpu()
+            .build_ui(move |ui| gallery.ui(ui));
+        let (saved, moved) = if direction == Direction::Rtl {
+            ("המופע נשמר", "רמז 12 הוזז")
+        } else {
+            ("Show saved", "Cue 12 moved")
+        };
+        photophore::feedback::Toasts::push(
+            &harness.ctx,
+            photophore::feedback::Toast::good(saved).seconds(0.0),
+        );
+        photophore::feedback::Toasts::push(
+            &harness.ctx,
+            photophore::feedback::Toast::info(moved)
+                .action("Undo")
+                .seconds(0.0),
+        );
+        harness.run_steps(30);
+        harness.snapshot(name);
+        results.extend_harness(&mut harness);
+    }
+    results.unwrap();
 }
