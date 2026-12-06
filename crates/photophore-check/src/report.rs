@@ -86,20 +86,26 @@ impl Report {
         });
     }
 
-    /// The findings as JSON: `{"clean": bool, "findings": [{"kind", "direction", "rect": [x, y, w, h], "message"}]}`.
+    /// The findings as JSON: `{"clean": bool, "findings": [{"kind", "direction", "rect": [x, y, w, h] or null, "message"}]}`.
     pub fn json(&self) -> String {
         let items: Vec<String> = self
             .findings
             .iter()
             .map(|f| {
+                // (A rect that is not a place, as for the whole screen, is written as null.)
+                let rect = [f.rect.left(), f.rect.top(), f.rect.width(), f.rect.height()];
+                let rect = if rect.iter().all(|v| v.is_finite()) {
+                    format!(
+                        "[{:.1},{:.1},{:.1},{:.1}]",
+                        rect[0], rect[1], rect[2], rect[3]
+                    )
+                } else {
+                    "null".to_owned()
+                };
                 format!(
-                    "{{\"kind\":\"{}\",\"direction\":\"{}\",\"rect\":[{:.1},{:.1},{:.1},{:.1}],\"message\":\"{}\"}}",
+                    "{{\"kind\":\"{}\",\"direction\":\"{}\",\"rect\":{rect},\"message\":\"{}\"}}",
                     f.kind.name(),
                     f.direction,
-                    f.rect.left(),
-                    f.rect.top(),
-                    f.rect.width(),
-                    f.rect.height(),
                     escape(&f.message)
                 )
             })

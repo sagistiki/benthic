@@ -2,42 +2,246 @@
 
 use photophore::catalogue::{catalogue, components_markdown};
 
-/// Every public piece of the kit, by its type or function name. A new one goes here and in the catalogue.
-const PUBLIC: [&str; 24] = [
-    "Text",
-    "TextField",
-    "Icon",
-    "Surface",
-    "Button",
-    "IconButton",
-    "Toggle",
-    "Checkbox",
-    "Radio",
-    "Slider",
-    "Segmented",
-    "Badge",
-    "Chip",
-    "count_on",
-    "Divider",
-    "tooltip",
-    "Row",
-    "Column",
-    "Stack",
-    "Spacer",
-    "Egui",
-    "Progress",
-    "Loader",
-    "Toasts",
+/// What the modules export that is not a piece of its own: parts, settings, helpers.
+const NOT_PIECES: [&str; 52] = [
+    // layout
+    "Justify",
+    "Align",
+    "Item",
+    "Piece",
+    "Space",
+    // text
+    "VisualLine",
+    "joins_before",
+    "mirrored",
+    "steers",
+    "visual_map",
+    "Edit",
+    "Pin",
+    "Stop",
+    "Stops",
+    "beside",
+    "nearest",
+    "stops",
+    "wrap",
+    "DrawRun",
+    "SetLine",
+    "draw_runs",
+    "paint_text",
+    "set_line",
+    "TextStyle",
+    "install_fonts",
+    // icon
+    "Group",
+    "IconDef",
+    "Kind",
+    "Part",
+    "solid_stroke",
+    "rasterise",
+    "textures_kept",
+    // widgets
+    "ChipResponse",
+    "Tone",
+    "tone_colours",
+    "ButtonRole",
+    "ControlSize",
+    "State",
+    "control",
+    "focus_ring",
+    "hollow",
+    "ring_colour",
+    "Segment",
+    "SegmentedLook",
+    "SegmentedSize",
+    "ToggleSize",
+    "paint_tooltip",
+    // feedback
+    "paint_loader",
+    "ProgressKind",
+    "sheen",
+    "Toast",
+    "ToastKind",
 ];
+
+/// Every name a module exports with `pub use`, read from its source.
+fn exported(module: &str) -> Vec<String> {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("src")
+        .join(module)
+        .join("mod.rs");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut names = Vec::new();
+    for statement in source.split(';') {
+        let Some(at) = statement.find("pub use ") else {
+            continue;
+        };
+        let used = &statement[at + "pub use ".len()..];
+        let list = match (used.find('{'), used.rfind('}')) {
+            (Some(a), Some(b)) => &used[a + 1..b],
+            _ => used.rsplit("::").next().unwrap_or(used),
+        };
+        for name in list.split(',') {
+            let name = name.trim().rsplit(" as ").next().unwrap().trim();
+            if !name.is_empty() {
+                names.push(name.to_owned());
+            }
+        }
+    }
+    names
+}
 
 #[test]
 fn every_component_is_in_the_catalogue() {
     let names: Vec<&str> = catalogue().iter().map(|e| e.name).collect();
-    for name in PUBLIC {
-        assert!(names.contains(&name), "{name} is not in the catalogue");
+    for module in ["layout", "text", "icon", "widgets", "feedback"] {
+        for name in exported(module) {
+            assert!(
+                names.contains(&name.as_str()) || NOT_PIECES.contains(&name.as_str()),
+                "photophore::{module}::{name} is exported but not in the catalogue (or in NOT_PIECES)"
+            );
+        }
     }
     for e in catalogue() {
+        assert!(
+            exported(e.module).iter().any(|n| n == e.name),
+            "{} is in the catalogue but not exported from {}",
+            e.name,
+            e.module
+        );
         assert!(!e.what.is_empty() && !e.example.is_empty(), "{}", e.name);
+    }
+}
+
+/// Every example in the catalogue, exactly as it is written there, built (never run) here.
+#[allow(dead_code, unused_must_use, unused_variables, clippy::all)]
+fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
+    use photophore::feedback::*;
+    use photophore::icon::*;
+    use photophore::layout::*;
+    use photophore::surface::Role;
+    use photophore::text::*;
+    use photophore::widgets::*;
+    #[derive(Clone, Copy, PartialEq)]
+    enum View {
+        List,
+        Grid,
+    }
+    let (mut on, mut checked, mut level, mut view) = (true, false, 0.5_f32, View::List);
+    let mut name = String::new();
+    let (bell_centre, unread) = (egui::Pos2::ZERO, 3_u32);
+    let piece = || Text::new("a");
+    {
+        let (a, b) = (piece(), piece());
+        Row::new()
+            .gap(Space::S12)
+            .add(a)
+            .add(Spacer::grow())
+            .add(b)
+            .show(ui);
+    }
+    {
+        let (a, b) = (piece(), piece());
+        Column::new()
+            .gap(Space::S16)
+            .padding(Space::S24)
+            .add(a)
+            .add(b)
+            .show(ui);
+    }
+    {
+        let (back, front) = (piece(), piece());
+        Stack::new()
+            .align(Align::Center, Align::Center)
+            .add(back)
+            .add(front);
+    }
+    {
+        Spacer::grow();
+    }
+    {
+        Egui::new(|ui| {
+            ui.label("plain");
+        });
+    }
+    {
+        Text::new("Hello").style(TextStyle::Heading);
+    }
+    {
+        TextField::singleline(&mut name)
+            .label("Name")
+            .hint_text("Your name");
+    }
+    {
+        Icon::new("heart").size(20.0).solid(true);
+    }
+    {
+        let content = piece();
+        Surface::new(Role::Raised).padding(Space::S16).add(content);
+    }
+    {
+        Button::new("Save").icon("check");
+    }
+    {
+        IconButton::new("settings", "Settings");
+    }
+    {
+        Toggle::new(&mut on).label("Wi-Fi");
+    }
+    {
+        Checkbox::new(&mut checked).label("Remember me");
+    }
+    {
+        Radio::new(&mut view, View::Grid, "Grid");
+    }
+    {
+        Slider::new(&mut level, 0.0..=1.0).step(0.1).label("Level");
+    }
+    {
+        Segmented::new(&mut view)
+            .item(View::List, "List")
+            .item(View::Grid, "Grid");
+    }
+    {
+        Badge::new("Live").tone(Tone::Accent);
+    }
+    {
+        if Chip::new("Techno").removable(true).show(ui).removed {}
+    }
+    {
+        count_on(ui, bell_centre, 24.0, unread);
+    }
+    {
+        Divider::new().inset(Space::S16);
+    }
+    {
+        tooltip(&response, "Duplicate the show", Some("D"));
+    }
+    {
+        Progress::fill(0.62).label("Uploading").detail("62%");
+    }
+    {
+        Loader::new().size(20.0);
+    }
+    {
+        Toasts::push(ctx, Toast::good("Show saved"));
+        Toasts::show(ctx);
+    }
+}
+
+#[test]
+fn every_example_is_built() {
+    // (Compared without spaces, so rustfmt may lay the built ones out as it likes.)
+    let bare = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+    let here = bare(include_str!("catalogue.rs"));
+    let body =
+        &here[here.find("fnexamples(").unwrap()..here.find("fnevery_example_is_built").unwrap()];
+    for e in catalogue() {
+        assert!(
+            body.contains(&bare(e.example)),
+            "the example of {} is not built in tests/catalogue.rs: {}",
+            e.name,
+            e.example
+        );
     }
 }
 

@@ -50,8 +50,8 @@ static CATALOGUE: [Entry; 24] = [
     e(
         "Spacer",
         "layout",
-        "Room that grows, or a fixed space from the scale",
-        "Spacer::grow() / Spacer::fixed(Space::S8)",
+        "Room that grows; `Spacer::fixed(Space::S8)` for a fixed space from the scale",
+        "Spacer::grow()",
     ),
     e(
         "Egui",
@@ -86,8 +86,8 @@ static CATALOGUE: [Entry; 24] = [
     e(
         "Button",
         "widgets",
-        "A button: Primary (one per view), Secondary, Quiet, Danger; icon, busy, four sizes",
-        "Button::new(\"Save\").icon(\"check\") / Button::secondary(\"Cancel\")",
+        "A button: Primary (one per view), `Button::secondary`, Quiet, Danger; icon, busy, four sizes",
+        "Button::new(\"Save\").icon(\"check\")",
     ),
     e(
         "IconButton",
@@ -111,7 +111,7 @@ static CATALOGUE: [Entry; 24] = [
         "Radio",
         "widgets",
         "One choice of a few, shown all at once",
-        "Radio::new(&mut mode, Mode::Night, \"Night\")",
+        "Radio::new(&mut view, View::Grid, \"Grid\")",
     ),
     e(
         "Slider",
@@ -135,7 +135,7 @@ static CATALOGUE: [Entry; 24] = [
         "Chip",
         "widgets",
         "A tag that can be removed",
-        "if Chip::new(\"Techno\").removable(true).show(ui).removed { .. }",
+        "if Chip::new(\"Techno\").removable(true).show(ui).removed { }",
     ),
     e(
         "count_on",

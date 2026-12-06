@@ -188,3 +188,78 @@ fn controls_of_different_sizes_are_not_measured_for_spacing() {
         report.json()
     );
 }
+
+// The final review's findings.
+
+#[test]
+fn the_json_parses_for_any_screen() {
+    let plain = check(Options::default(), |ui: &mut Ui| {
+        let _ = ui.button("Plain");
+    })
+    .expect("checked");
+    let empty = check(Options::default(), |_: &mut Ui| {}).expect("checked");
+    let kit = check(Options::default(), |ui: &mut Ui| {
+        ui.add(Button::new("Save \"it\" \u{1}"));
+        ui.add(Text::new("שלום"));
+    })
+    .expect("checked");
+    for report in [plain, empty, kit] {
+        let json = report.json();
+        serde_json::from_str::<serde_json::Value>(&json).unwrap_or_else(|e| panic!("{e}: {json}"));
+    }
+}
+
+#[test]
+fn controls_scrolled_away_do_not_overlap() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        egui::ScrollArea::vertical()
+            .max_height(200.0)
+            .show(ui, |ui| {
+                for i in 0..20 {
+                    ui.add(Button::new(&format!("Item {i}")));
+                }
+            });
+        ui.add(Button::new("Footer"));
+    })
+    .expect("checked");
+    assert!(
+        !kinds(&report).contains(&Kind::Overlap),
+        "{}",
+        report.json()
+    );
+}
+
+#[test]
+fn a_screen_that_installs_its_theme_is_still_checked_from_the_right() {
+    use std::sync::{Arc, Mutex};
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let seen2 = seen.clone();
+    check(Options::default(), move |ui: &mut Ui| {
+        photophore::install(ui.ctx(), photophore::theme::Theme::default());
+        seen2.lock().unwrap().push(photophore::look(ui).rtl);
+        ui.add(Button::new("Save"));
+    })
+    .expect("checked");
+    assert!(
+        seen.lock().unwrap().contains(&true),
+        "the right-to-left run stayed right to left"
+    );
+}
+
+#[test]
+fn plain_text_beside_kit_text_is_unknown() {
+    let report = check(Options::default(), |ui: &mut Ui| {
+        ui.add(Text::new("Kit words"));
+        ui.colored_label(Color32::from_gray(30), "Plain words");
+        ui.add(Button::new("Save"));
+    })
+    .expect("checked");
+    assert!(
+        report
+            .findings
+            .iter()
+            .any(|f| f.kind == Kind::Unknown && f.message.contains("Plain words")),
+        "{}",
+        report.json()
+    );
+}

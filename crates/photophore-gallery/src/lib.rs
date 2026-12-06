@@ -253,7 +253,7 @@ fn colour_page(ui: &mut Ui, look: &Look, scheme: &Scheme) {
                     Stroke::new(1.0, t.line),
                     egui::StrokeKind::Inside,
                 );
-                ui.label(label);
+                ui.add(Text::new(label.as_str()));
             });
         }
     });

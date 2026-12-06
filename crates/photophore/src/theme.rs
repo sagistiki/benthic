@@ -156,9 +156,30 @@ pub(crate) fn install(ctx: &Context, theme: Theme) {
     ctx.data_mut(|d| d.insert_temp(installed_id(), theme));
 }
 
-/// What was installed, or `Theme::default()`.
+/// What was installed, or `Theme::default()`; its direction is the held one, if any.
 pub(crate) fn installed(ctx: &Context) -> Theme {
-    ctx.data(|d| d.get_temp(installed_id())).unwrap_or_default()
+    let theme: Theme = ctx.data(|d| d.get_temp(installed_id())).unwrap_or_default();
+    match ctx.data(|d| d.get_temp::<Direction>(held_id())) {
+        Some(direction) => theme.direction(direction),
+        None => theme,
+    }
+}
+
+fn held_id() -> Id {
+    Id::unique("photophore-held-direction")
+}
+
+/// Holds the direction, whatever theme the app installs, until released with `None`:
+/// for checks and previews that show an app's own screen from both sides.
+pub fn hold_direction(ctx: &Context, direction: Option<Direction>) {
+    ctx.data_mut(|d| match direction {
+        Some(direction) => {
+            d.insert_temp(held_id(), direction);
+        }
+        None => {
+            d.remove::<Direction>(held_id());
+        }
+    });
 }
 
 const COLOURS: usize = 13;

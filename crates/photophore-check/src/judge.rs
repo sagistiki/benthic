@@ -14,6 +14,7 @@ pub(crate) fn judge(
     direction: &'static str,
     texts: &[TextRecord],
     controls: &[Control],
+    labels: &[(Rect, String)],
     picture: &image::RgbaImage,
 ) -> Vec<Finding> {
     let mut out = Vec::new();
@@ -26,11 +27,30 @@ pub(crate) fn judge(
         })
     };
     if texts.is_empty() {
+        let screen = Rect::from_min_size(
+            egui::Pos2::ZERO,
+            egui::vec2(picture.width() as f32, picture.height() as f32),
+        );
         found(
             Kind::Unknown,
-            Rect::NOTHING,
+            screen,
             "no Photophore text on this screen: contrast and cut text were not judged".to_owned(),
         );
+    } else {
+        // Plain egui words beside the kit's: the kit did not paint them, so they were not judged.
+        for (rect, text) in labels {
+            let covered = texts.iter().any(|t| t.rect.intersect(*rect).is_positive());
+            if !covered && !text.trim().is_empty() {
+                found(
+                    Kind::Unknown,
+                    *rect,
+                    format!(
+                        "\"{}\" is plain egui text: its contrast and cut were not judged",
+                        short(text)
+                    ),
+                );
+            }
+        }
     }
     for t in texts {
         // (Words of something switched off are exempt from contrast, as WCAG has it.)
@@ -85,7 +105,7 @@ pub(crate) fn judge(
     let enabled: Vec<&Control> = controls.iter().filter(|c| c.enabled).collect();
     for (i, a) in enabled.iter().enumerate() {
         for b in enabled.iter().skip(i + 1) {
-            let both = a.rect.intersect(b.rect);
+            let both = a.seen.intersect(b.seen);
             if both.is_positive() && both.area() > 1.0 {
                 found(
                     Kind::Overlap,

@@ -47,6 +47,8 @@ impl Default for Options {
 #[derive(Clone, Debug)]
 pub(crate) struct Control {
     pub rect: Rect,
+    /// The part of it that can be seen (not scrolled or clipped away).
+    pub seen: Rect,
     pub role: Role,
     pub name: String,
     pub enabled: bool,
@@ -91,6 +93,8 @@ pub fn check(
                 .wgpu()
                 .build_ui(move |ui| {
                     photophore::install(ui.ctx(), theme);
+                    // (The screen may install its own theme: the direction stays the check's.)
+                    photophore::theme::hold_direction(ui.ctx(), Some(theme.direction));
                     let look = photophore::look(ui);
                     ui.painter().rect_filled(ui.max_rect(), 0.0, look.tokens.bg);
                     screen(ui);
@@ -100,19 +104,32 @@ pub fn check(
             let _ = photophore::record::take(&harness.ctx);
             harness.run_steps(1);
             let texts = photophore::record::take(&harness.ctx);
+            let ctx = harness.ctx.clone();
             let controls: Vec<Control> = harness
                 .query_all(By::new().predicate(|n| CONTROLS.contains(&n.role())))
                 .map(|n| Control {
                     rect: n.rect(),
+                    seen: seen(&ctx, &n),
                     role: n.accesskit_node().role(),
                     name: n.accesskit_node().label().unwrap_or_default(),
                     enabled: !n.accesskit_node().is_disabled(),
                 })
+                .filter(|c| c.seen.is_positive())
+                .collect();
+            let labels: Vec<(Rect, String)> = harness
+                .query_all(By::new().predicate(|n| n.role() == Role::Label))
+                .map(|n| {
+                    // (egui keeps a label's words as its value.)
+                    let node = n.accesskit_node();
+                    let words = node.value().or_else(|| node.label()).unwrap_or_default();
+                    (seen(&ctx, &n), words)
+                })
+                .filter(|(r, _)| r.is_positive())
                 .collect();
             let picture = harness.render().map_err(|e| e.to_string())?;
-            Ok::<_, String>((texts, controls, picture))
+            Ok::<_, String>((texts, controls, labels, picture))
         }));
-        let (texts, controls, picture) = match run {
+        let (texts, controls, labels, picture) = match run {
             Ok(Ok(found)) => found,
             Ok(Err(e)) => return Err(e),
             Err(panic) => {
@@ -126,9 +143,24 @@ pub fn check(
         };
         report
             .findings
-            .extend(judge::judge(name, &texts, &controls, &picture));
+            .extend(judge::judge(name, &texts, &controls, &labels, &picture));
         report.pictures.push((name, picture));
     }
     report.sort();
     Ok(report)
+}
+
+/// The part of a node egui can still be reached at: its rect cut by what clips it (a scroll view).
+fn seen(ctx: &egui::Context, node: &egui_kittest::Node<'_>) -> Rect {
+    let rect = node.rect();
+    let (id, _) = node.accesskit_node().locate();
+    if id.0 == 0 {
+        return rect;
+    }
+    // SAFETY: not about memory. egui made this AccessKit id from its own (high-entropy) widget id,
+    // which is what this turns it back into.
+    #[allow(unsafe_code)]
+    let id = unsafe { egui::Id::from_high_entropy_bits(id.0) };
+    ctx.read_response(id)
+        .map_or(rect, |r| r.interact_rect.intersect(rect))
 }

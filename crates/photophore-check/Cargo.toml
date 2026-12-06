@@ -13,3 +13,6 @@ photophore = { path = "../photophore", version = "0.1.0-alpha.0" }
 egui = { version = "0.38", features = ["default_fonts"] }
 egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
+
+[dev-dependencies]
+serde_json = "1"

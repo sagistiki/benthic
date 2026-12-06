@@ -10,8 +10,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Column::new().gap(Space::S16).padding(Space::S24).add(a).add(b).show(ui)`
 - **`Stack`**: Children one over the other, aligned.
   `Stack::new().align(Align::Center, Align::Center).add(back).add(front)`
-- **`Spacer`**: Room that grows, or a fixed space from the scale.
-  `Spacer::grow() / Spacer::fixed(Space::S8)`
+- **`Spacer`**: Room that grows; `Spacer::fixed(Space::S8)` for a fixed space from the scale.
+  `Spacer::grow()`
 - **`Egui`**: Any plain egui widget inside a Photophore container.
   `Egui::new(|ui| { ui.label("plain"); })`
 
@@ -31,8 +31,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
 
 - **`Surface`**: A raised card (or another role) holding one piece.
   `Surface::new(Role::Raised).padding(Space::S16).add(content)`
-- **`Button`**: A button: Primary (one per view), Secondary, Quiet, Danger; icon, busy, four sizes.
-  `Button::new("Save").icon("check") / Button::secondary("Cancel")`
+- **`Button`**: A button: Primary (one per view), `Button::secondary`, Quiet, Danger; icon, busy, four sizes.
+  `Button::new("Save").icon("check")`
 - **`IconButton`**: A button with an icon alone; its label is read, not shown.
   `IconButton::new("settings", "Settings")`
 - **`Toggle`**: A switch (Inset) for something on or off now.
@@ -40,7 +40,7 @@ Made from `photophore::catalogue()`; do not edit by hand.
 - **`Checkbox`**: A checkbox (Inset), mixed when some are checked.
   `Checkbox::new(&mut checked).label("Remember me")`
 - **`Radio`**: One choice of a few, shown all at once.
-  `Radio::new(&mut mode, Mode::Night, "Night")`
+  `Radio::new(&mut view, View::Grid, "Grid")`
 - **`Slider`**: A value in a range (Bar): steps, ticks, upright as a fader.
   `Slider::new(&mut level, 0.0..=1.0).step(0.1).label("Level")`
 - **`Segmented`**: One of a few side by side, or tabs: Raised (quiet default), Block (the main choice of a screen).
@@ -48,7 +48,7 @@ Made from `photophore::catalogue()`; do not edit by hand.
 - **`Badge`**: A short word or number in a solid pill: status.
   `Badge::new("Live").tone(Tone::Accent)`
 - **`Chip`**: A tag that can be removed.
-  `if Chip::new("Techno").removable(true).show(ui).removed { .. }`
+  `if Chip::new("Techno").removable(true).show(ui).removed { }`
 - **`count_on`**: A red count on an icon's corner.
   `count_on(ui, bell_centre, 24.0, unread)`
 - **`Divider`**: A hairline between things.
