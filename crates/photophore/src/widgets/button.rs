@@ -228,23 +228,17 @@ impl Content<'_> {
     }
 }
 
-/// A turning arc: the button is busy.
+/// The loading wheel in the icon's place: the button is busy.
 fn spinner(painter: &egui::Painter, ui: &Ui, rect: Rect, ink: Color32) {
-    let r = rect.width() / 2.0 - 2.0;
-    if r <= 0.0 {
-        return;
-    }
-    let c = rect.center();
-    painter.circle_stroke(c, r, Stroke::new(1.8, ink.gamma_multiply(0.3)));
-    let turn = (ui.input(|i| i.time) as f32 * std::f32::consts::TAU * 0.9) % std::f32::consts::TAU;
-    let from = -std::f32::consts::FRAC_PI_2 + turn;
-    let points: Vec<_> = (0..=16)
-        .map(|i| {
-            let a = from + 110f32.to_radians() * i as f32 / 16.0;
-            pos2(c.x + r * a.cos(), c.y + r * a.sin())
-        })
-        .collect();
-    painter.add(Shape::line(points, Stroke::new(1.8, ink)));
+    let reduced = crate::theme(ui.ctx()).reduced_motion;
+    crate::feedback::paint_loader(
+        painter,
+        rect.center(),
+        rect.height(),
+        ink,
+        ui.input(|i| i.time),
+        reduced,
+    );
     ui.ctx().request_repaint();
 }
 
