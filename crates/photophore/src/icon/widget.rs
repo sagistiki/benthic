@@ -104,6 +104,12 @@ impl<'a> Icon<'a> {
 
     /// Paints the icon centred in `rect`, as big as the smaller side, without allocating.
     pub fn paint(&self, ui: &Ui, rect: Rect, colour: Color32) {
+        self.paint_on(ui.painter(), rect, colour, crate::look(ui).rtl);
+    }
+
+    /// The same with a painter of the caller's own (clipped, on another layer). `rtl` turns
+    /// over the icons that point a way.
+    pub fn paint_on(&self, painter: &egui::Painter, rect: Rect, colour: Color32, rtl: bool) {
         let Some(def) = get(self.name) else {
             return;
         };
@@ -116,7 +122,7 @@ impl<'a> Icon<'a> {
             return;
         }
         let side_pt = side_pt.min(512.0);
-        let side = (side_pt * ui.ctx().pixels_per_point())
+        let side = (side_pt * painter.ctx().pixels_per_point())
             .round()
             .clamp(1.0, 512.0) as u32;
         let key = Key {
@@ -125,7 +131,7 @@ impl<'a> Icon<'a> {
             variant: self.variant,
             side,
         };
-        let shared = textures(ui.ctx());
+        let shared = textures(painter.ctx());
         let texture = {
             let Ok(mut t) = shared.lock() else {
                 return;
@@ -139,7 +145,7 @@ impl<'a> Icon<'a> {
                 let mask = rasterise(&parts(def, self.variant), self.solid, side);
                 let pixels = mask.into_iter().map(Color32::from_white_alpha).collect();
                 let image = ColorImage::new([side as usize, side as usize], pixels);
-                let handle = ui.ctx().load_texture(
+                let handle = painter.ctx().load_texture(
                     format!(
                         "photophore-icon-{}-{}-{:?}-{side}",
                         def.name, self.solid, self.variant
@@ -160,13 +166,13 @@ impl<'a> Icon<'a> {
             }
         };
         let at = Rect::from_center_size(rect.center(), Vec2::splat(side_pt));
-        let turned = crate::look(ui).rtl && MIRRORED.contains(&def.name);
+        let turned = rtl && MIRRORED.contains(&def.name);
         let uv = if turned {
             Rect::from_min_max(pos2(1.0, 0.0), pos2(0.0, 1.0))
         } else {
             Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0))
         };
-        ui.painter().image(texture.id(), at, uv, colour);
+        painter.image(texture.id(), at, uv, colour);
     }
 }
 
