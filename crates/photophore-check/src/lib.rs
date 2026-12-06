@@ -70,10 +70,8 @@ pub fn check(
     screen: impl FnMut(&mut Ui) + Clone + 'static,
 ) -> Result<Report, String> {
     let mut report = Report::default();
-    if !(options.size.x >= 1.0 && options.size.y >= 1.0)
-        || !options.size.x.is_finite()
-        || !options.size.y.is_finite()
-    {
+    let usable = |v: f32| v.is_finite() && v >= 1.0;
+    if !(usable(options.size.x) && usable(options.size.y)) {
         return Ok(report);
     }
     let size = options.size.min(vec2(4096.0, 4096.0));
