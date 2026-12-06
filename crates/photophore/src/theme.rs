@@ -249,7 +249,11 @@ impl Glide {
 
 /// The look this frame, gliding toward the installed theme.
 pub(crate) fn look(ui: &Ui) -> Look {
-    let ctx = ui.ctx();
+    look_of(ui.ctx())
+}
+
+/// The same, from the context: for what draws on a layer of its own (a tooltip).
+pub(crate) fn look_of(ctx: &Context) -> Look {
     let theme = installed(ctx);
     let dark = match theme.mode {
         Mode::Dark => true,
@@ -264,7 +268,7 @@ pub(crate) fn look(ui: &Ui) -> Look {
     // However often it is asked for in one frame, the look moves once a frame.
     if glide.pass != pass {
         glide.pass = pass;
-        let dt = ui.input(|i| i.stable_dt);
+        let dt = ctx.input(|i| i.stable_dt);
         let (day, dark) = (
             channels(&theme.scheme.tokens(false)),
             channels(&theme.scheme.tokens(true)),

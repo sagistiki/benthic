@@ -37,6 +37,11 @@ pub(crate) fn strong(size: f32) -> FontId {
     FontId::new(size, FontFamily::Name("photophore-620".into()))
 }
 
+/// The Body face (weight 400) at a size of the look's own.
+pub(crate) fn body(size: f32) -> FontId {
+    FontId::new(size, FontFamily::Name("photophore-400".into()))
+}
+
 /// White or dark ink, whichever reads better on `fill`.
 pub(crate) fn ink_on(fill: Color32) -> Color32 {
     if contrast(Color32::WHITE, fill) >= contrast(DARK_INK, fill) {
