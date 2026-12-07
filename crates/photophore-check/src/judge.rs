@@ -125,7 +125,26 @@ pub(crate) fn judge(
             } else {
                 None
             };
+            // (Only neighbours: a control standing in the gap makes it no gap.)
+            let between = |c: &&&Control| {
+                let gap_rect = if rows {
+                    Rect::from_x_y_ranges(
+                        a.rect.right().min(b.rect.right())..=a.rect.left().max(b.rect.left()),
+                        a.rect.top()..=a.rect.bottom(),
+                    )
+                } else {
+                    Rect::from_x_y_ranges(
+                        a.rect.left()..=a.rect.right(),
+                        a.rect.bottom().min(b.rect.bottom())..=a.rect.top().max(b.rect.top()),
+                    )
+                };
+                c.rect.intersect(gap_rect).area() > 1.0
+            };
+            let neighbours = !enabled
+                .iter()
+                .any(|c| !std::ptr::eq(*c, *a) && !std::ptr::eq(*c, *b) && between(&c));
             if let Some(gap) = gap
+                && neighbours
                 && gap > 0.5
                 && gap < 40.0
                 && !SCALE.iter().any(|s| (gap - s).abs() <= 0.5)

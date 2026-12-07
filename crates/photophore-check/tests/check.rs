@@ -337,3 +337,18 @@ fn an_open_menu_and_dialog_pass() {
         assert!(report.is_clean(), "dialog {mode:?}: {}", report.json());
     }
 }
+
+#[test]
+fn only_neighbours_are_measured_for_spacing() {
+    // Three touching rows: neighbours are 0 apart (on the scale); the first and the third are
+    // 30 apart with the second between them, which is not a gap.
+    let report = check(Options::default(), |ui: &mut Ui| {
+        for (i, name) in ["One", "Two", "Three"].into_iter().enumerate() {
+            let rect = Rect::from_min_size(pos2(40.0, 40.0 + i as f32 * 30.0), vec2(160.0, 30.0));
+            let mut b = Button::secondary(name).size(photophore::widgets::ControlSize::Small);
+            b.show(ui, Id::unique(("row", i)), rect);
+        }
+    })
+    .expect("checked");
+    assert!(report.is_clean(), "{}", report.json());
+}
