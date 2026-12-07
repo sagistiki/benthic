@@ -81,7 +81,7 @@ fn ring(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
 const CORNER: f32 = 14.0;
 
 /// Eases every corner of a path with one radius.
-fn soft(points: &[(f32, f32)], radius: f32, closed: bool) -> Vec<(f32, f32)> {
+pub(crate) fn soft(points: &[(f32, f32)], radius: f32, closed: bool) -> Vec<(f32, f32)> {
     ease(points, closed, |_| radius)
 }
 
@@ -226,7 +226,7 @@ fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<(f32, f32)> {
     soft(&[(x, y), (x + w, y), (x + w, y + h), (x, y + h)], r, true)
 }
 
-fn line(points: &[(f32, f32)]) -> Part {
+pub(crate) fn line(points: &[(f32, f32)]) -> Part {
     Part {
         points: points.to_vec(),
         closed: false,
@@ -243,7 +243,7 @@ fn bend(points: &[(f32, f32)], radius: f32) -> Part {
     }
 }
 
-fn body(points: Vec<(f32, f32)>) -> Part {
+pub(crate) fn body(points: Vec<(f32, f32)>) -> Part {
     Part {
         points,
         closed: true,

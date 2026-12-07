@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 52] = [
+static CATALOGUE: [Entry; 53] = [
     e(
         "Row",
         "layout",
@@ -82,6 +82,12 @@ static CATALOGUE: [Entry; 52] = [
         "icon",
         "One of the 256 icons, fine or solid, plain or slashed, badged, in a circle or square",
         "Icon::new(\"heart\").size(20.0).solid(true)",
+    ),
+    e(
+        "MorphIcon",
+        "icon",
+        "One icon bending into another as a state changes (Morph): at 0 the first, at 1 the second; eight pairs drawn by hand, any two by the general rule",
+        "MorphIcon::new(\"play\", \"pause\", t).size(20.0)",
     ),
     e(
         "Surface",

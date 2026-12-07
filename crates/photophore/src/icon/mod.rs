@@ -1,6 +1,7 @@
 //! Icons: the 256 Sagi approved, as a fine line or solid, plain or with a variant.
 
 mod geometry;
+mod morph;
 mod raster;
 mod widget;
 
@@ -9,7 +10,7 @@ use std::sync::OnceLock;
 
 pub use geometry::{Group, IconDef, Kind, Part, solid_stroke};
 pub use raster::rasterise;
-pub use widget::{Icon, textures_kept};
+pub use widget::{Icon, MorphIcon, textures_kept};
 
 /// Every icon, built once.
 pub fn all() -> &'static [IconDef] {
@@ -51,4 +52,47 @@ pub fn parts(def: &IconDef, variant: Variant) -> Vec<Part> {
         Variant::Circle => geometry::contained(parts, false),
         Variant::Square => geometry::contained(parts, true),
     }
+}
+
+/// Icons turned over when the interface reads from the right: they point a way.
+pub(crate) const MIRRORED: [&str; 6] = [
+    "arrow-left",
+    "arrow-right",
+    "chevron-left",
+    "chevron-right",
+    "undo",
+    "redo",
+];
+
+/// An icon's parts as drawn in a language read from the right.
+fn turned(name: &str, mut parts: Vec<Part>, rtl: bool) -> Vec<Part> {
+    if rtl && MIRRORED.contains(&name) {
+        for part in &mut parts {
+            for p in &mut part.points {
+                p.0 = -p.0;
+            }
+        }
+    }
+    parts
+}
+
+/// The parts of the moment `t` (0 the first icon, 1 the second) of one icon bending into
+/// another (Morph): exactly the icons at 0 and 1. `None` when either is not in the set.
+pub fn morph_parts(
+    from: (&str, Variant),
+    to: (&str, Variant),
+    t: f32,
+    rtl: bool,
+) -> Option<Vec<Part>> {
+    let (da, db) = (get(from.0)?, get(to.0)?);
+    let a = turned(from.0, parts(da, from.1), rtl);
+    let b = turned(to.0, parts(db, to.1), rtl);
+    if t == 0.0 {
+        return Some(a);
+    }
+    if t == 1.0 {
+        return Some(b);
+    }
+    let (a, b, plan) = morph::plan_for(from, to, a, b);
+    Some(morph::morph(&a, &b, &plan, t))
 }

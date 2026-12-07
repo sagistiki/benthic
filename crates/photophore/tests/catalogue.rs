@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 84] = [
+const NOT_PIECES: [&str; 85] = [
     // layout
     "Justify",
     "Align",
@@ -42,6 +42,7 @@ const NOT_PIECES: [&str; 84] = [
     "solid_stroke",
     "rasterise",
     "textures_kept",
+    "morph_parts",
     // widgets
     "ChipResponse",
     "Tone",
@@ -266,6 +267,10 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     {
         Icon::new("heart").size(20.0).solid(true);
+    }
+    {
+        let t = 0.5;
+        MorphIcon::new("play", "pause", t).size(20.0);
     }
     {
         let content = piece();
