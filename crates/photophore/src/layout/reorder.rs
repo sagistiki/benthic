@@ -1,0 +1,382 @@
+//! Dragging to reorder (Lift, row 62): a list of the app's rows, each a card with a grip at
+//! its start. The held row rises off the list (a shadow, a touch larger) and follows the
+//! pointer; the others slide aside on the spring; letting go settles it in its place.
+
+use std::collections::HashMap;
+use std::hash::Hash;
+
+use egui::emath::TSTransform;
+use egui::{
+    Align, Color32, Id, Key, LayerId, Layout, Rect, Response, Sense, Shape, Stroke, Ui, UiBuilder,
+    Vec2, pos2, vec2,
+};
+
+use crate::motion::{Spring, as_set};
+use crate::palette::mix;
+use crate::shape::outline;
+
+/// A row's least height, the room between rows, and where things sit from the row's start.
+const ROW: f32 = 32.0;
+const GAP: f32 = 6.0;
+const GRIP_AT: f32 = 16.0;
+const GRIP_SIZE: f32 = 14.0;
+const GRIP_ROOM: f32 = 32.0;
+const CONTENT_AT: f32 = 34.0;
+const END_ROOM: f32 = 12.0;
+/// Above and below the content of a row taller than `ROW`.
+const ROW_PAD: f32 = 6.0;
+
+/// A row: its value's hash, and which of the equal ones it is.
+type RowKey = (u64, u32);
+
+/// What a list keeps between frames.
+#[derive(Clone, Default)]
+struct Kept {
+    /// Each row's content, as tall as it was last drawn.
+    heights: HashMap<RowKey, f32>,
+    /// Each row's top, below the list's top, on its spring.
+    tops: HashMap<RowKey, Spring>,
+    /// How far each row is lifted (0 resting, 1 held).
+    lift: HashMap<RowKey, Spring>,
+    drag: Option<Drag>,
+    /// A drag put back with Escape: nothing until the pointer is let go.
+    cancelled: bool,
+}
+
+#[derive(Clone, Copy)]
+struct Drag {
+    key: RowKey,
+    /// The pointer below the row's top when it was pressed.
+    grab: f32,
+    /// The row's top below the list's, and how fast it moves.
+    y: f32,
+    v: f32,
+}
+
+/// `Reorder::new(&mut cues).show(ui, |ui, cue| { ui.add(Text::new(&cue.name)); })`: the rows
+/// in the order of `items`, which a drag changes. Its response is `changed()` when it did.
+pub struct Reorder<'a, T> {
+    items: &'a mut Vec<T>,
+    whole_row: bool,
+    salt: Option<u64>,
+}
+
+impl<'a, T: Hash> Reorder<'a, T> {
+    pub fn new(items: &'a mut Vec<T>) -> Self {
+        Self {
+            items,
+            whole_row: false,
+            salt: None,
+        }
+    }
+    /// Drag a row from anywhere on it, not only by its grip.
+    pub fn whole_row(self, whole_row: bool) -> Self {
+        Self { whole_row, ..self }
+    }
+    /// A lasting name, for a list whose place among its neighbours changes.
+    pub fn id_salt(self, salt: impl Hash) -> Self {
+        Self {
+            salt: Some(hashed(&salt)),
+            ..self
+        }
+    }
+
+    pub fn show(self, ui: &mut Ui, mut add: impl FnMut(&mut Ui, &T)) -> Response {
+        let id = match self.salt {
+            Some(salt) => ui.make_persistent_id(salt),
+            None => {
+                let id = ui.next_auto_id().with("photophore-reorder");
+                ui.skip_ahead_auto_ids(1);
+                id
+            }
+        };
+        let items = self.items;
+        let ctx = ui.ctx().clone();
+        let look = crate::look(ui);
+        let t = look.tokens;
+        let rtl = look.rtl;
+        let dt = ctx.input(|i| i.stable_dt).clamp(1e-3, 0.05);
+        let travel = as_set(ui, look.character.travel());
+        let touch = as_set(ui, look.character.touch());
+        let origin = ui.available_rect_before_wrap().min;
+        let width = ui.available_width().max(GRIP_ROOM + END_ROOM);
+        let mut kept: Kept = ctx.data(|d| d.get_temp(id)).unwrap_or_default();
+        let mut changed = false;
+
+        let mut keys = row_keys(items);
+        kept.heights.retain(|k, _| keys.contains(k));
+        kept.tops.retain(|k, _| keys.contains(k));
+        kept.lift.retain(|k, _| keys.contains(k));
+        if kept.drag.is_some_and(|d| !keys.contains(&d.key)) {
+            kept.drag = None;
+        }
+        let (down, pointer, escape) = ctx.input(|i| {
+            (
+                i.pointer.primary_down(),
+                i.pointer.interact_pos(),
+                i.key_pressed(Key::Escape),
+            )
+        });
+        if !down {
+            kept.cancelled = false;
+        }
+
+        // ---- The held row: let go, put back, or following the pointer ----
+        if let Some(mut d) = kept.drag {
+            if escape {
+                kept.drag = None;
+                kept.cancelled = true;
+                kept.tops.insert(d.key, Spring { x: d.y, v: d.v });
+            } else if !down {
+                kept.drag = None;
+                let order = shown(&keys, &kept.heights, Some(d));
+                let to = order.iter().position(|&i| keys[i] == d.key);
+                let from = keys.iter().position(|k| *k == d.key);
+                if let (Some(from), Some(to)) = (from, to)
+                    && from != to
+                {
+                    let item = items.remove(from);
+                    items.insert(to, item);
+                    keys = row_keys(items);
+                    changed = true;
+                }
+                kept.tops.insert(d.key, Spring { x: d.y, v: d.v });
+            } else if let Some(p) = pointer {
+                let y = p.y - origin.y - d.grab;
+                d.v = 0.5 * d.v + 0.5 * (y - d.y) / dt;
+                d.y = y;
+                kept.drag = Some(d);
+            }
+        }
+
+        // ---- Where each row goes ----
+        let order = shown(&keys, &kept.heights, kept.drag);
+        let height_of = |k: &RowKey| row_height(&kept.heights, k);
+        let mut target = HashMap::new();
+        let mut y = 0.0;
+        for &i in &order {
+            target.insert(keys[i], y);
+            y += height_of(&keys[i]) + GAP;
+        }
+        let total = (y - GAP).max(0.0);
+        let held = kept.drag.map(|d| d.key);
+        let mut moving = false;
+        for k in &keys {
+            if let Some(d) = kept.drag.filter(|d| d.key == *k) {
+                kept.tops.insert(*k, Spring { x: d.y, v: d.v });
+            } else {
+                let to = target.get(k).copied().unwrap_or(0.0);
+                let s = kept.tops.entry(*k).or_insert(Spring::at(to));
+                moving |= !s.step(to, dt, travel);
+            }
+            let up = if held == Some(*k) { 1.0 } else { 0.0 };
+            let s = kept.lift.entry(*k).or_insert(Spring::at(0.0));
+            moving |= !s.step(up, dt, touch);
+        }
+        kept.lift.retain(|_, s| *s != Spring::at(0.0));
+
+        // ---- The rows ----
+        let fill = mix(t.surface, t.text, 0.03);
+        let mut heights = HashMap::new();
+        let mut lifted = Vec::new();
+        for (i, k) in keys.iter().enumerate() {
+            let lift = kept.lift.get(k).map_or(0.0, |s| s.x);
+            let top = kept.tops.get(k).map_or(0.0, |s| s.x);
+            let rect =
+                Rect::from_min_size(pos2(origin.x, origin.y + top), vec2(width, height_of(k)));
+            // The grip (or the whole row) takes the drag, where the row rests.
+            let handle = if self.whole_row {
+                rect
+            } else if rtl {
+                Rect::from_x_y_ranges(rect.right() - GRIP_ROOM..=rect.right(), rect.y_range())
+            } else {
+                Rect::from_x_y_ranges(rect.left()..=rect.left() + GRIP_ROOM, rect.y_range())
+            };
+            let grip = ui.interact(
+                handle,
+                id.with(("photophore-reorder-grip", k)),
+                Sense::drag(),
+            );
+            if grip.drag_started()
+                && kept.drag.is_none()
+                && !kept.cancelled
+                && let Some(pressed) = ctx.input(|i| i.pointer.press_origin())
+            {
+                let grab = pressed.y - (origin.y + top);
+                kept.drag = Some(Drag {
+                    key: *k,
+                    grab,
+                    y: top,
+                    v: 0.0,
+                });
+                moving = true;
+            }
+            if lift > 1e-3 {
+                lifted.push((i, *k, rect, lift));
+                continue;
+            }
+            let content = kept.heights.get(k).copied();
+            let h = row(
+                ui, id, *k, rect, content, 0.0, fill, &look, &items[i], &mut add,
+            );
+            heights.insert(*k, h);
+        }
+        // The lifted rows, each in a layer of its own over the list, a touch larger.
+        for (i, k, rect, lift) in lifted {
+            let rect = rect.translate(vec2(0.0, -4.0 * lift));
+            let layer = LayerId::new(ui.layer_id().order, id.with(("photophore-reorder-held", k)));
+            ctx.set_sublayer(ui.layer_id(), layer);
+            let c = rect.center().to_vec2();
+            ctx.set_transform_layer(
+                layer,
+                TSTransform::from_translation(c)
+                    * TSTransform::from_scaling(1.0 + 0.03 * lift)
+                    * TSTransform::from_translation(-c),
+            );
+            let mut over = ui.new_child(UiBuilder::new().layer_id(layer).max_rect(rect));
+            let content = kept.heights.get(&k).copied();
+            let h = row(
+                &mut over, id, k, rect, content, lift, fill, &look, &items[i], &mut add,
+            );
+            heights.insert(k, h);
+        }
+        if heights != kept.heights {
+            moving = true;
+        }
+        kept.heights = heights;
+        if moving {
+            ctx.request_repaint();
+        }
+        ctx.data_mut(|d| d.insert_temp(id, kept));
+        let mut response = ui.allocate_rect(
+            Rect::from_min_size(origin, vec2(width, total)),
+            Sense::hover(),
+        );
+        if changed {
+            response.mark_changed();
+        }
+        response
+    }
+}
+
+/// Each row's key: its hash, and which of the equal ones it is.
+fn row_keys<T: Hash>(items: &[T]) -> Vec<RowKey> {
+    let mut seen: HashMap<u64, u32> = HashMap::new();
+    items
+        .iter()
+        .map(|item| {
+            let h = hashed(item);
+            let n = seen.entry(h).or_insert(0);
+            *n += 1;
+            (h, *n - 1)
+        })
+        .collect()
+}
+
+fn hashed<T: Hash + ?Sized>(v: &T) -> u64 {
+    use std::hash::Hasher;
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    v.hash(&mut h);
+    h.finish()
+}
+
+/// A row's height: its content and some room, at least `ROW`.
+fn row_height(content: &HashMap<RowKey, f32>, k: &RowKey) -> f32 {
+    content.get(k).map_or(ROW, |h| (h + 2.0 * ROW_PAD).max(ROW))
+}
+
+/// The order shown: the items', with a held row put in the place nearest it.
+fn shown(keys: &[RowKey], heights: &HashMap<RowKey, f32>, drag: Option<Drag>) -> Vec<usize> {
+    let height_of = |k: &RowKey| row_height(heights, k);
+    let Some(d) = drag else {
+        return (0..keys.len()).collect();
+    };
+    let Some(held) = keys.iter().position(|k| *k == d.key) else {
+        return (0..keys.len()).collect();
+    };
+    let mut order: Vec<usize> = (0..keys.len()).filter(|&i| i != held).collect();
+    // The place whose top (the held row put there) is nearest the held row's top.
+    let mut y = 0.0;
+    let mut slot = 0;
+    let mut nearest = f32::INFINITY;
+    for s in 0..=order.len() {
+        if (y - d.y).abs() < nearest {
+            nearest = (y - d.y).abs();
+            slot = s;
+        }
+        if let Some(&i) = order.get(s) {
+            y += height_of(&keys[i]) + GAP;
+        }
+    }
+    order.insert(slot, held);
+    order
+}
+
+/// Draws one row (its shadow when lifted, the card, the grip, the app's content, in the middle
+/// by its height last time) and returns its content's height.
+#[allow(clippy::too_many_arguments)]
+fn row<T>(
+    ui: &mut Ui,
+    id: Id,
+    key: RowKey,
+    rect: Rect,
+    content_height: Option<f32>,
+    lift: f32,
+    fill: Color32,
+    look: &crate::theme::Look,
+    item: &T,
+    add: &mut impl FnMut(&mut Ui, &T),
+) -> f32 {
+    let t = look.tokens;
+    let painter = ui.painter().clone();
+    if lift > 0.0 {
+        painter.add(Shape::convex_polygon(
+            outline(
+                rect.translate(vec2(0.0, 6.0 * lift)).expand(2.0 * lift),
+                10.0,
+                look.softness,
+            ),
+            Color32::BLACK.gamma_multiply(0.28 * lift),
+            Stroke::NONE,
+        ));
+    }
+    painter.add(Shape::convex_polygon(
+        outline(rect, 8.0, look.softness),
+        mix(fill, t.text, 0.06 * lift),
+        Stroke::new(1.0, t.line),
+    ));
+    let grip_x = if look.rtl {
+        rect.right() - GRIP_AT
+    } else {
+        rect.left() + GRIP_AT
+    };
+    crate::icon::Icon::new("grip").paint_on(
+        &painter,
+        Rect::from_center_size(pos2(grip_x, rect.center().y), Vec2::splat(GRIP_SIZE)),
+        t.muted,
+        false,
+    );
+    let tall = content_height.unwrap_or(0.0);
+    let top = rect.center().y - tall / 2.0;
+    let y = top..=rect.bottom().max(top + tall);
+    let content = if look.rtl {
+        Rect::from_x_y_ranges(rect.left() + END_ROOM..=rect.right() - CONTENT_AT, y)
+    } else {
+        Rect::from_x_y_ranges(rect.left() + CONTENT_AT..=rect.right() - END_ROOM, y)
+    };
+    // Top-aligned, so the content is as tall as it is (not the row).
+    let layout = if look.rtl {
+        Layout::right_to_left(Align::Min)
+    } else {
+        Layout::left_to_right(Align::Min)
+    };
+    let mut inside = ui.new_child(
+        UiBuilder::new()
+            // The same Ui (and its widgets' state) whether the row rests or is lifted.
+            .scope_id(id.with(("photophore-reorder-row", key)))
+            .max_rect(content)
+            .layout(layout),
+    );
+    add(&mut inside, item);
+    inside.min_rect().height()
+}
