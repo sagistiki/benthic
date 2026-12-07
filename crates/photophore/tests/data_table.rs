@@ -185,3 +185,79 @@ fn tables_look_like_this() {
     }
     results.unwrap();
 }
+
+// ---- The long list ----
+
+/// A table of `rows` rows, at most 300 high, counting the cells asked for in the last frame.
+fn long(rows: usize) -> Harness<'static, (usize, Vec<usize>)> {
+    Harness::builder()
+        .with_size(vec2(640.0, 440.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            move |ui: &mut Ui, s: &mut (usize, Vec<usize>)| {
+                photophore::install(ui.ctx(), Theme::default());
+                s.0 = 0;
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+                let asked = &mut s.0;
+                Table::new("long", rows)
+                    .column(Column::text("Row").grow())
+                    .column(Column::number("N").width(80.0))
+                    .chosen(&mut s.1)
+                    .max_height(300.0)
+                    .show(&mut child, |cell| {
+                        *asked += 1;
+                        if cell.column == 0 {
+                            cell.text(&format!("Row {}", cell.row))
+                        } else {
+                            cell.number(&format!("{}", cell.row * 7))
+                        }
+                    });
+            },
+            (0, Vec::new()),
+        )
+}
+
+#[test]
+fn ten_thousand_rows_draw_what_shows() {
+    let mut h = long(10_000);
+    h.run();
+    let fit = ((300.0 - 36.0) / 44.0) as usize + 2;
+    assert!(
+        h.state().0 <= fit * 2,
+        "{} cells asked for, at most {} rows show",
+        h.state().0,
+        fit
+    );
+    assert!(h.query_by_label("Row 0").is_some());
+    assert!(h.query_by_label("Row 9999").is_none());
+}
+
+#[test]
+fn scrolling_shows_later_rows() {
+    let mut h = long(10_000);
+    h.run();
+    h.event(egui::Event::PointerMoved(pos2(200.0, 200.0)));
+    for _ in 0..10 {
+        h.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: vec2(0.0, -400.0),
+            phase: egui::TouchPhase::Move,
+            source: egui::MouseWheelSource::Wheel,
+            modifiers: egui::Modifiers::NONE,
+        });
+        h.step();
+    }
+    h.run();
+    assert!(
+        h.query_by_label("Row 0").is_none(),
+        "scrolled past the first"
+    );
+    let shown: Vec<usize> = (0..200)
+        .filter(|i| h.query_by_label(&format!("Row {i}")).is_some())
+        .collect();
+    assert!(
+        !shown.is_empty() && shown[0] > 20,
+        "later rows show: {shown:?}"
+    );
+}

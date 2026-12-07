@@ -363,7 +363,13 @@ impl<'a> Table<'a> {
         let inset = if hollow { INSET } else { 0.0 };
         let width = ui.available_width();
         let rows_height = self.rows as f32 * ROW;
-        let height = HEAD + AFTER_HEAD + rows_height + 2.0 * inset + if hollow { 8.0 } else { 0.0 };
+        let around = HEAD + AFTER_HEAD + 2.0 * inset + if hollow { 8.0 } else { 0.0 };
+        // What of the rows shows: all of them, or what fits in the most it may be.
+        let view_height = match self.max_height {
+            Some(most) if most.is_finite() => (most - around).max(ROW).min(rows_height),
+            _ => rows_height,
+        };
+        let height = around + view_height;
         let (rect, response) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
         let ground = if hollow {
             surface(ui, &look, rect, 18.0, Role::Well, 0.0);
@@ -435,52 +441,108 @@ impl<'a> Table<'a> {
             );
         }
 
-        // ---- The rows ----
-        let tint = mix(ground, t.accent, 0.12 + 0.08 * night);
-        let wash = mix(ground, t.text, if hollow { 0.07 } else { 0.06 });
-        let first_top = head.bottom() + AFTER_HEAD;
-        for row in 0..self.rows {
-            let r = Rect::from_min_size(
-                pos2(inner.left(), first_top + row as f32 * ROW),
-                vec2(inner.width(), ROW),
-            );
+        // ---- The rows: only those that show ----
+        let frame = RowsFrame {
+            id,
+            look,
+            hollow,
+            ground,
+            tint: mix(ground, t.accent, 0.12 + 0.08 * night),
+            wash: mix(ground, t.text, if hollow { 0.07 } else { 0.06 }),
+            boxed,
+            spans: spans.clone(),
+            left: inner.left(),
+            width: inner.width(),
+        };
+        let rows_rect = Rect::from_min_size(
+            pos2(inner.left(), head.bottom() + AFTER_HEAD),
+            vec2(inner.width(), view_height),
+        );
+        let rows = self.rows;
+        if self.max_height.is_some() {
+            let mut area = ui.new_child(UiBuilder::new().max_rect(rows_rect));
+            egui::ScrollArea::vertical()
+                .id_salt(id.with("photophore-rows"))
+                .max_height(view_height)
+                .auto_shrink([false, false])
+                .show_viewport(&mut area, |ui, viewport| {
+                    let (all, _) = ui.allocate_exact_size(
+                        vec2(ui.available_width(), rows_height),
+                        Sense::hover(),
+                    );
+                    let first = ((viewport.top() / ROW).floor().max(0.0) as usize).min(rows);
+                    let last = ((viewport.bottom() / ROW).ceil().max(0.0) as usize).min(rows);
+                    let (c, k) = self.draw_rows(ui, &frame, all.top(), first..last, &mut fill);
+                    changed |= c;
+                    clicked_row = clicked_row.or(k);
+                });
+        } else {
+            let clip = ui.clip_rect();
+            let first =
+                (((clip.top() - rows_rect.top()) / ROW).floor().max(0.0) as usize).min(rows);
+            let last =
+                (((clip.bottom() - rows_rect.top()) / ROW).ceil().max(0.0) as usize).min(rows);
+            let (c, k) = self.draw_rows(ui, &frame, rows_rect.top(), first..last, &mut fill);
+            changed |= c;
+            clicked_row = clicked_row.or(k);
+        }
+        let _ = &self.sorted;
+        TableResponse {
+            clicked_row,
+            changed,
+            response,
+        }
+    }
+
+    /// Draws the rows in `range`, the first of all at `top`; what changed, and a row clicked.
+    fn draw_rows<R>(
+        &mut self,
+        ui: &mut Ui,
+        f: &RowsFrame,
+        top: f32,
+        range: std::ops::Range<usize>,
+        fill: &mut impl FnMut(&mut Cell<'_>) -> R,
+    ) -> (bool, Option<usize>) {
+        let (t, rtl) = (f.look.tokens, f.look.rtl);
+        let painter = ui.painter().clone();
+        let (mut changed, mut clicked) = (false, None);
+        for row in range {
+            let r = Rect::from_min_size(pos2(f.left, top + row as f32 * ROW), vec2(f.width, ROW));
             let is_chosen = self.chosen.as_deref().is_some_and(|c| c.contains(&row));
-            let row_id = id.with(("row", row));
-            let hit = ui.interact(r, row_id, Sense::click());
-            let hovered = hit.hovered();
-            let behind = match (hollow, is_chosen, hovered) {
+            let hit = ui.interact(r, f.id.with(("row", row)), Sense::click());
+            let behind = match (f.hollow, is_chosen, hit.hovered()) {
                 (false, true, _) => {
-                    painter.rect_filled(r, 0.0, tint);
-                    tint
+                    painter.rect_filled(r, 0.0, f.tint);
+                    f.tint
                 }
                 (false, false, true) => {
-                    painter.rect_filled(r, 0.0, wash);
-                    wash
+                    painter.rect_filled(r, 0.0, f.wash);
+                    f.wash
                 }
                 (true, true, _) => {
-                    surface(ui, &look, r, 11.0, Role::Raised, 0.0);
+                    surface(ui, &f.look, r, 11.0, Role::Raised, 0.0);
                     t.raised
                 }
                 (true, false, true) => {
                     painter.add(egui::Shape::convex_polygon(
-                        crate::shape::outline(r, 11.0, look.softness),
-                        wash,
+                        crate::shape::outline(r, 11.0, f.look.softness),
+                        f.wash,
                         Stroke::NONE,
                     ));
-                    wash
+                    f.wash
                 }
-                _ => ground,
+                _ => f.ground,
             };
-            if !hollow && row + 1 < self.rows {
+            if !f.hollow && row + 1 < self.rows {
                 painter.line_segment(
                     [r.left_bottom(), r.right_bottom()],
                     Stroke::new(1.0, t.line.gamma_multiply(0.7)),
                 );
             }
             if hit.clicked() {
-                clicked_row = Some(row);
+                clicked = Some(row);
             }
-            if let (Some(chosen), Some((a, b))) = (self.chosen.as_deref_mut(), boxed) {
+            if let (Some(chosen), Some((a, b))) = (self.chosen.as_deref_mut(), f.boxed) {
                 let mut on = is_chosen;
                 let at = Rect::from_center_size(
                     pos2(if rtl { b - BOX_AT } else { a + BOX_AT }, r.center().y),
@@ -503,7 +565,7 @@ impl<'a> Table<'a> {
                     changed = true;
                 }
             }
-            for (column, (c, (a, b))) in self.columns.iter().zip(&spans).enumerate() {
+            for (column, (c, (a, b))) in self.columns.iter().zip(&f.spans).enumerate() {
                 let cell_rect = Rect::from_x_y_ranges(*a..=*b, r.y_range());
                 let layout = match (c.kind, rtl) {
                     (ColumnKind::Number, false)
@@ -530,12 +592,20 @@ impl<'a> Table<'a> {
                 fill(&mut cell);
             }
         }
-        let _ = &self.sorted;
-        let _ = self.max_height;
-        TableResponse {
-            clicked_row,
-            changed,
-            response,
-        }
+        (changed, clicked)
     }
+}
+
+/// What every row is drawn with.
+struct RowsFrame {
+    id: Id,
+    look: crate::theme::Look,
+    hollow: bool,
+    ground: Color32,
+    tint: Color32,
+    wash: Color32,
+    boxed: Option<Span>,
+    spans: Vec<Span>,
+    left: f32,
+    width: f32,
 }
