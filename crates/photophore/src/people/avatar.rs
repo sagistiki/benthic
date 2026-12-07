@@ -24,14 +24,29 @@ pub fn seed_of(text: &str) -> u64 {
 /// A name's initials: the first letters of its first and last words, or the first two of a
 /// single word, as capitals; "?" for no name.
 pub fn initials_of(name: &str) -> String {
+    use unicode_segmentation::UnicodeSegmentation;
     let words: Vec<&str> = name.split_whitespace().collect();
-    let first = |w: &str| w.chars().next();
-    let letters: Vec<char> = match words.as_slice() {
+    // Whole letters (a flag, a joined emoji, a letter with its points), not single chars.
+    let first = |w: &str| w.graphemes(true).next().map(str::to_owned);
+    let letters: Vec<String> = match words.as_slice() {
         [] => return "?".to_owned(),
-        [one] => one.chars().take(2).collect(),
+        [one] => one.graphemes(true).take(2).map(str::to_owned).collect(),
         [a, .., b] => first(a).into_iter().chain(first(b)).collect(),
     };
-    letters.into_iter().flat_map(char::to_uppercase).collect()
+    letters
+        .concat()
+        .chars()
+        .flat_map(char::to_uppercase)
+        .collect()
+}
+
+/// Black or white, whichever reads better on `ground`.
+fn clearer_on(ground: Color32) -> Color32 {
+    if contrast(Color32::BLACK, ground) >= contrast(Color32::WHITE, ground) {
+        Color32::BLACK
+    } else {
+        Color32::WHITE
+    }
 }
 
 /// The green of who is here now.
@@ -49,6 +64,8 @@ pub struct Avatar {
     ground: Option<Color32>,
     /// A blob character (row 41) instead of initials.
     blob: Option<u64>,
+    /// The app's words for being here now, read after the name.
+    here_label: Option<String>,
 }
 
 /// Most blob textures kept at once; the least recently drawn go first.
@@ -102,14 +119,37 @@ impl Avatar {
             here: false,
             ground: None,
             blob: None,
+            here_label: None,
         }
     }
     /// A blob character made from a number: always the same one for the same number.
+    /// Read aloud by the name the app gives it (`.name(..)`); nothing of the kit's own.
     pub fn blob(seed: u64) -> Self {
         Self {
             blob: Some(seed),
-            name: "Avatar".to_owned(),
             ..Self::initials("")
+        }
+    }
+    /// What it is read aloud as: the person's name.
+    pub fn name(self, name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            ..self
+        }
+    }
+    /// The app's words for being here now ("here now"), read after the name while `here`.
+    pub fn here_label(self, words: &str) -> Self {
+        Self {
+            here_label: Some(words.to_owned()),
+            ..self
+        }
+    }
+    /// What a screen reader hears: the name, and being here in the app's words.
+    fn spoken(&self) -> String {
+        match (&self.here_label, self.here) {
+            (Some(words), true) if !self.name.is_empty() => format!("{}, {words}", self.name),
+            (Some(words), true) => words.clone(),
+            _ => self.name.clone(),
         }
     }
     /// A blob character from a name: the same name keeps its face.
@@ -198,7 +238,7 @@ impl Avatar {
         );
         // The board's ink, deepened (toward black by day, white by night) where it would not
         // read at 4.5:1 on the disc.
-        let toward = mix(Color32::BLACK, Color32::WHITE, night);
+        let toward = clearer_on(fill);
         let mut ink = ink;
         let mut k = 0.0;
         while contrast(ink, fill) < 4.5 && k < 1.0 {
@@ -244,7 +284,7 @@ impl Widget for Avatar {
             let ground = self.ground.unwrap_or(look.tokens.bg);
             self.paint(ui, &look, rect.center(), ground);
         }
-        let name = self.name.clone();
+        let name = self.spoken();
         response.widget_info(|| WidgetInfo::labeled(egui::Role::Image, true, name.clone()));
         response
     }
@@ -295,7 +335,12 @@ impl Widget for AvatarGroup<'_> {
         };
         // The board: 36 in rings of 40, 26 apart.
         let (ring, step) = (size * 40.0 / 36.0, size * 26.0 / 36.0);
-        let shown = self.people.len().min(self.most);
+        // (One more than the most is drawn, not counted: "+1" would take its place.)
+        let shown = if self.people.len() <= self.most + 1 {
+            self.people.len()
+        } else {
+            self.most
+        };
         let more = self.people.len() - shown;
         let count = shown + usize::from(more > 0);
         let width = if count == 0 {
@@ -321,7 +366,7 @@ impl Widget for AvatarGroup<'_> {
             ui.painter().circle_filled(c, ring / 2.0, ground);
             person.clone().size(size).paint(ui, &look, c, ground);
             let id = response.id.with(("person", k));
-            let name = person.name.clone();
+            let name = person.spoken();
             ui.interact(
                 Rect::from_center_size(c, Vec2::splat(size)),
                 id,
@@ -336,15 +381,12 @@ impl Widget for AvatarGroup<'_> {
                 .circle_filled(c, size / 2.0, mix(ground, look.tokens.text, 0.12));
             let words = format!("+{more}");
             let plate = mix(ground, look.tokens.text, 0.12);
-            paint_line_centred(
-                ui.painter(),
-                c,
-                &words,
-                size / 3.0,
-                700,
-                look.tokens.text,
-                Some(plate),
-            );
+            let ink = if contrast(look.tokens.text, plate) >= 4.5 {
+                look.tokens.text
+            } else {
+                clearer_on(plate)
+            };
+            paint_line_centred(ui.painter(), c, &words, size / 3.0, 700, ink, Some(plate));
             ui.interact(
                 Rect::from_center_size(c, Vec2::splat(size)),
                 response.id.with("more"),

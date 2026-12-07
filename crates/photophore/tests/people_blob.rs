@@ -74,7 +74,7 @@ fn a_small_blob_still_has_a_face() {
 fn blobs_look_like_this() {
     let mut results = SnapshotResults::new();
     let mut h = Harness::builder()
-        .with_size(vec2(10.0 * 54.0 + 40.0, 8.0 * 52.0 + 140.0))
+        .with_size(vec2(10.0 * 56.0 + 60.0, 8.0 * 52.0 + 140.0))
         .with_pixels_per_point(2.0)
         .wgpu()
         .build_ui(|ui: &mut Ui| {
@@ -86,7 +86,8 @@ fn blobs_look_like_this() {
                 ui.horizontal(|ui| {
                     ui.add_space(12.0);
                     for col in 0..10 {
-                        ui.add(Avatar::blob(row * 10 + col).size(44.0));
+                        // (From 1, as the approved sheet.)
+                        ui.add(Avatar::blob(1 + row * 10 + col).size(44.0));
                         ui.add_space(8.0);
                     }
                 });
@@ -123,4 +124,35 @@ fn blobs_look_like_this() {
     h.snapshot("blobs");
     results.extend_harness(&mut h);
     results.unwrap();
+}
+
+// ---- After the review of 4a ----
+
+#[test]
+fn a_character_is_pinned_across_versions() {
+    // The approved engine's output for seed 1, by a hash of its SVG: a change re-faces everyone.
+    let svg = blob_svg(1);
+    let hash = svg.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |h, b| {
+        (h ^ u64::from(b)).wrapping_mul(0x0000_0100_0000_01b3)
+    });
+    assert_eq!(hash, PINNED_SEED_1, "{svg}");
+}
+
+const PINNED_SEED_1: u64 = 4_277_428_790_666_751_209;
+
+#[test]
+fn the_rim_is_cut_once() {
+    // Cut once, a character's alpha is the disc's alone (all it draws is opaque), so every
+    // character has the same; cut per mark, overlapping layers thicken the rim differently.
+    let disc: Vec<u8> = blob_rgba(0, 48).chunks(4).map(|p| p[3]).collect();
+    for seed in 1..20 {
+        let alpha: Vec<u8> = blob_rgba(seed, 48).chunks(4).map(|p| p[3]).collect();
+        let most = disc
+            .iter()
+            .zip(&alpha)
+            .map(|(a, b)| (*a as i32 - *b as i32).abs())
+            .max()
+            .unwrap();
+        assert!(most <= 1, "seed {seed}: the rim differs by {most}");
+    }
 }

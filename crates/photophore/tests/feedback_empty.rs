@@ -173,3 +173,73 @@ fn hebrew_words_keep_their_spaces() {
         "spaces take room: {spaced} vs {joined}"
     );
 }
+
+// ---- After the review of 4a ----
+
+#[test]
+fn two_empty_states_both_read() {
+    let mut h = Harness::builder()
+        .with_size(vec2(420.0, 600.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            EmptyState::new("layers", "No shows yet")
+                .detail("First")
+                .show(ui);
+            EmptyState::new("list", "No cues yet")
+                .detail("Second")
+                .show(ui);
+        });
+    h.run();
+    for words in ["No shows yet", "First", "No cues yet", "Second"] {
+        assert!(h.query_by_label(words).is_some(), "{words}");
+    }
+}
+
+#[test]
+fn a_long_line_is_cut_where_the_check_sees_it() {
+    let mut h = Harness::builder()
+        .with_size(vec2(300.0, 260.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            EmptyState::new("chat", "No messages")
+                .detail("Messages from your team will show up here as they arrive.")
+                .show(ui);
+        });
+    h.run();
+    photophore::record::start(&h.ctx);
+    h.run();
+    let lines = photophore::record::take(&h.ctx);
+    let detail = lines
+        .iter()
+        .find(|l| l.text.starts_with("Messages"))
+        .expect("the detail is recorded");
+    assert!(detail.cut > 0.0, "the check is told it is cut");
+    let shapes = h.output().shapes.clone();
+    for c in &shapes {
+        if let egui::Shape::Text(_) = &c.shape {
+            assert!(c.clip_rect.right() <= 300.0 && c.clip_rect.left() >= 0.0);
+        }
+    }
+}
+
+#[test]
+fn on_a_card_of_the_apps() {
+    let mut h = Harness::builder()
+        .with_size(vec2(420.0, 260.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            EmptyState::new("layers", "No shows yet")
+                .card(false)
+                .on(egui::Color32::from_rgb(40, 44, 52))
+                .show(ui);
+        });
+    h.run();
+    photophore::record::start(&h.ctx);
+    h.run();
+    let lines = photophore::record::take(&h.ctx);
+    assert!(
+        lines
+            .iter()
+            .all(|l| l.under == Some(egui::Color32::from_rgb(40, 44, 52)))
+    );
+}

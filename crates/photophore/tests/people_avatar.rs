@@ -34,6 +34,10 @@ fn initials_of_any_name() {
     assert_eq!(initials_of(""), "?");
     assert_eq!(initials_of("   "), "?");
     assert_eq!(initials_of("🎧 dj"), "🎧D");
+    // Whole letters: a flag, a joined emoji, a letter with its vowel point.
+    assert_eq!(initials_of("🇮🇱 Israel"), "🇮🇱I");
+    assert_eq!(initials_of("👩‍💻 Dev"), "👩‍💻D");
+    assert_eq!(initials_of("שָׁלוֹם"), "שָׁל");
 }
 
 fn one(theme: Theme) -> Harness<'static> {
@@ -183,3 +187,90 @@ fn initials_read_on_every_colour() {
         }
     }
 }
+
+// ---- After the review of 4a ----
+
+#[test]
+fn a_blob_is_named_by_the_app() {
+    let mut h = Harness::builder()
+        .with_size(vec2(300.0, 120.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            ui.add(Avatar::blob(4).name("דנה"));
+            ui.add(Avatar::blob(5));
+        });
+    h.run();
+    assert!(h.query_by_role_and_label(Role::Image, "דנה").is_some());
+    assert!(
+        h.query_by_role_and_label(Role::Image, "Avatar").is_none(),
+        "no English word of the kit's own"
+    );
+}
+
+#[test]
+fn here_is_said_in_words() {
+    let mut h = Harness::builder()
+        .with_size(vec2(300.0, 120.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            ui.add(Avatar::of_name("Maya").here(true).here_label("here now"));
+        });
+    h.run();
+    assert!(
+        h.query_by_role_and_label(Role::Image, "Maya, here now")
+            .is_some()
+    );
+}
+
+#[test]
+fn initials_read_on_a_dark_ground_by_day() {
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 120.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default().mode(Mode::Light));
+            ui.horizontal(|ui| {
+                for (_, scheme) in photophore::palette::Scheme::PALETTE {
+                    ui.add(
+                        Avatar::initials("AB")
+                            .colour(scheme.colour())
+                            .on(egui::Color32::from_gray(28)),
+                    );
+                }
+            });
+        });
+    h.run();
+    photophore::record::start(&h.ctx);
+    h.run();
+    for line in photophore::record::take(&h.ctx) {
+        let c = photophore::palette::contrast(line.ink, line.under.unwrap());
+        assert!(c >= 4.5, "{:?} on {:?}: {c}", line.ink, line.under);
+    }
+}
+
+#[test]
+fn one_more_is_drawn_not_counted() {
+    let people: Vec<Avatar> = (0..5).map(|_| Avatar::initials("AB")).collect();
+    let mut h = Harness::builder()
+        .with_size(vec2(400.0, 120.0))
+        .build_ui(move |ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            ui.add(AvatarGroup::new(&people).most(4));
+        });
+    h.run();
+    assert_eq!(h.query_all_by_role(Role::Image).count(), 5);
+    assert!(h.query_by_label("+1").is_none());
+}
+
+#[test]
+fn a_name_keeps_its_colour_across_versions() {
+    // Pinned: a change to the engine or the palette's order would re-colour everyone.
+    assert_eq!(
+        Avatar::of_name("Maya").colour_of(),
+        photophore::palette::Scheme::PALETTE[(seed_of("Maya") % 11) as usize]
+            .1
+            .colour()
+    );
+    assert_eq!(seed_of("Maya") % 11, PINNED_MAYA);
+}
+
+const PINNED_MAYA: u64 = 1;

@@ -620,7 +620,10 @@ pub fn blob_rgba(seed: u64, side: u32) -> Vec<u8> {
     if let (Some(m), Some(circle)) = (disc.as_mut(), PathBuilder::from_circle(50.0, 50.0, 50.0)) {
         m.fill_path(&circle, FillRule::Winding, true, base);
     }
-    let disc = disc.as_ref();
+    // (Cut to the disc once, at the end: cutting every mark would thicken the rim where
+    // they overlap.)
+    let cut = disc;
+    let disc: Option<&Mask> = None;
     let colour = |c: u32, o: f32| {
         let mut p = Paint::default();
         p.set_color_rgba8(
@@ -690,6 +693,9 @@ pub fn blob_rgba(seed: u64, side: u32) -> Vec<u8> {
                 pixmap.stroke_path(&path, &colour(c, o), &stroke, transform, disc);
             }
         }
+    }
+    if let Some(cut) = cut.as_ref() {
+        pixmap.apply_mask(cut);
     }
     pixmap.take()
 }

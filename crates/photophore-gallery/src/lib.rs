@@ -2038,11 +2038,23 @@ fn people_page(ui: &mut Ui, look: &Look) {
     use photophore::people::{Avatar, AvatarGroup};
     use photophore::widgets::{Badge, Tone};
     let t = &look.tokens;
+    // From the reading side, as the skill asks of apps.
+    let (along, back) = if look.rtl {
+        (
+            egui::Layout::right_to_left(egui::Align::Center),
+            egui::Layout::left_to_right(egui::Align::Center),
+        )
+    } else {
+        (
+            egui::Layout::left_to_right(egui::Align::Center),
+            egui::Layout::right_to_left(egui::Align::Center),
+        )
+    };
     egui::ScrollArea::vertical().show(ui, |ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
         caption(ui, rect.left_top(), "sizes", t.muted);
         let names = ["Maya", "Noam", "דנה לוי", "Tal Katz"];
-        ui.horizontal(|ui| {
+        ui.allocate_ui_with_layout(vec2(ui.available_width(), 60.0), along, |ui| {
             for (i, size) in [24.0, 32.0, 40.0, 56.0].into_iter().enumerate() {
                 ui.add(Avatar::of_name(names[i]).size(size).here(i >= 2));
                 ui.add_space(16.0);
@@ -2077,11 +2089,7 @@ fn people_page(ui: &mut Ui, look: &Look) {
                 pos2(card.left() + 16.0, cy - 22.0),
                 pos2(card.right() - 16.0, cy + 22.0),
             );
-            let mut inside = ui.new_child(
-                UiBuilder::new()
-                    .max_rect(row)
-                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
-            );
+            let mut inside = ui.new_child(UiBuilder::new().max_rect(row).layout(along));
             inside.add(Avatar::of_name(name).size(38.0).here(here).on(t.surface));
             inside.add_space(12.0);
             inside.vertical(|ui| {
@@ -2092,15 +2100,18 @@ fn people_page(ui: &mut Ui, look: &Look) {
                         .colour(t.muted),
                 );
             });
-            inside.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            inside.with_layout(back, |ui| {
                 ui.add(Badge::new(role).tone(tone));
             });
             if i < 2 {
+                // From after the avatar to the far end: the other way in Hebrew.
+                let (from, to) = if look.rtl {
+                    (card.right() - 66.0, card.left() + 16.0)
+                } else {
+                    (card.left() + 66.0, card.right() - 16.0)
+                };
                 ui.painter().line_segment(
-                    [
-                        pos2(card.left() + 66.0, cy + 28.0),
-                        pos2(card.right() - 16.0, cy + 28.0),
-                    ],
+                    [pos2(from, cy + 28.0), pos2(to, cy + 28.0)],
                     Stroke::new(1.0, t.line.gamma_multiply(0.7)),
                 );
             }
@@ -2110,7 +2121,7 @@ fn people_page(ui: &mut Ui, look: &Look) {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
         caption(ui, rect.left_top(), "blob characters", t.muted);
         for row in 0..3 {
-            ui.horizontal(|ui| {
+            ui.allocate_ui_with_layout(vec2(ui.available_width(), 50.0), along, |ui| {
                 for col in 0..10 {
                     ui.add(Avatar::blob(row * 10 + col).size(44.0));
                     ui.add_space(6.0);

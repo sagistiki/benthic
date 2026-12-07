@@ -255,6 +255,32 @@ pub(crate) fn paint_line(
     colour: Color32,
     under: Option<Color32>,
 ) -> Rect {
+    paint_line_in(
+        painter,
+        at,
+        anchor,
+        text,
+        size,
+        weight,
+        colour,
+        under,
+        f32::INFINITY,
+    )
+}
+
+/// The same in `room` points: what is wider is recorded as cut (the painter's clip cuts it).
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn paint_line_in(
+    painter: &Painter,
+    at: Pos2,
+    anchor: Align2,
+    text: &str,
+    size: f32,
+    weight: u16,
+    colour: Color32,
+    under: Option<Color32>,
+    room: f32,
+) -> Rect {
     let font = super::font_at(size, weight);
     let line = set_line(painter.ctx(), text, &font, colour, None);
     let block = anchor.anchor_size(at, vec2(line.width, line.height));
@@ -270,7 +296,7 @@ pub(crate) fn paint_line(
         under,
         size,
         weight >= 600,
-        f32::INFINITY,
+        room,
     );
     block
 }

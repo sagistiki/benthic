@@ -19,7 +19,7 @@ pub use field::TextField;
 pub use label::Text;
 pub use number::{NumberField, StepperLook};
 pub use runs::{DrawRun, SetLine, draw_runs, paint_text, set_line};
-pub(crate) use runs::{paint_line, paint_line_centred};
+pub(crate) use runs::{paint_line, paint_line_centred, paint_line_in};
 pub use search::SearchField;
 pub use shortcut::ShortcutField;
 pub(crate) use style::font_at;
