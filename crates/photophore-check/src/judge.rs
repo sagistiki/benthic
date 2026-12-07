@@ -1,5 +1,6 @@
 //! The rules.
 
+use egui::accesskit::Role;
 use egui::{Color32, Rect};
 use photophore::palette::{contrast, mix};
 use photophore::record::TextRecord;
@@ -106,7 +107,17 @@ pub(crate) fn judge(
     for (i, a) in enabled.iter().enumerate() {
         for b in enabled.iter().skip(i + 1) {
             let both = a.seen.intersect(b.seen);
-            if both.is_positive() && both.area() > 1.0 {
+            // (A button wholly inside a field is the field's own: a clear mark, a stepper's ends.)
+            let field = |c: &Control| {
+                matches!(
+                    c.role,
+                    Role::TextInput | Role::MultilineTextInput | Role::SpinButton | Role::ComboBox
+                )
+            };
+            let inside = |outer: &Control, inner: &Control| {
+                field(outer) && inner.role == Role::Button && outer.rect.contains_rect(inner.rect)
+            };
+            if both.is_positive() && both.area() > 1.0 && !inside(a, b) && !inside(b, a) {
                 found(
                     Kind::Overlap,
                     both,

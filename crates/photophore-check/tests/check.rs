@@ -396,3 +396,110 @@ fn tabs_and_trees_are_checked_and_pass() {
     .expect("checked");
     assert!(kinds(&report).contains(&Kind::NoName), "{}", report.json());
 }
+
+#[test]
+fn a_sidebar_with_search_passes() {
+    use photophore::navigation::Sidebar;
+    use photophore::theme::{Mode, Theme};
+    for (mode, section_first) in [(Mode::Dark, true), (Mode::Light, false)] {
+        let options = Options {
+            theme: Theme::default().mode(mode),
+            ..Options::default()
+        };
+        let report = check(options, move |ui: &mut Ui| {
+            let (mut chosen, mut query) = (1u8, String::new());
+            let mut bar = Sidebar::new(&mut chosen).search(&mut query, "Search");
+            if section_first {
+                bar = bar.section("Library");
+            }
+            bar.row(1, "home", "Home")
+                .row(2, "layers", "Shows")
+                .section("Saved")
+                .row(3, "grid", "Scenes")
+                .show(ui);
+        })
+        .expect("checked");
+        assert!(
+            report.is_clean(),
+            "{mode:?} section first {section_first}: {}",
+            report.json()
+        );
+    }
+}
+
+#[test]
+fn inputs_pass() {
+    use photophore::overlay::{Command, CommandPalette, open};
+    use photophore::text::{
+        Calendar, Date, DatePicker, NumberField, SearchField, StepperLook, TimeField,
+    };
+    use photophore::theme::{Mode, Theme};
+    for mode in [Mode::Dark, Mode::Light] {
+        let options = Options {
+            theme: Theme::default().mode(mode),
+            ..Options::default()
+        };
+        let report = check(options, |ui: &mut Ui| {
+            let (mut q, mut x, mut w, mut c) = (String::from("lights"), 248.0, 240.0, 3.0);
+            let mut date = Date::new(2027, 6, 17).unwrap();
+            let (mut hour, mut minute) = (22u8, 30u8);
+            Column::new()
+                .gap(Space::S16)
+                .padding(Space::S24)
+                .add(SearchField::new(&mut q).hint("Search").label("Search"))
+                .add(NumberField::new(&mut x).label("X"))
+                .add(
+                    NumberField::new(&mut w)
+                        .label("Width")
+                        .unit("px")
+                        .stepper(true),
+                )
+                .add(
+                    NumberField::new(&mut c)
+                        .label("Copies")
+                        .stepper(true)
+                        .stepper_look(StepperLook::Ends),
+                )
+                .add(
+                    DatePicker::new(&mut date)
+                        .calendar(Calendar::english())
+                        .label("Show date"),
+                )
+                .add(TimeField::new(&mut hour, &mut minute).label("Doors open"))
+                .show(ui);
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "fields {mode:?}: {}", report.json());
+        let report = check(options, |ui: &mut Ui| {
+            let id = Id::unique("check-palette");
+            open(ui.ctx(), id);
+            CommandPalette::new(id)
+                .command(
+                    Command::new("save", "Save show")
+                        .icon("check")
+                        .shortcut("S")
+                        .group("Actions"),
+                )
+                .command(
+                    Command::new("export", "Export show")
+                        .icon("upload")
+                        .group("Actions"),
+                )
+                .command(
+                    Command::new("settings", "Settings")
+                        .icon("settings")
+                        .group("Go to"),
+                )
+                .show(ui.ctx());
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "palette {mode:?}: {}", report.json());
+    }
+    // A number field is measured: one with no name is found.
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let mut x = 1.0;
+        ui.add(NumberField::new(&mut x));
+    })
+    .expect("checked");
+    assert!(kinds(&report).contains(&Kind::NoName), "{}", report.json());
+}

@@ -1,1 +1,4 @@
 target/
+*.diff.png
+*.new.png
+*.old.png

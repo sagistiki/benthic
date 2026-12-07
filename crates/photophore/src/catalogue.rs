@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 35] = [
+static CATALOGUE: [Entry; 40] = [
     e(
         "Row",
         "layout",
@@ -238,6 +238,36 @@ static CATALOGUE: [Entry; 35] = [
         "navigation",
         "Folders that open, indented from the reading side; the chosen row raised; the keyboard walks it",
         "Tree::new(&mut tree, &roots)",
+    ),
+    e(
+        "SearchField",
+        "text",
+        "A search field (the sidebar's small Well): a search mark, a clear mark, Escape clears",
+        "SearchField::new(&mut query).hint(\"Search\")",
+    ),
+    e(
+        "NumberField",
+        "text",
+        "A number in a small Well (a letter before it), or with `.stepper(true)` up and down chevrons at its far end (`StepperLook::Ends`: minus and plus at its ends); arrows, typing, a drag",
+        "NumberField::new(&mut x).label(\"X\").range(0.0..=100.0)",
+    ),
+    e(
+        "DatePicker",
+        "text",
+        "A day (or a range) chosen in a month under its field (Block); the words from a `Calendar`",
+        "DatePicker::new(&mut date).calendar(Calendar::hebrew())",
+    ),
+    e(
+        "TimeField",
+        "text",
+        "A time: two small Wells, and AM/PM where the calendar counts 12 hours",
+        "TimeField::new(&mut hour, &mut minute)",
+    ),
+    e(
+        "CommandPalette",
+        "overlay",
+        "Commands found by typing (Bare), on Cmd+K, over a dimmed page; groups, shortcuts, key hints",
+        "CommandPalette::new(id).command(Command::new(\"save\", \"Save show\")).show(ctx)",
     ),
 ];
 

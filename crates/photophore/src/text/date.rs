@@ -799,10 +799,10 @@ impl<'a> TimeField<'a> {
                     let b = buffer.get_or_insert_with(String::new);
                     b.push(c);
                     if b.len() == 2 {
-                        if let Ok(v) = b.parse::<u8>() {
-                            if v < most {
-                                *value = v;
-                            }
+                        if let Ok(v) = b.parse::<u8>()
+                            && v < most
+                        {
+                            *value = v;
                         }
                         buffer = None;
                     }

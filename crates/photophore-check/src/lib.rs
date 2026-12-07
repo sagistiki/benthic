@@ -54,7 +54,7 @@ pub(crate) struct Control {
     pub enabled: bool,
 }
 
-const CONTROLS: [Role; 11] = [
+const CONTROLS: [Role; 12] = [
     Role::Button,
     Role::CheckBox,
     Role::Switch,
@@ -66,6 +66,7 @@ const CONTROLS: [Role; 11] = [
     Role::Link,
     Role::Tab,
     Role::TreeItem,
+    Role::SpinButton,
 ];
 
 /// Checks `screen`. An error when the screen panics.

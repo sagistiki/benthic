@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 65] = [
+const NOT_PIECES: [&str; 70] = [
     // layout
     "Justify",
     "Align",
@@ -24,6 +24,9 @@ const NOT_PIECES: [&str; 65] = [
     "nearest",
     "stops",
     "wrap",
+    "Calendar",
+    "Date",
+    "days_in_month",
     "DrawRun",
     "SetLine",
     "draw_runs",
@@ -64,6 +67,7 @@ const NOT_PIECES: [&str; 65] = [
     "Toast",
     "ToastKind",
     // overlay
+    "Command",
     "Answer",
     "MenuItem",
     "context_menu",
@@ -74,6 +78,7 @@ const NOT_PIECES: [&str; 65] = [
     // navigation
     "ToolSeparator",
     "ToolbarLook",
+    "StepperLook",
     "TreeNode",
     "TreeState",
 ];
@@ -161,6 +166,10 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     let mut gradient = Gradient::Mesh;
     let id = egui::Id::unique("example-dialog");
     let rect = egui::Rect::ZERO;
+    let mut query = String::new();
+    let mut x = 0.0_f64;
+    let mut date = Date::new(2027, 6, 17).unwrap();
+    let (mut hour, mut minute) = (22_u8, 30_u8);
     let (mut tree, roots) = (TreeState::default(), Vec::<TreeNode>::new());
     let (bell_centre, unread) = (egui::Pos2::ZERO, 3_u32);
     let piece = || Text::new("a");
@@ -307,6 +316,23 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     {
         Tree::new(&mut tree, &roots);
+    }
+    {
+        SearchField::new(&mut query).hint("Search");
+    }
+    {
+        NumberField::new(&mut x).label("X").range(0.0..=100.0);
+    }
+    {
+        DatePicker::new(&mut date).calendar(Calendar::hebrew());
+    }
+    {
+        TimeField::new(&mut hour, &mut minute);
+    }
+    {
+        CommandPalette::new(id)
+            .command(Command::new("save", "Save show"))
+            .show(ctx);
     }
     {
         Toasts::push(ctx, Toast::good("Show saved"));

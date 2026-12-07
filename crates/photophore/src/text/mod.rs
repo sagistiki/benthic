@@ -15,7 +15,7 @@ pub use date::{Calendar, Date, DatePicker, TimeField, days_in_month};
 pub use edit::{Edit, Pin, Stop, Stops, beside, nearest, stops, wrap};
 pub use field::TextField;
 pub use label::Text;
-pub use number::NumberField;
+pub use number::{NumberField, StepperLook};
 pub use runs::{DrawRun, SetLine, draw_runs, paint_text, set_line};
 pub use search::SearchField;
 pub use style::{TextStyle, install_fonts};

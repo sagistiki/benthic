@@ -16,7 +16,8 @@ use crate::text::{SetLine, install_fonts, set_line};
 
 const HEAD: f32 = 54.0;
 const ROW: f32 = 40.0;
-const TITLE: f32 = 28.0;
+/// A group's title between commands: 32, on the scale (the board's 28).
+const TITLE: f32 = 32.0;
 const FOOT: f32 = 38.0;
 const RADIUS: f32 = 20.0;
 
@@ -364,7 +365,7 @@ impl<'a> CommandPalette<'a> {
                         paint(
                             ui,
                             &tl,
-                            pos2(tx, y + TITLE / 2.0 + 2.0 - tl.height / 2.0),
+                            pos2(tx, y + TITLE / 2.0 + 3.0 - tl.height / 2.0),
                             t.muted,
                             fill,
                             11.0,
@@ -458,21 +459,23 @@ impl<'a> CommandPalette<'a> {
                                 chip_fill,
                                 Stroke::NONE,
                             ));
+                            // (A touch deeper than `muted`, so it reads on the washed row too.)
+                            let key_ink = mix(t.muted, t.text, 0.3);
                             Icon::new("command").paint_on(
                                 ui.painter(),
                                 Rect::from_center_size(
                                     pos2(chip.left() + 10.0, mid),
                                     Vec2::splat(11.0),
                                 ),
-                                t.muted,
+                                key_ink,
                                 false,
                             );
-                            let kl = set_line(ui.ctx(), letter, &font(11.5, true), t.muted, None);
+                            let kl = set_line(ui.ctx(), letter, &font(11.5, true), key_ink, None);
                             paint(
                                 ui,
                                 &kl,
                                 pos2(chip.right() - 7.0 - kl.width, mid - kl.height / 2.0),
-                                t.muted,
+                                key_ink,
                                 chip_fill,
                                 11.5,
                                 true,

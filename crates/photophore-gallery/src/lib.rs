@@ -26,6 +26,7 @@ pub enum Page {
     Feedback,
     Overlays,
     Window,
+    Input,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -66,6 +67,7 @@ impl Gallery {
                 (Page::Feedback, "Feedback"),
                 (Page::Overlays, "Overlays"),
                 (Page::Window, "Window"),
+                (Page::Input, "Input"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -89,6 +91,7 @@ impl Gallery {
             Page::Feedback => feedback_page(&mut page, &look),
             Page::Overlays => overlays_page(&mut page, &look),
             Page::Window => window_page(&mut page, &look),
+            Page::Input => input_page(&mut page, &look),
         }
     }
 
@@ -1229,8 +1232,9 @@ struct WindowDemo {
     place: Place,
     folded: bool,
     tool: usize,
-    x: String,
-    y: String,
+    x: f64,
+    y: f64,
+    query: String,
     level: f32,
     sync: bool,
     strobe: bool,
@@ -1243,8 +1247,9 @@ impl Default for WindowDemo {
             place: Place::Shows,
             folded: false,
             tool: 0,
-            x: "248".into(),
-            y: "96".into(),
+            x: 248.0,
+            y: 96.0,
+            query: String::new(),
             level: 0.62,
             sync: true,
             strobe: false,
@@ -1403,6 +1408,7 @@ fn window_page(ui: &mut Ui, look: &Look) {
                 say("Fold the sidebar", "קיפול סרגל הצד"),
                 say("Open the sidebar", "פתיחת סרגל הצד"),
             )
+            .search(&mut d.query, say("Search", "חיפוש"))
             .section(say("Library", "ספרייה"))
             .row(Place::Home, "home", say("Home", "בית"))
             .row(Place::Shows, "layers", say("Shows", "מופעים"))
@@ -1441,16 +1447,8 @@ fn window_page(ui: &mut Ui, look: &Look) {
             .add(
                 Row::new()
                     .gap(Space::S8)
-                    .add(
-                        TextField::singleline(&mut d.x)
-                            .label("X")
-                            .desired_width(110.0),
-                    )
-                    .add(
-                        TextField::singleline(&mut d.y)
-                            .label("Y")
-                            .desired_width(110.0),
-                    ),
+                    .add(photophore::text::NumberField::new(&mut d.x).label("X"))
+                    .add(photophore::text::NumberField::new(&mut d.y).label("Y")),
             )
             .add(Divider::new())
             .add(Text::new(say("Intensity", "עוצמה")).style(TextStyle::Label))
@@ -1470,6 +1468,187 @@ fn window_page(ui: &mut Ui, look: &Look) {
                     .item(2, say("Aurora", "זוהר")),
             )
             .show(&mut column);
+    }
+    ui.ctx().data_mut(|data| data.insert_temp(id, d));
+}
+
+/// What the input page remembers between frames.
+#[derive(Clone)]
+struct InputDemo {
+    query: String,
+    x: f64,
+    copies: f64,
+    width: f64,
+    date: photophore::text::Date,
+    from: photophore::text::Date,
+    to: photophore::text::Date,
+    hour: u8,
+    minute: u8,
+    said: String,
+}
+
+impl Default for InputDemo {
+    fn default() -> Self {
+        let d = |m, day| {
+            photophore::text::Date::new(2027, m, day).unwrap_or(photophore::text::Date {
+                year: 2027,
+                month: 1,
+                day: 1,
+            })
+        };
+        Self {
+            query: String::new(),
+            x: 248.0,
+            copies: 3.0,
+            width: 240.0,
+            date: d(6, 17),
+            from: d(6, 12),
+            to: d(6, 17),
+            hour: 22,
+            minute: 30,
+            said: String::new(),
+        }
+    }
+}
+
+/// The input pieces of phase 2: search, numbers, the stepper, dates, time, and the command
+/// palette (Cmd+K, or the button).
+fn input_page(ui: &mut Ui, look: &Look) {
+    use photophore::overlay::{Command, CommandPalette, open};
+    use photophore::text::{
+        Calendar, Date, DatePicker, NumberField, SearchField, StepperLook, TimeField,
+    };
+    use photophore::widgets::Button;
+    let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
+    let id = Id::unique("photophore-gallery-input");
+    let mut d = ui
+        .ctx()
+        .data_mut(|data| data.get_temp_mut_or_default::<InputDemo>(id).clone());
+    let calendar = || {
+        if look.rtl {
+            Calendar::hebrew()
+        } else {
+            Calendar::english()
+        }
+    };
+    let today = Date::new(2027, 6, 4).unwrap_or(d.date);
+    let palette_id = id.with("palette");
+    let mut open_palette = false;
+    let shown = if d.said.is_empty() {
+        " ".to_owned()
+    } else {
+        d.said.clone()
+    };
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            Column::new()
+                .gap(Space::S16)
+                .align(Align::Start)
+                .add(Text::new(say("Search", "חיפוש")).style(TextStyle::Heading))
+                .add(
+                    SearchField::new(&mut d.query)
+                        .hint(say("Search shows", "חיפוש מופעים"))
+                        .width(280.0),
+                )
+                .add(Text::new(say("Numbers", "מספרים")).style(TextStyle::Heading))
+                .add(NumberField::new(&mut d.x).label("X").range(0.0..=1000.0))
+                .add(
+                    NumberField::new(&mut d.copies)
+                        .label(say("Copies", "עותקים"))
+                        .range(1.0..=99.0)
+                        .stepper(true),
+                )
+                .add(
+                    NumberField::new(&mut d.width)
+                        .label(say("Width", "רוחב"))
+                        .unit("px")
+                        .range(0.0..=2000.0)
+                        .step(8.0)
+                        .stepper(true)
+                        .stepper_look(StepperLook::Ends),
+                )
+                .add(Text::new(say("Dates", "תאריכים")).style(TextStyle::Heading))
+                .add(
+                    DatePicker::new(&mut d.date)
+                        .calendar(calendar())
+                        .today(today)
+                        .label(say("Show date", "תאריך המופע"))
+                        .width(280.0),
+                )
+                .add(
+                    DatePicker::range(&mut d.from, &mut d.to)
+                        .calendar(calendar())
+                        .today(today)
+                        .label(say("Tour", "סיבוב הופעות"))
+                        .width(280.0),
+                )
+                .add(
+                    TimeField::new(&mut d.hour, &mut d.minute)
+                        .calendar(calendar())
+                        .label(say("Doors open", "פתיחת דלתות")),
+                )
+                .add(Text::new(say("Commands", "פקודות")).style(TextStyle::Heading))
+                .add(Egui::new(|ui| {
+                    if ui
+                        .add(Button::secondary(say(
+                            "Open the palette",
+                            "פתיחת לוח הפקודות",
+                        )))
+                        .clicked()
+                    {
+                        open_palette = true;
+                    }
+                }))
+                .add(Text::new(shown.as_str()).colour(look.tokens.muted))
+                .show(ui);
+        });
+    if open_palette {
+        open(ui.ctx(), palette_id);
+    }
+    let picked = CommandPalette::new(palette_id)
+        .hints(
+            say("Move", "מעבר"),
+            say("Open", "פתיחה"),
+            say("Close", "סגירה"),
+        )
+        .empty(say("Nothing found", "לא נמצא"))
+        .label(say("Commands", "פקודות"))
+        .command(
+            Command::new("save", say("Save show", "שמירת מופע"))
+                .icon("check")
+                .shortcut("S")
+                .group(say("Actions", "פעולות")),
+        )
+        .command(
+            Command::new("copy", say("Save as a copy", "שמירה כעותק"))
+                .icon("copy")
+                .group(say("Actions", "פעולות")),
+        )
+        .command(
+            Command::new("export", say("Export show", "ייצוא מופע"))
+                .icon("upload")
+                .shortcut("E")
+                .group(say("Actions", "פעולות")),
+        )
+        .command(
+            Command::new("scenes", say("Saved scenes", "סצנות שמורות"))
+                .icon("layers")
+                .group(say("Go to", "מעבר אל")),
+        )
+        .command(
+            Command::new("lights", say("Lights", "פנסים"))
+                .icon("bulb")
+                .group(say("Go to", "מעבר אל")),
+        )
+        .command(
+            Command::new("settings", say("Settings", "הגדרות"))
+                .icon("settings")
+                .group(say("Go to", "מעבר אל")),
+        )
+        .show(ui.ctx());
+    if let Some(p) = picked {
+        d.said = p;
     }
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
 }

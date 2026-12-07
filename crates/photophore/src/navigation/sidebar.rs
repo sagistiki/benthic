@@ -310,7 +310,8 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                     Rect::from_min_size(pos2(l, y), vec2(r - l, 34.0)),
                 );
             }
-            y += 34.0 + 18.0;
+            // (24 to the first row, on the scale.)
+            y += 34.0 + 24.0;
         }
         // Where the rows may stand: above the footer; a list longer than that scrolls.
         let footer_size = self.footer.as_mut().map(|f| {
@@ -431,9 +432,10 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                         continue;
                     }
                     let rid = id.with(("photophore-sidebar-row", i));
-                    // (Rows touch: each takes the full 38-point step to the pointer, drawn 36 high.)
+                    // (Rows touch: each takes the full 38-point step to the pointer, from its own top,
+                    // drawn 36 high.)
                     let resp = ui.interact(
-                        row.expand2(vec2(0.0, (STEP - ROW) / 2.0)),
+                        Rect::from_min_size(row.min, vec2(row.width(), STEP)),
                         rid,
                         Sense::click(),
                     );

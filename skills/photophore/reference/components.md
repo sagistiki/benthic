@@ -21,6 +21,14 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Text::new("Hello").style(TextStyle::Heading)`
 - **`TextField`**: A text field (the Well) that reads from the right where the text does; `.note(Outcome::Bad, "Too short")` puts a red edge and a note under it.
   `TextField::singleline(&mut name).label("Name").hint_text("Your name")`
+- **`SearchField`**: A search field (the sidebar's small Well): a search mark, a clear mark, Escape clears.
+  `SearchField::new(&mut query).hint("Search")`
+- **`NumberField`**: A number in a small Well (a letter before it), or with `.stepper(true)` up and down chevrons at its far end (`StepperLook::Ends`: minus and plus at its ends); arrows, typing, a drag.
+  `NumberField::new(&mut x).label("X").range(0.0..=100.0)`
+- **`DatePicker`**: A day (or a range) chosen in a month under its field (Block); the words from a `Calendar`.
+  `DatePicker::new(&mut date).calendar(Calendar::hebrew())`
+- **`TimeField`**: A time: two small Wells, and AM/PM where the calendar counts 12 hours.
+  `TimeField::new(&mut hour, &mut minute)`
 
 ## `photophore::icon`
 
@@ -77,6 +85,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Select::new(&mut gradient).option(Gradient::Mesh, "Mesh").option(Gradient::Linear, "Linear")`
 - **`Dialog`**: A question that must be answered (Leading), over a dimmed page; open it with `overlay::open_from(ctx, id, button.id)`.
   `Dialog::new(id).icon("trash").title("Delete this show?").danger(true).confirm("Delete").cancel("Cancel").show(ctx)`
+- **`CommandPalette`**: Commands found by typing (Bare), on Cmd+K, over a dimmed page; groups, shortcuts, key hints.
+  `CommandPalette::new(id).command(Command::new("save", "Save show")).show(ctx)`
 
 ## `photophore::navigation`
 

@@ -31,6 +31,7 @@ fn every_combination_draws() {
         Page::Feedback,
         Page::Overlays,
         Page::Window,
+        Page::Input,
     ];
     for (name, scheme) in Scheme::ALL {
         for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {

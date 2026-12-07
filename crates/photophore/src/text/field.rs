@@ -13,6 +13,7 @@ use super::edit::{Edit, Pin, Stops, beside, nearest, stops, wrap};
 use super::runs::{draw_runs, paint_text};
 use super::style::{TextStyle, install_fonts};
 use crate::feedback::Outcome;
+use crate::palette::mix;
 use crate::shape::outline;
 use crate::surface::{Role, surface};
 
@@ -805,7 +806,12 @@ impl egui::Widget for TextField<'_> {
                     anchor,
                     &hint,
                     style,
-                    look.tokens.muted,
+                    // (By day `muted` on the Well reads 4.41:1; a touch deeper, it reads 4.5.)
+                    mix(
+                        look.tokens.muted,
+                        look.tokens.text,
+                        0.15 * (1.0 - look.night),
+                    ),
                 );
             }
             let selection = edit.selection().filter(|_| focused);

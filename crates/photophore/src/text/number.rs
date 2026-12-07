@@ -1,6 +1,7 @@
 //! The number field: the inspector's small Well (a letter before the number, the number at the
-//! far end), and with `.stepper(true)` the stepper Sagi picked (Ends, row 51): minus and plus
-//! inside the Well, one at each end. Numbers read left to right in any language.
+//! far end), and with `.stepper(true)` the stepper Sagi picked: Stack (small up and down chevrons
+//! at the far end of the Well, behind a thin line), or Ends (minus and plus inside the Well, one
+//! at each end; row 51). Numbers read left to right in any language.
 
 use std::ops::RangeInclusive;
 
@@ -26,7 +27,18 @@ pub struct NumberField<'a> {
     unit: &'a str,
     width: Option<f32>,
     stepper: bool,
+    stepper_look: StepperLook,
     names: (&'a str, &'a str),
+}
+
+/// How the stepper looks.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum StepperLook {
+    /// Small up and down chevrons at the far end, behind a thin line (the default).
+    #[default]
+    Stack,
+    /// Minus and plus inside the Well, one at each end.
+    Ends,
 }
 
 /// What it keeps while it is being typed into or dragged.
@@ -61,6 +73,7 @@ impl<'a> NumberField<'a> {
             unit: "",
             width: None,
             stepper: false,
+            stepper_look: StepperLook::Stack,
             names: ("Less", "More"),
         }
     }
@@ -90,9 +103,17 @@ impl<'a> NumberField<'a> {
             ..self
         }
     }
-    /// Minus and plus inside it, one at each end (Ends).
+    /// A stepper inside it: up and down chevrons at the far end (Stack), unless
+    /// `.stepper_look(StepperLook::Ends)`.
     pub fn stepper(self, stepper: bool) -> Self {
         Self { stepper, ..self }
+    }
+    /// Which stepper: `StepperLook::Stack` (the default) or `StepperLook::Ends`.
+    pub fn stepper_look(self, stepper_look: StepperLook) -> Self {
+        Self {
+            stepper_look,
+            ..self
+        }
     }
     /// The names of the minus and plus buttons ("Less", "More" by default).
     pub fn step_names(self, less: &'a str, more: &'a str) -> Self {
@@ -104,7 +125,12 @@ impl<'a> NumberField<'a> {
 
     fn size(&self) -> Vec2 {
         if self.stepper {
-            vec2(self.width.unwrap_or(170.0), 44.0)
+            // (Stack is 48 high, so each half takes 24 to the pointer.)
+            let high = match self.stepper_look {
+                StepperLook::Stack => 48.0,
+                StepperLook::Ends => 44.0,
+            };
+            vec2(self.width.unwrap_or(170.0), high)
         } else {
             vec2(self.width.unwrap_or(110.0), 32.0)
         }
@@ -222,13 +248,30 @@ impl<'a> NumberField<'a> {
             .into_iter()
             .enumerate()
             {
-                let start_side = k == 0;
-                let x = if start_side != rtl {
-                    rect.left() + 22.0
-                } else {
-                    rect.right() - 22.0
+                let b = match self.stepper_look {
+                    StepperLook::Ends => {
+                        let x = if (k == 0) != rtl {
+                            rect.left() + 22.0
+                        } else {
+                            rect.right() - 22.0
+                        };
+                        Rect::from_center_size(pos2(x, rect.center().y), Vec2::splat(30.0))
+                    }
+                    // The far end, behind the line: the upper half more, the lower half less.
+                    StepperLook::Stack => {
+                        let (a, z) = if rtl {
+                            (rect.left(), rect.left() + 36.0)
+                        } else {
+                            (rect.right() - 36.0, rect.right())
+                        };
+                        let (top, bottom) = if k == 1 {
+                            (rect.top(), rect.center().y)
+                        } else {
+                            (rect.center().y, rect.bottom())
+                        };
+                        Rect::from_x_y_ranges(a..=z, top..=bottom)
+                    }
                 };
-                let b = Rect::from_center_size(pos2(x, rect.center().y), Vec2::splat(30.0));
                 let resp = ui.interact(
                     b,
                     id.with(("photophore-step", k)),
@@ -274,7 +317,14 @@ impl<'a> NumberField<'a> {
             let size = if self.stepper { 14.0 } else { 13.0 };
             let line = set_line(ui.ctx(), &words, &font(size, false), t.text, Some(false));
             let top = rect.center().y - line.height / 2.0;
-            let x = if self.stepper {
+            let stack = self.stepper && self.stepper_look == StepperLook::Stack;
+            let x = if stack {
+                if rtl {
+                    rect.right() - 14.0 - line.width
+                } else {
+                    rect.left() + 14.0
+                }
+            } else if self.stepper {
                 rect.center().x - line.width / 2.0
             } else if rtl {
                 rect.left() + 10.0
@@ -306,7 +356,9 @@ impl<'a> NumberField<'a> {
                 );
             }
             if !self.stepper && !self.label.is_empty() {
-                let l = set_line(ui.ctx(), self.label, &font(12.0, true), t.muted, None);
+                // (By day `muted` on the Well reads 4.41:1; a touch deeper, it reads 4.5.)
+                let faint = mix(t.muted, t.text, 0.15 * (1.0 - look.night));
+                let l = set_line(ui.ctx(), self.label, &font(12.0, true), faint, None);
                 let lx = if rtl {
                     rect.right() - 10.0 - l.width
                 } else {
@@ -315,20 +367,60 @@ impl<'a> NumberField<'a> {
                 let ltop = rect.center().y - l.height / 2.0;
                 for (dx, galley) in l.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
                     ui.painter()
-                        .galley(pos2(lx + dx, ltop), galley.clone(), t.muted);
+                        .galley(pos2(lx + dx, ltop), galley.clone(), faint);
                 }
                 crate::record::line(
                     ui.ctx(),
                     pos2(lx, ltop),
                     &l,
-                    t.muted,
+                    faint,
                     Some(t.well),
                     12.0,
                     true,
                     l.width,
                 );
             }
-            if self.stepper {
+            if stack {
+                let lx = if rtl {
+                    rect.left() + 36.0
+                } else {
+                    rect.right() - 36.0
+                };
+                ui.painter().line_segment(
+                    [pos2(lx, rect.top() + 8.0), pos2(lx, rect.bottom() - 8.0)],
+                    Stroke::new(1.0, t.line),
+                );
+                let cx = if rtl {
+                    rect.left() + 18.0
+                } else {
+                    rect.right() - 18.0
+                };
+                for (k, (icon, dy)) in [("chevron-down", 9.0), ("chevron-up", -9.0)]
+                    .into_iter()
+                    .enumerate()
+                {
+                    if let Some((_, off, hover)) = ui.ctx().data(|d| {
+                        d.get_temp::<(Rect, bool, bool)>(id.with(("photophore-step-rect", k)))
+                    }) {
+                        let ink = if off {
+                            mix(t.muted, t.well, 0.5)
+                        } else if hover {
+                            t.text
+                        } else {
+                            t.muted
+                        };
+                        Icon::new(icon).paint_on(
+                            ui.painter(),
+                            Rect::from_center_size(
+                                pos2(cx, rect.center().y + dy),
+                                Vec2::splat(13.0),
+                            ),
+                            ink,
+                            false,
+                        );
+                    }
+                }
+            } else if self.stepper {
                 for (k, icon) in ["minus", "plus"].into_iter().enumerate() {
                     if let Some((b, off, hover)) = ui.ctx().data(|d| {
                         d.get_temp::<(Rect, bool, bool)>(id.with(("photophore-step-rect", k)))
