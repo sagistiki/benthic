@@ -5,15 +5,17 @@
 use std::collections::HashMap;
 use std::hash::Hash;
 
+use egui::accesskit::Role;
 use egui::emath::TSTransform;
 use egui::{
-    Align, Color32, Id, Key, LayerId, Layout, Rect, Response, Sense, Shape, Stroke, Ui, UiBuilder,
-    Vec2, pos2, vec2,
+    Align, Color32, Id, Key, LayerId, Layout, Modifiers, Rect, Response, Sense, Shape, Stroke, Ui,
+    UiBuilder, Vec2, WidgetInfo, pos2, vec2,
 };
 
 use crate::motion::{Spring, as_set};
 use crate::palette::mix;
 use crate::shape::outline;
+use crate::widgets::focus_ring;
 
 /// A row's least height, the room between rows, and where things sit from the row's start.
 const ROW: f32 = 32.0;
@@ -41,7 +43,12 @@ struct Kept {
     drag: Option<Drag>,
     /// A drag put back with Escape: nothing until the pointer is let go.
     cancelled: bool,
+    /// What a screen reader is told of the last move, and when.
+    said: Option<(String, f64)>,
 }
+
+/// How long the words of a move stay for screen readers (seconds).
+const SAID_FOR: f64 = 2.0;
 
 #[derive(Clone, Copy)]
 struct Drag {
@@ -59,7 +66,13 @@ pub struct Reorder<'a, T> {
     items: &'a mut Vec<T>,
     whole_row: bool,
     salt: Option<u64>,
+    announce: Option<Words<'a>>,
+    grip_label: Option<Label<'a, T>>,
 }
+
+/// The app's words for a move (place and count, from 1) and a grip's name.
+type Words<'a> = Box<dyn Fn(usize, usize) -> String + 'a>;
+type Label<'a, T> = Box<dyn Fn(&T) -> String + 'a>;
 
 impl<'a, T: Hash> Reorder<'a, T> {
     pub fn new(items: &'a mut Vec<T>) -> Self {
@@ -67,11 +80,28 @@ impl<'a, T: Hash> Reorder<'a, T> {
             items,
             whole_row: false,
             salt: None,
+            announce: None,
+            grip_label: None,
         }
     }
     /// Drag a row from anywhere on it, not only by its grip.
     pub fn whole_row(self, whole_row: bool) -> Self {
         Self { whole_row, ..self }
+    }
+    /// What screen readers hear when a row has moved, from its place and the count (both from
+    /// 1): "Moved to place 3 of 4" unless the app says it in its own words.
+    pub fn announce(self, words: impl Fn(usize, usize) -> String + 'a) -> Self {
+        Self {
+            announce: Some(Box::new(words)),
+            ..self
+        }
+    }
+    /// The name of a row's grip for screen readers: "Move" unless the app names it.
+    pub fn grip_label(self, label: impl Fn(&T) -> String + 'a) -> Self {
+        Self {
+            grip_label: Some(Box::new(label)),
+            ..self
+        }
     }
     /// A lasting name, for a list whose place among its neighbours changes.
     pub fn id_salt(self, salt: impl Hash) -> Self {
@@ -120,6 +150,35 @@ impl<'a, T: Hash> Reorder<'a, T> {
         if !down {
             kept.cancelled = false;
         }
+        let grip_id = |k: &RowKey| id.with(("photophore-reorder-grip", k));
+        let mut moved_to = None;
+
+        // ---- Alt+Up and Alt+Down move the row whose grip has the focus ----
+        if kept.drag.is_none()
+            && let Some(from) = keys
+                .iter()
+                .position(|k| ctx.memory(|m| m.has_focus(grip_id(k))))
+        {
+            let (up, down) = ctx.input_mut(|i| {
+                (
+                    i.consume_key(Modifiers::ALT, Key::ArrowUp),
+                    i.consume_key(Modifiers::ALT, Key::ArrowDown),
+                )
+            });
+            let to = if up && from > 0 {
+                Some(from - 1)
+            } else if down && from + 1 < items.len() {
+                Some(from + 1)
+            } else {
+                None
+            };
+            if let Some(to) = to {
+                items.swap(from, to);
+                keys = row_keys(items);
+                changed = true;
+                moved_to = Some(to);
+            }
+        }
 
         // ---- The held row: let go, put back, or following the pointer ----
         if let Some(mut d) = kept.drag {
@@ -139,6 +198,7 @@ impl<'a, T: Hash> Reorder<'a, T> {
                     items.insert(to, item);
                     keys = row_keys(items);
                     changed = true;
+                    moved_to = Some(to);
                 }
                 kept.tops.insert(d.key, Spring { x: d.y, v: d.v });
             } else if let Some(p) = pointer {
@@ -192,11 +252,15 @@ impl<'a, T: Hash> Reorder<'a, T> {
             } else {
                 Rect::from_x_y_ranges(rect.left()..=rect.left() + GRIP_ROOM, rect.y_range())
             };
-            let grip = ui.interact(
-                handle,
-                id.with(("photophore-reorder-grip", k)),
-                Sense::drag(),
-            );
+            let grip = ui.interact(handle, grip_id(k), Sense::click_and_drag());
+            let name = self
+                .grip_label
+                .as_ref()
+                .map_or_else(|| "Move".to_owned(), |label| label(&items[i]));
+            grip.widget_info(|| WidgetInfo::labeled(Role::Button, true, name.clone()));
+            if grip.has_focus() {
+                focus_ring(ui, &look, rect, 8.0);
+            }
             if grip.drag_started()
                 && kept.drag.is_none()
                 && !kept.cancelled
@@ -242,6 +306,28 @@ impl<'a, T: Hash> Reorder<'a, T> {
         }
         if heights != kept.heights {
             moving = true;
+        }
+        // The words of the last move, for screen readers.
+        let now = ctx.input(|i| i.time);
+        if let Some(to) = moved_to {
+            let words = match &self.announce {
+                Some(words) => words(to + 1, items.len()),
+                None => format!("Moved to place {} of {}", to + 1, items.len()),
+            };
+            kept.said = Some((words, now));
+        }
+        if let Some((words, at)) = kept.said.clone() {
+            if now - at < SAID_FOR {
+                let alert = ui.interact(
+                    Rect::from_min_size(origin, Vec2::ZERO),
+                    id.with("photophore-reorder-said"),
+                    Sense::hover(),
+                );
+                alert.widget_info(|| WidgetInfo::labeled(Role::Alert, true, words.clone()));
+                ctx.request_repaint_after(std::time::Duration::from_secs_f64(SAID_FOR));
+            } else {
+                kept.said = None;
+            }
         }
         kept.heights = heights;
         if moving {

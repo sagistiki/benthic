@@ -20,6 +20,8 @@ struct L {
     whole: bool,
     /// Something the app does to the list in the next frame.
     then: Option<fn(&mut Vec<&'static str>)>,
+    /// The app's own words for the grips and the move.
+    words: bool,
 }
 
 fn list(theme: Theme, items: &[&'static str]) -> Harness<'static, L> {
@@ -34,12 +36,15 @@ fn list(theme: Theme, items: &[&'static str]) -> Harness<'static, L> {
                     then(&mut l.items);
                 }
                 let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
-                let response =
-                    Reorder::new(&mut l.items)
-                        .whole_row(l.whole)
-                        .show(&mut child, |ui, item| {
-                            ui.add(Text::new(item));
-                        });
+                let mut list = Reorder::new(&mut l.items).whole_row(l.whole);
+                if l.words {
+                    list = list
+                        .announce(|place, count| format!("עבר למקום {place} מתוך {count}"))
+                        .grip_label(|cue| format!("Move {cue}"));
+                }
+                let response = list.show(&mut child, |ui, item| {
+                    ui.add(Text::new(item));
+                });
                 l.changed |= response.changed();
             },
             L {
@@ -47,6 +52,7 @@ fn list(theme: Theme, items: &[&'static str]) -> Harness<'static, L> {
                 changed: false,
                 whole: false,
                 then: None,
+                words: false,
             },
         )
 }
@@ -360,4 +366,89 @@ fn reorder_looks_like_this() {
         results.extend_harness(&mut h);
     }
     results.unwrap();
+}
+
+// ---- The keyboard, and screen readers ----
+
+use egui::accesskit::Role;
+use egui_kittest::kittest::NodeT;
+
+fn key(h: &mut Harness<'static, L>, key: Key, modifiers: Modifiers) {
+    for pressed in [true, false] {
+        h.event(Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers,
+        });
+    }
+    h.step();
+}
+
+#[test]
+fn alt_arrows_move_the_focused_row() {
+    let mut h = list(Theme::default(), &CUES);
+    h.run();
+    key(&mut h, Key::Tab, Modifiers::NONE);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    assert_eq!(h.state().items, ["Lights up", "Opening", "Drop", "Encore"]);
+    assert!(h.state().changed);
+    // The focus stays with the row it moved.
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    assert_eq!(h.state().items, ["Lights up", "Drop", "Encore", "Opening"]);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    assert_eq!(h.state().items[3], "Opening", "nowhere further down");
+    key(&mut h, Key::ArrowUp, Modifiers::ALT);
+    assert_eq!(h.state().items, ["Lights up", "Drop", "Opening", "Encore"]);
+    // Without Alt the arrows are not a move.
+    key(&mut h, Key::ArrowUp, Modifiers::NONE);
+    assert_eq!(h.state().items[2], "Opening");
+    h.run();
+}
+
+#[test]
+fn the_move_is_read_aloud() {
+    let mut h = list(Theme::default(), &CUES);
+    h.run();
+    key(&mut h, Key::Tab, Modifiers::NONE);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    assert!(
+        h.query_by_role_and_label(Role::Alert, "Moved to place 2 of 4")
+            .is_some()
+    );
+    let mut h = list(Theme::default(), &CUES);
+    h.state_mut().words = true;
+    h.run();
+    key(&mut h, Key::Tab, Modifiers::NONE);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    assert!(
+        h.query_by_role_and_label(Role::Alert, "עבר למקום 3 מתוך 4")
+            .is_some(),
+        "in the app's words"
+    );
+    h.run();
+}
+
+#[test]
+fn the_grip_has_a_name() {
+    let mut h = list(Theme::default(), &CUES);
+    h.run();
+    assert_eq!(
+        h.query_all_by_role_and_label(Role::Button, "Move").count(),
+        4
+    );
+    let mut h = list(Theme::default(), &CUES);
+    h.state_mut().words = true;
+    h.run();
+    let grip = h.get_by_role_and_label(Role::Button, "Move Drop");
+    assert!(grip.rect().left() < AREA.left() + 32.0);
+    key(&mut h, Key::Tab, Modifiers::NONE);
+    assert!(
+        h.get_by_role_and_label(Role::Button, "Move Opening")
+            .accesskit_node()
+            .is_focused()
+    );
 }
