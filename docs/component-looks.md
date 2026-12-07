@@ -122,3 +122,12 @@ Radio:
 - Head 26: the icon 20 at the start side, in the hue's text colour (danger night `mix(red, white, 0.18)`, day `mix(red, black, 0.22)`; otherwise night `mix(accent, white, 0.48)`, day `mix(accent, black, 0.22)`); the title 17 Strong 28 in from the start.
 - Then 8, the words 13.5 Body `muted`, 19 a line, wrapped at spaces; a content piece 14 under them.
 - Then 20, the buttons, Medium (38), at least 86 wide, 12 apart (the board had 10; 12 is on the scale), at the far end: the answer that goes on at the very end (Primary, or Danger), the cancel (Secondary) beside it. In Hebrew the far end is the left.
+
+## Sidebar: Plain (rows 33, 37, built in 2b)
+
+- 236 wide (a rail of 62 folded), on the page's ground; a 1-point `line` at the edge toward the work (the right, or the left in Hebrew). Padding 12 (9 folded).
+- Top, 16 down: the app's mark 30 × 30, radius 9, the accent with its icon 17 in `on_accent`; the name 15 Strong 10 after it; the fold button (`sidebar` 17 `muted`, a 30 × 30 hit area) at the far end. Folded, the mark opens it again.
+- Sections: title 11 Strong `muted` 8 in (folded: a 1-point line); rows begin 22 below.
+- Rows 36 high, 38 apart, radius 10.5; icon 18 centred 19 in, label 13.5 at 38 in (Strong when chosen), cut at its far end. Chosen: a raised piece (white by day, `raised` by night). Under the pointer: `mix(bg, text, 0.07)`. 12 more before the next section.
+- Count: a solid badge 19 high, `12 + 7 × digits` wide, 10 from the end, fill `mix(bg, text, 0.78)`, the number 11 Strong in `bg`.
+- The footer stands 16 from the bottom.

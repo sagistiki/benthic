@@ -7,6 +7,7 @@ pub mod feedback;
 pub mod icon;
 pub mod layout;
 pub mod motion;
+pub mod navigation;
 pub mod overlay;
 pub mod palette;
 pub mod record;
