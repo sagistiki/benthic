@@ -1,6 +1,6 @@
 //! Moving between pages (Shared axis, row 59) and between tabs (Slide, row 60): while a move
 //! runs, the old page is drawn in a layer of its own just over the page's (same order, takes
-//! no input) and the new one in its place, each shifted and faded; then only the new one. Forward runs along the reading direction
+//! no input of any kind) and the new one in its place, each shifted and faded; then only the new one. Forward runs along the reading direction
 //! (from the right in English, from the left in Hebrew); back the other way.
 
 use std::hash::Hash;
@@ -44,11 +44,30 @@ struct Kept<K> {
     move_nr: u64,
     /// How far the last frame had come (0 to 1); a new move's start.
     q: f32,
+    /// With a history: the pages behind (the last is the one before) and ahead.
+    back: Vec<K>,
+    ahead: Vec<K>,
+}
+
+/// How many pages a history keeps each way.
+const HISTORY: usize = 16;
+
+fn push_kept<K>(list: &mut Vec<K>, page: K) {
+    list.push(page);
+    if list.len() > HISTORY {
+        list.remove(0);
+    }
+}
+
+/// The page shown: only read, or the app's own (with a history, a swipe sets it).
+enum Current<'a, K> {
+    Shown(&'a K),
+    Kept(&'a mut K),
 }
 
 /// `Pages::new(&page).order(|p| p.depth()).show(ui, |ui, page| { .. })`.
 pub struct Pages<'a, K> {
-    current: &'a K,
+    current: Current<'a, K>,
     look: PagesLook,
     order: Option<Order<'a, K>>,
     going: Option<Going>,
@@ -58,7 +77,18 @@ pub struct Pages<'a, K> {
 impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
     pub fn new(current: &'a K) -> Self {
         Self {
-            current,
+            current: Current::Shown(current),
+            look: PagesLook::SharedAxis,
+            order: None,
+            going: None,
+            salt: None,
+        }
+    }
+    /// The same, keeping a short history: going to the page before is a move back (and to
+    /// the one after it again, forward).
+    pub fn with_history(current: &'a mut K) -> Self {
+        Self {
+            current: Current::Kept(current),
             look: PagesLook::SharedAxis,
             order: None,
             going: None,
@@ -103,20 +133,44 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             }
         };
         let ctx = ui.ctx().clone();
+        let history = matches!(self.current, Current::Kept(_));
+        let now: K = match &self.current {
+            Current::Shown(k) => (*k).clone(),
+            Current::Kept(k) => (**k).clone(),
+        };
         let mut kept: Kept<K> = ctx.data(|d| d.get_temp(id)).unwrap_or(Kept {
-            to: self.current.clone(),
+            to: now.clone(),
             from: None,
             forward: true,
             move_nr: 0,
             q: 1.0,
+            back: Vec::new(),
+            ahead: Vec::new(),
         });
-        if kept.to != *self.current {
-            let forward = match (self.going, &self.order) {
-                (Some(g), _) => g == Going::Forward,
-                (None, Some(order)) => order(self.current) >= order(&kept.to),
-                (None, None) => true,
+        if kept.to != now {
+            // With a history: back to the page before, on to the one after it, or a new page.
+            let mut by_history = None;
+            if history {
+                if kept.back.last() == Some(&now) {
+                    kept.back.pop();
+                    push_kept(&mut kept.ahead, kept.to.clone());
+                    by_history = Some(Going::Back);
+                } else if kept.ahead.last() == Some(&now) {
+                    kept.ahead.pop();
+                    push_kept(&mut kept.back, kept.to.clone());
+                    by_history = Some(Going::Forward);
+                } else {
+                    push_kept(&mut kept.back, kept.to.clone());
+                    kept.ahead.clear();
+                }
+            }
+            let forward = match (self.going, &self.order, by_history) {
+                (Some(g), _, _) => g == Going::Forward,
+                (None, Some(order), _) => order(&now) >= order(&kept.to),
+                (None, None, Some(g)) => g == Going::Forward,
+                (None, None, None) => true,
             };
-            let start = if kept.from.as_ref() == Some(self.current) {
+            let start = if kept.from.as_ref() == Some(&now) {
                 // Back to the page that was leaving: the move turns around from where it is.
                 kept.from = Some(kept.to.clone());
                 1.0 - kept.q
@@ -127,7 +181,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                 kept.from = Some(kept.to.clone());
                 0.0
             };
-            kept.to = self.current.clone();
+            kept.to = now.clone();
             kept.forward = forward;
             kept.move_nr += 1;
             kept.q = start;
@@ -149,7 +203,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
         if (q - 1.0).abs() < 1e-3 {
             kept.from = None;
         }
-        let current = self.current;
+        let current = &now;
         let page_look = self.look;
         // One container for both pages, so the page's content sits inside what this returns.
         let inner = ui.scope_builder(UiBuilder::new().id_salt(id), |ui| {
@@ -198,11 +252,28 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                             .layer_id(layer)
                             .id_salt(page_salt(&from))
                             .max_rect(area.translate(vec2(old_dx, 0.0)))
-                            .layout(*ui.layout()),
+                            .layout(*ui.layout())
+                            .ui_stack_info(inert()),
                     );
                     old.set_clip_rect(clip);
-                    old.multiply_opacity(alpha);
+                    // Inert: no clicks (nor blocking the new page's), no keyboard focus, no
+                    // keys, hidden from screen readers; it keeps its look (the kit's controls
+                    // read the tag and do not grey themselves, and the opacity is set back).
+                    let opacity = old.opacity() * alpha;
+                    old.disable();
+                    old.set_opacity(opacity);
+                    ctx.accesskit_node_builder(old.unique_id(), |node| node.set_hidden());
+                    let (events, keys) = ctx.input_mut(|i| {
+                        (
+                            std::mem::take(&mut i.events),
+                            std::mem::take(&mut i.keys_down),
+                        )
+                    });
                     add(&mut old, &from);
+                    ctx.input_mut(|i| {
+                        i.events = events;
+                        i.keys_down = keys;
+                    });
                 }
             }
             // The new page, in its place (shifted while it arrives).
@@ -215,15 +286,33 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             child.set_clip_rect(clip);
             child.multiply_opacity(new_alpha.clamp(0.0, 1.0));
             add(&mut child, current);
-            let used = child.min_rect();
-            ui.allocate_rect(
-                Rect::from_min_size(area.min, Vec2::new(width, used.height().max(0.0))),
-                Sense::hover(),
-            );
+            // What the new page takes, where it rests (not the whole width: a page in a row
+            // leaves the rest of the row).
+            let used = child.min_rect().translate(vec2(-new_dx, 0.0));
+            let used = if used.is_positive() {
+                used
+            } else {
+                Rect::from_min_size(area.min, Vec2::ZERO)
+            };
+            ui.allocate_rect(used, Sense::hover());
         });
         ctx.data_mut(|d| d.insert_temp(id, kept));
         inner.response
     }
+}
+
+/// The tag of a leaving page: disabled only so that it takes nothing, not to look disabled.
+pub(crate) const INERT: &str = "photophore-inert";
+
+fn inert() -> egui::UiStackInfo {
+    let mut info = egui::UiStackInfo::default();
+    info.tags.insert(INERT, None);
+    info
+}
+
+/// In a leaving page: drawn as it was, taking nothing.
+pub(crate) fn is_inert(ui: &Ui) -> bool {
+    ui.stack().iter().any(|frame| frame.tags().contains(INERT))
 }
 
 fn hashed<T: Hash + ?Sized>(v: &T) -> u64 {

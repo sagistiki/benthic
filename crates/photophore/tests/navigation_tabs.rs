@@ -214,3 +214,17 @@ fn the_tab_panel_holds_its_content() {
         "the content is inside the panel"
     );
 }
+
+#[test]
+fn from_no_tab_the_leaving_page_shows_nothing_new() {
+    let mut h = stepping(Theme::default(), View::Gone);
+    h.run();
+    *h.state_mut() = View::Cues;
+    h.step();
+    h.step();
+    assert_eq!(
+        h.query_all_by_label("All the cues").count(),
+        1,
+        "the new tab's content is drawn once"
+    );
+}

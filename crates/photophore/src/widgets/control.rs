@@ -51,6 +51,8 @@ pub(crate) fn control_with(
     enabled: bool,
     sense: Sense,
 ) -> (Response, State) {
+    // A leaving page's Ui is disabled so that it takes nothing; its controls keep their look.
+    let looks_enabled = enabled && (ui.is_enabled() || crate::motion::pages::is_inert(ui));
     let enabled = enabled && ui.is_enabled();
     let sense = if enabled { sense } else { Sense::hover() };
     let response = ui.interact(rect, id, sense);
@@ -74,7 +76,7 @@ pub(crate) fn control_with(
         hover: hover.clamp(0.0, 1.0),
         press: press.clamp(0.0, 1.0),
         focus: enabled && response.has_focus(),
-        enabled,
+        enabled: looks_enabled,
     };
     (response, state)
 }

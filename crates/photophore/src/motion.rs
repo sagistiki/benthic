@@ -3,7 +3,7 @@
 //! Everything that moves is a weight on a spring: it starts at once, settles by itself,
 //! and can be sent somewhere else at any moment. Colours and fades never bounce.
 
-mod pages;
+pub(crate) mod pages;
 pub use pages::{Going, Pages, PagesLook};
 
 use egui::{Id, Ui};

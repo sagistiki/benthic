@@ -426,3 +426,236 @@ fn two_pages_without_a_salt_keep_apart() {
     assert!(h.try_run().is_ok(), "the move ends");
     assert!(h.query_by_label("A0").is_none() && h.query_by_label("A1").is_some());
 }
+
+// ---- The 3a leftovers ----
+
+use egui::Key;
+use egui_kittest::kittest::NodeT;
+
+fn key(h: &Harness<'_, impl Sized>, key: Key) {
+    for pressed in [true, false] {
+        h.event(Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: Modifiers::NONE,
+        });
+    }
+}
+
+#[test]
+fn the_old_page_takes_no_keyboard_focus() {
+    let mut h = page(Theme::default(), false);
+    h.run();
+    h.state_mut().page = 1;
+    key(&h, Key::Tab);
+    h.step();
+    h.step();
+    assert!(h.query_by_label("One").is_some(), "still moving");
+    assert!(
+        !h.get_by_label("One").accesskit_node().is_focused(),
+        "Tab does not land on the leaving page"
+    );
+    assert!(
+        h.get_by_label("Two").accesskit_node().is_focused(),
+        "it lands on the new one"
+    );
+}
+
+#[test]
+fn screen_readers_do_not_read_the_old_page() {
+    let mut h = page(Theme::default(), false);
+    h.run();
+    h.state_mut().page = 1;
+    h.step();
+    h.step();
+    let hidden = |label: &str| {
+        let mut node = Some(h.get_by_label(label).accesskit_node());
+        while let Some(n) = node {
+            if n.is_hidden() {
+                return true;
+            }
+            node = n.parent();
+        }
+        false
+    };
+    assert!(
+        hidden("One"),
+        "the leaving page is hidden from screen readers"
+    );
+    assert!(!hidden("Two"), "the new page is read");
+}
+
+#[test]
+fn a_shortcut_read_in_a_page_fires_once() {
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, s: &mut (usize, Vec<usize>)| {
+                photophore::install(ui.ctx(), Theme::default());
+                let (page, fired) = (s.0, &mut s.1);
+                Pages::new(&page).show(ui, |ui, k| {
+                    ui.add(Text::new(NAMES[*k]));
+                    if ui.input(|i| i.key_pressed(Key::A)) {
+                        fired.push(*k);
+                    }
+                });
+            },
+            (0usize, Vec::new()),
+        );
+    h.run();
+    h.state_mut().0 = 1;
+    h.step();
+    key(&h, Key::A);
+    h.step();
+    assert!(h.query_by_label("One").is_some(), "still moving");
+    assert_eq!(h.state().1, vec![1], "only the new page hears it");
+}
+
+#[test]
+fn pages_in_a_row_take_only_their_width() {
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 200.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            ui.horizontal(|ui| {
+                Pages::new(&0usize).show(ui, |ui, k| {
+                    ui.add(Text::new(NAMES[*k]));
+                });
+                ui.add(Text::new("After"));
+            });
+        });
+    h.run();
+    let one = h.get_by_label("One").rect();
+    let after = h.get_by_label("After").rect();
+    assert!(
+        after.left() < one.right() + 40.0,
+        "the next thing in the row follows the page: {} vs {}",
+        after.left(),
+        one.right()
+    );
+}
+
+#[test]
+fn two_copies_of_one_page_raise_no_id_warning() {
+    let mut h = page(Theme::default(), true);
+    h.run();
+    h.state_mut().page = 1;
+    h.step();
+    h.step();
+    let ids: Vec<_> = h
+        .query_all_by_label("Same")
+        .map(|n| n.accesskit_node().id())
+        .collect();
+    assert_eq!(ids.len(), 2, "both copies drawn");
+    assert_ne!(ids[0], ids[1], "each copy has its own ids");
+    let warnings: Vec<String> = painted(&h)
+        .into_iter()
+        .map(|(t, ..)| t)
+        .filter(|t| t.contains('🔥'))
+        .collect();
+    assert!(warnings.is_empty(), "no id clash: {warnings:?}");
+    let new = h
+        .query_all_by_label("Same")
+        .map(|n| n.rect())
+        .max_by(|a, b| a.left().total_cmp(&b.left()))
+        .unwrap();
+    // (The pointer comes first, then the press: as a hand does.)
+    h.event(Event::PointerMoved(new.center()));
+    h.step();
+    click_at(&h, new.center());
+    h.step();
+    h.step();
+    assert_eq!(h.state().clicked, vec!["Two"], "the new copy answers");
+}
+
+// ---- 3b: a page's history ----
+
+/// Pages with a history, each page a numbered label.
+fn history() -> Harness<'static, usize> {
+    Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, page: &mut usize| {
+                photophore::install(ui.ctx(), Theme::default());
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AT));
+                Pages::with_history(page).show(&mut child, |ui, k| {
+                    ui.add(Text::new(&format!("Page {k}")));
+                });
+            },
+            0usize,
+        )
+}
+
+fn go(h: &mut Harness<'static, usize>, to: usize) {
+    *h.state_mut() = to;
+    h.run();
+}
+
+/// Two frames into a move to `to`: does the page come from the right (+1) or the left (-1)?
+fn comes_from(h: &mut Harness<'static, usize>, to: usize) -> f32 {
+    let rest = h.get_by_label(&format!("Page {}", h.state())).rect().left();
+    *h.state_mut() = to;
+    h.step();
+    h.step();
+    let x = h.get_by_label(&format!("Page {to}")).rect().left();
+    h.run();
+    (x - rest).signum()
+}
+
+#[test]
+fn going_to_the_previous_page_runs_back() {
+    let mut h = history();
+    h.run();
+    assert_eq!(
+        comes_from(&mut h, 1),
+        1.0,
+        "a new page comes from the right"
+    );
+    assert_eq!(
+        comes_from(&mut h, 0),
+        -1.0,
+        "the page before comes from the left"
+    );
+    assert_eq!(
+        comes_from(&mut h, 1),
+        1.0,
+        "and the one after it from the right"
+    );
+}
+
+#[test]
+fn a_new_page_clears_what_was_ahead() {
+    let mut h = history();
+    h.run();
+    go(&mut h, 1);
+    go(&mut h, 2);
+    go(&mut h, 1); // back: 2 is ahead
+    go(&mut h, 5); // a new page: nothing ahead any more
+    assert_eq!(comes_from(&mut h, 1), -1.0, "1 is behind");
+    assert_eq!(
+        comes_from(&mut h, 2),
+        1.0,
+        "2 is a new page now, not one ahead"
+    );
+    assert_eq!(comes_from(&mut h, 1), -1.0);
+}
+
+#[test]
+fn history_keeps_sixteen() {
+    let mut h = history();
+    h.run();
+    for p in 1..=20 {
+        go(&mut h, p);
+    }
+    // Behind 20: 4 to 19 (sixteen); back down to 4, each a move back.
+    for p in (4..=19).rev() {
+        assert_eq!(comes_from(&mut h, p), -1.0, "{p} is behind");
+    }
+    assert_eq!(comes_from(&mut h, 3), 1.0, "3 was let go");
+}

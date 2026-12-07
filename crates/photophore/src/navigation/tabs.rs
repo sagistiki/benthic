@@ -54,8 +54,11 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
             .look(PagesLook::Slide)
             .order(|i: &Option<usize>| i.map_or(-1, |i| i as i64))
             .id_salt(response.id)
-            .show(ui, |ui, i| {
-                content(ui, i.map(|i| &tabs[i].0).unwrap_or(shown));
+            .show(ui, |ui, i| match i {
+                Some(i) => content(ui, &tabs[*i].0),
+                // No chosen tab: its content if it is the one shown, nothing as it leaves.
+                None if index.is_none() => content(ui, shown),
+                None => {}
             });
         panel.widget_info(|| WidgetInfo::labeled(egui::Role::TabPanel, true, name.clone()));
         response
