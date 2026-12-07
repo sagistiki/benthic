@@ -75,6 +75,8 @@ struct State {
     active: usize,
     scroll: f32,
     generation: u64,
+    /// What had the focus when it opened: it goes back there when it closes.
+    back: Option<Id>,
 }
 
 fn font(size: f32, strong: bool) -> FontId {
@@ -147,9 +149,26 @@ impl<'a> CommandPalette<'a> {
 
     pub fn show(self, ctx: &Context) -> Option<String> {
         let id = self.id;
+        let key = id.with("photophore-palette");
+        // Closing gives the focus back to what had it when it opened, on the next frame (on
+        // this one the dimmed page still holds the modal layer, and egui would drop it).
+        let give_back = id.with("photophore-palette-give-back");
+        let shut_it = |ctx: &Context| {
+            close(ctx, id);
+            let back = ctx.data(|d| d.get_temp::<State>(key)).and_then(|s| s.back);
+            if let Some(back) = back {
+                ctx.data_mut(|d| d.insert_temp(give_back, back));
+            }
+        };
+        if !is_open(ctx, id)
+            && let Some(back) = ctx.data(|d| d.get_temp::<Id>(give_back))
+        {
+            ctx.data_mut(|d| d.remove::<Id>(give_back));
+            ctx.memory_mut(|m| m.request_focus(back));
+        }
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::K)) {
             if is_open(ctx, id) {
-                close(ctx, id);
+                shut_it(ctx);
                 return None;
             }
             open(ctx, id);
@@ -161,7 +180,6 @@ impl<'a> CommandPalette<'a> {
         let look = crate::theme::look_of(ctx);
         let t = look.tokens;
         let rtl = look.rtl;
-        let key = id.with("photophore-palette");
         let mut st: State = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
         let fresh = generation(ctx, id);
         // A fresh opening (by Cmd+K or by the app): what floats under it closes, and the keys
@@ -170,6 +188,7 @@ impl<'a> CommandPalette<'a> {
         if opening {
             st = State {
                 generation: fresh,
+                back: ctx.memory(|m| m.focused()),
                 ..State::default()
             };
             for other in open_floating_but(ctx, id) {
@@ -317,12 +336,28 @@ impl<'a> CommandPalette<'a> {
             // Where you type: a search for screen readers, holding what was typed.
             let cy = panel.top() + HEAD / 2.0;
             let (heard, typed) = (self.label.to_owned(), st.query.clone());
-            ui.interact(
+            // It takes the focus, and keeps Tab, the arrows and Escape while it is open.
+            let query_id = id.with("photophore-palette-query");
+            let query = ui.interact(
                 Rect::from_x_y_ranges(panel.x_range(), panel.top()..=panel.top() + HEAD),
-                id.with("photophore-palette-query"),
-                Sense::hover(),
-            )
-            .widget_info(|| {
+                query_id,
+                Sense::focusable_noninteractive(),
+            );
+            if !query.has_focus() {
+                ui.memory_mut(|m| m.request_focus(query_id));
+            }
+            ui.memory_mut(|m| {
+                m.set_focus_lock_filter(
+                    query_id,
+                    egui::EventFilter {
+                        tab: true,
+                        horizontal_arrows: true,
+                        vertical_arrows: true,
+                        escape: true,
+                    },
+                )
+            });
+            query.widget_info(|| {
                 let mut info = WidgetInfo::labeled(egui::Role::SearchInput, true, heard.clone());
                 info.current_text_value = Some(typed.clone());
                 info
@@ -584,7 +619,7 @@ impl<'a> CommandPalette<'a> {
         }
         ctx.data_mut(|d| d.insert_temp(key, st));
         if pick.is_some() || shut {
-            close(ctx, id);
+            shut_it(ctx);
         }
         pick.map(|i| self.commands[i].id.to_owned())
     }

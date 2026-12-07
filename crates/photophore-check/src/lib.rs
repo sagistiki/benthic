@@ -129,10 +129,22 @@ pub fn check(
                 })
                 .filter(|(r, _)| r.is_positive())
                 .collect();
+            // Modal dialogs on screen, and where the focus is.
+            let dialogs: Vec<(Rect, String)> = harness
+                .query_all(
+                    By::new().predicate(|n| matches!(n.role(), Role::Dialog | Role::AlertDialog)),
+                )
+                .map(|n| (n.rect(), n.accesskit_node().label().unwrap_or_default()))
+                .filter(|(r, _)| r.is_positive())
+                .collect();
+            let focus: Option<Rect> = harness
+                .query_all(By::new().predicate(|n| n.is_focused()))
+                .map(|n| n.rect())
+                .next();
             let picture = harness.render().map_err(|e| e.to_string())?;
-            Ok::<_, String>((texts, controls, labels, picture))
+            Ok::<_, String>((texts, controls, labels, picture, dialogs, focus))
         }));
-        let (texts, controls, labels, picture) = match run {
+        let (texts, controls, labels, picture, dialogs, focus) = match run {
             Ok(Ok(found)) => found,
             Ok(Err(e)) => return Err(e),
             Err(panic) => {
@@ -147,6 +159,9 @@ pub fn check(
         report
             .findings
             .extend(judge::judge(name, &texts, &controls, &labels, &picture));
+        report
+            .findings
+            .extend(judge::dialog_focus(name, &dialogs, focus));
         report.pictures.push((name, picture));
     }
     report.sort();

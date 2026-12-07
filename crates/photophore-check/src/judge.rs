@@ -221,3 +221,25 @@ fn short(text: &str) -> String {
         t
     }
 }
+
+/// A modal dialog open on the screen must hold the focus: the focused node stands inside one of
+/// the dialogs (by rect: egui does not make a dialog's contents its children in AccessKit).
+pub(crate) fn dialog_focus(
+    direction: &'static str,
+    dialogs: &[(Rect, String)],
+    focus: Option<Rect>,
+) -> Vec<Finding> {
+    let Some((rect, name)) = dialogs.last() else {
+        return Vec::new();
+    };
+    let inside = focus.is_some_and(|f| dialogs.iter().any(|(d, _)| d.expand(0.5).contains_rect(f)));
+    if inside {
+        return Vec::new();
+    }
+    vec![Finding {
+        kind: Kind::DialogFocus,
+        direction,
+        rect: *rect,
+        message: format!("\"{}\" is open but the focus is not in it", short(name)),
+    }]
+}

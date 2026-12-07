@@ -652,3 +652,97 @@ fn title_bars_pass() {
         }
     }
 }
+
+/// A panel named as a modal dialog, and a button in it and one outside it; `focus` picks
+/// which (if any) has the focus.
+fn dialog_screen(focus: Option<&'static str>) -> impl FnMut(&mut Ui) + Clone + 'static {
+    move |ui: &mut Ui| {
+        let panel = Rect::from_min_size(pos2(200.0, 100.0), vec2(300.0, 200.0));
+        ui.interact(panel, Id::unique("probe-dialog"), egui::Sense::hover())
+            .widget_info(|| {
+                egui::WidgetInfo::labeled(egui::accesskit::Role::Dialog, true, "Rename")
+            });
+        let inside = ui.put(
+            Rect::from_min_size(pos2(220.0, 240.0), vec2(120.0, 38.0)),
+            Button::secondary("Cancel"),
+        );
+        let outside = ui.put(
+            Rect::from_min_size(pos2(20.0, 20.0), vec2(120.0, 38.0)),
+            Button::secondary("Behind"),
+        );
+        match focus {
+            Some("Cancel") => inside.request_focus(),
+            Some(_) => outside.request_focus(),
+            None => {}
+        }
+    }
+}
+
+#[test]
+fn an_open_dialog_without_the_focus_is_found() {
+    let report = check(Options::default(), dialog_screen(Some("Behind"))).expect("checked");
+    assert!(
+        kinds(&report).contains(&Kind::DialogFocus),
+        "{}",
+        report.json()
+    );
+    let report = check(Options::default(), dialog_screen(Some("Cancel"))).expect("checked");
+    assert!(
+        !kinds(&report).contains(&Kind::DialogFocus),
+        "{}",
+        report.json()
+    );
+}
+
+#[test]
+fn a_dialog_with_no_focus_is_found() {
+    let report = check(Options::default(), dialog_screen(None)).expect("checked");
+    assert!(
+        kinds(&report).contains(&Kind::DialogFocus),
+        "{}",
+        report.json()
+    );
+}
+
+#[test]
+fn the_focus_in_the_top_dialog_passes() {
+    use photophore::overlay::{Dialog, Sheet, open};
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let (sheet, dialog) = (
+            Id::unique("check-sheet-under"),
+            Id::unique("check-dialog-over"),
+        );
+        open(ui.ctx(), sheet);
+        open(ui.ctx(), dialog);
+        Sheet::new(sheet).title("Filters").show(ui.ctx(), |_| {});
+        Dialog::new(dialog)
+            .title("Discard the filters?")
+            .confirm("Discard")
+            .cancel("Keep")
+            .show(ui.ctx());
+    })
+    .expect("checked");
+    assert!(
+        !kinds(&report).contains(&Kind::DialogFocus),
+        "{}",
+        report.json()
+    );
+}
+
+#[test]
+fn a_popover_is_not_judged() {
+    use photophore::overlay::{Popover, open, popover_id};
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let r = ui.add(Button::secondary("Share"));
+        open(ui.ctx(), popover_id(&r));
+        Popover::new().label("Share link").show(&r, |ui| {
+            ui.add(Button::secondary("Copy link"));
+        });
+    })
+    .expect("checked");
+    assert!(
+        !kinds(&report).contains(&Kind::DialogFocus),
+        "{}",
+        report.json()
+    );
+}

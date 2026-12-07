@@ -13,6 +13,9 @@ pub enum Kind {
     CutText,
     Overlap,
     NoName,
+    /// A modal dialog (a dialog, a sheet, the command palette) is open, but the focus is not
+    /// in it.
+    DialogFocus,
     /// Something the check could not judge (a screen with no Photophore text).
     Unknown,
 }
@@ -26,6 +29,7 @@ impl Kind {
             Self::CutText => "cut_text",
             Self::Overlap => "overlap",
             Self::NoName => "no_name",
+            Self::DialogFocus => "dialog_focus",
             Self::Unknown => "unknown",
         }
     }

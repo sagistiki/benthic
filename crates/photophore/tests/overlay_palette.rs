@@ -296,3 +296,22 @@ fn screen_readers_hear_the_query_and_the_active_row() {
     assert_eq!(selected(&h, "Save as a copy"), Some(true));
     assert_ne!(selected(&h, "Save show"), Some(true));
 }
+
+#[test]
+fn the_palette_takes_the_focus() {
+    let mut h = page(Theme::default(), false);
+    h.run();
+    h.get_by_label("Actions").focus();
+    h.run();
+    cmd_k(&mut h);
+    assert!(
+        h.get_by_role(Role::SearchInput).is_focused(),
+        "the search has it"
+    );
+    h.key_press(Key::Escape);
+    h.run();
+    assert!(
+        h.get_by_label("Actions").is_focused(),
+        "back to where it was"
+    );
+}
