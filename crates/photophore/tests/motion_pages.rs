@@ -233,3 +233,196 @@ fn pages_look_like_this() {
     }
     results.unwrap();
 }
+
+// ---- After the review of 3a ----
+
+use egui::{Align, Layout, Shape};
+use photophore::motion::PagesLook;
+use photophore::text::Text;
+
+/// Every text shape painted last frame: its words, its left edge, its opacity.
+fn painted(h: &Harness<'_, impl Sized>) -> Vec<(String, f32, f32)> {
+    fn walk(shape: &Shape, out: &mut Vec<(String, f32, f32)>) {
+        match shape {
+            Shape::Text(t) => {
+                // (A layer's opacity reaches text as its factor or in its colours.)
+                let ink = t
+                    .galley
+                    .rows
+                    .iter()
+                    .flat_map(|r| r.visuals.mesh.vertices.iter())
+                    .map(|v| v.color.a() as f32 / 255.0)
+                    .fold(None, |m: Option<f32>, a| Some(m.map_or(a, |m| m.max(a))))
+                    .unwrap_or(1.0);
+                out.push((
+                    t.galley.text().to_owned(),
+                    t.pos.x + t.galley.rect.left(),
+                    t.opacity_factor * ink,
+                ));
+            }
+            Shape::Vec(v) => v.iter().for_each(|s| walk(s, out)),
+            _ => {}
+        }
+    }
+    let mut out = Vec::new();
+    for clipped in &h.output().shapes {
+        walk(&clipped.shape, &mut out);
+    }
+    out
+}
+
+struct P {
+    page: usize,
+    /// Each page's Ui id, every time it is drawn.
+    ids: Vec<(usize, egui::Id)>,
+}
+
+fn slide(look: PagesLook, theme: Theme, layout: Layout) -> Harness<'static, P> {
+    Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            move |ui: &mut Ui, p: &mut P| {
+                photophore::install(ui.ctx(), theme);
+                // As in an app: egui's own fade of new areas is on.
+                ui.ctx().all_styles_mut(|s| s.animation_time = 0.2);
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AT).layout(layout));
+                let (page, ids) = (p.page, &mut p.ids);
+                Pages::new(&page)
+                    .look(look)
+                    .order(|k| *k as i64)
+                    .show(&mut child, |ui, k| {
+                        ids.push((*k, ui.scope_id()));
+                        ui.add(Text::new(NAMES[*k]));
+                    });
+            },
+            P {
+                page: 0,
+                ids: Vec::new(),
+            },
+        )
+}
+
+#[test]
+fn the_old_page_is_seen_from_the_first_frame() {
+    // (Shared axis: on the first frame the old page has hardly moved and is nearly opaque.)
+    let mut h = slide(PagesLook::SharedAxis, Theme::default(), Layout::default());
+    h.run();
+    h.state_mut().page = 1;
+    h.step();
+    let old = painted(&h)
+        .into_iter()
+        .find(|(t, ..)| t == "One")
+        .expect("the old page is painted on the move's first frame");
+    assert!(old.2 > 0.7, "no fade in of the leaving page: {}", old.2);
+}
+
+#[test]
+fn the_old_page_leaves_past_the_window_edge() {
+    let mut h = slide(PagesLook::Slide, Theme::default(), Layout::default());
+    h.run();
+    let rest = h.get_by_label("One").rect().left();
+    h.state_mut().page = 1;
+    for _ in 0..6 {
+        h.step();
+    }
+    let x = h.get_by_label("One").rect().left();
+    assert!(
+        x < rest - 150.0,
+        "it slides out, even past x 0: {x} vs {rest}"
+    );
+}
+
+#[test]
+fn the_old_page_keeps_the_parent_layout() {
+    let theme = Theme::default().reduced_motion(true);
+    let mut h = slide(
+        PagesLook::SharedAxis,
+        theme,
+        Layout::top_down(Align::Center),
+    );
+    h.run();
+    let before = h.get_by_label("One").rect().center().x;
+    h.state_mut().page = 1;
+    h.step();
+    h.step();
+    let during = h.get_by_label("One").rect().center().x;
+    assert!(
+        (during - before).abs() < 0.5,
+        "still centred: {during} vs {before}"
+    );
+}
+
+#[test]
+fn the_old_page_keeps_its_state() {
+    let mut h = slide(PagesLook::Slide, Theme::default(), Layout::default());
+    h.run();
+    h.state_mut().page = 1;
+    h.step();
+    h.step();
+    let ids: Vec<egui::Id> = h
+        .state()
+        .ids
+        .iter()
+        .filter(|(k, _)| *k == 0)
+        .map(|(_, id)| *id)
+        .collect();
+    assert!(ids.len() > 2);
+    assert!(
+        ids.iter().all(|id| *id == ids[0]),
+        "the leaving page keeps its Ui id, so its widgets keep their state"
+    );
+}
+
+#[test]
+fn going_back_mid_move_turns_around() {
+    let mut h = slide(PagesLook::Slide, Theme::default(), Layout::default());
+    h.run();
+    let rest = h.get_by_label("One").rect().left();
+    h.state_mut().page = 1;
+    h.step();
+    h.step();
+    h.step();
+    let away = h.get_by_label("One").rect().left();
+    assert!(away < rest - 20.0, "on its way out: {away}");
+    h.state_mut().page = 0;
+    h.step();
+    let ones = h.query_all_by_label("One").count();
+    assert_eq!(ones, 1, "the page that comes back is drawn once");
+    let back = h.get_by_label("One").rect().left();
+    assert!(
+        back < rest - 5.0 && back >= away - 1.0,
+        "it turns around from where it was: {back} (away {away}, rest {rest})"
+    );
+    h.run();
+    assert!((h.get_by_label("One").rect().left() - rest).abs() < 0.5);
+    assert!(h.query_by_label("Two").is_none(), "the other page is gone");
+}
+
+#[test]
+fn two_pages_without_a_salt_keep_apart() {
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, pages: &mut (usize, usize)| {
+                photophore::install(ui.ctx(), Theme::default());
+                let (a, b) = *pages;
+                Pages::new(&a).show(ui, |ui, k| {
+                    ui.add(Text::new(["A0", "A1"][*k]));
+                });
+                Pages::new(&b).show(ui, |ui, k| {
+                    ui.add(Text::new(["B0", "B1", "B2"][*k]));
+                });
+            },
+            (0usize, 2usize),
+        );
+    assert!(h.try_run().is_ok(), "both settle");
+    h.state_mut().0 = 1;
+    h.step();
+    assert!(h.query_by_label("B2").is_some());
+    assert!(h.try_run().is_ok(), "the move ends");
+    assert!(h.query_by_label("A0").is_none() && h.query_by_label("A1").is_some());
+}

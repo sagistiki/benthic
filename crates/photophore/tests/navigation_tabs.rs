@@ -203,3 +203,14 @@ fn tabs_slide_mid_snapshot() {
     }
     h.snapshot("tabs_slide_mid");
 }
+
+#[test]
+fn the_tab_panel_holds_its_content() {
+    let mut h = stepping(Theme::default(), View::Cues);
+    h.run();
+    let panel = h.get_by_role(Role::TabPanel);
+    assert!(
+        panel.query_by_label("All the cues").is_some(),
+        "the content is inside the panel"
+    );
+}
