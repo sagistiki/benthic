@@ -93,7 +93,7 @@ fn font(size: f32, strong: bool) -> FontId {
 
 /// Where `query` falls in `label`: 0 at its start, 1 at a word's start, 2 its letters in order;
 /// nothing when they are not all there.
-fn rank(label: &str, query: &str) -> Option<u8> {
+pub(super) fn rank(label: &str, query: &str) -> Option<u8> {
     if query.is_empty() {
         return Some(0);
     }

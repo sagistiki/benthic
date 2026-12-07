@@ -2,14 +2,16 @@
 //! them, opened and closed by id, drawn in egui's foreground with the theme's arrival, and
 //! modal when asked (the page dims and takes no clicks or focus).
 
+mod combobox;
 mod dialog;
 pub(crate) mod menu;
-mod palette;
+pub(crate) mod palette;
 mod place;
 mod popover;
 mod select;
 mod sheet;
 
+pub use combobox::Combobox;
 pub use dialog::{Answer, Dialog};
 pub use menu::{Menu, MenuItem, context_menu, dropdown, menu_id};
 pub(crate) use menu::{open_menu, show_menu};

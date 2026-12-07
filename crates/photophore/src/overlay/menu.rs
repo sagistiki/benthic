@@ -204,6 +204,22 @@ fn natural_size(ctx: &Context, menu: &Menu) -> Vec2 {
     vec2((width + 2.0 * PAD).max(MIN_WIDTH), height)
 }
 
+/// Something drawn at the top of a menu, over its rows (the combobox's search): its height
+/// under the menu's top pad, and what draws it into that space. With a head, typing is not
+/// the menu's (no letter jumps, Space is not a pick).
+pub(crate) struct Head<'h> {
+    pub height: f32,
+    pub draw: Box<dyn FnOnce(&mut Ui, Rect) + 'h>,
+}
+
+/// Makes row `active` of the open menu `id` the active one (the keyboard's).
+pub(crate) fn set_active(ctx: &Context, id: Id, active: Option<usize>) {
+    let mut st = state(ctx, id);
+    st.active = active;
+    st.scroll = 0.0;
+    set_state(ctx, id, st);
+}
+
 /// What one level drew and what was picked in it or below it.
 struct Shown {
     pick: Option<String>,
@@ -221,10 +237,25 @@ pub(crate) fn show_menu(
     menu: &Menu,
     min_width: Option<f32>,
 ) -> Option<String> {
+    show_menu_headed(ctx, id, anchor, side, gap, menu, min_width, None)
+}
+
+/// `show_menu`, with a head over its rows.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn show_menu_headed(
+    ctx: &Context,
+    id: Id,
+    anchor: Rect,
+    side: Side,
+    gap: f32,
+    menu: &Menu,
+    min_width: Option<f32>,
+    head: Option<Head<'_>>,
+) -> Option<String> {
     if !is_open(ctx, id) {
         return None;
     }
-    let shown = level(ctx, id, 0, anchor, side, gap, menu, min_width);
+    let shown = level(ctx, id, 0, anchor, side, gap, menu, min_width, head);
     if shown.pick.is_none() && is_open(ctx, id) {
         let outside = shown
             .rects
@@ -269,7 +300,14 @@ enum Act {
     Close,
 }
 
-fn keys(ctx: &Context, menu: &Menu, st: &mut State, depth: usize, rtl: bool) -> Option<Act> {
+fn keys(
+    ctx: &Context,
+    menu: &Menu,
+    st: &mut State,
+    depth: usize,
+    rtl: bool,
+    typing: bool,
+) -> Option<Act> {
     let (forward, back) = if rtl {
         (Key::ArrowLeft, Key::ArrowRight)
     } else {
@@ -300,7 +338,7 @@ fn keys(ctx: &Context, menu: &Menu, st: &mut State, depth: usize, rtl: bool) -> 
         if has_sub(i) && pressed(forward) {
             return Some(Act::OpenSub(i));
         }
-        if pressed(Key::Enter) || pressed(Key::Space) {
+        if pressed(Key::Enter) || (!typing && pressed(Key::Space)) {
             return Some(if has_sub(i) {
                 Act::OpenSub(i)
             } else {
@@ -308,7 +346,10 @@ fn keys(ctx: &Context, menu: &Menu, st: &mut State, depth: usize, rtl: bool) -> 
             });
         }
     }
-    // A letter moves to the next row that starts with it.
+    // A letter moves to the next row that starts with it (unless the menu has a search).
+    if typing {
+        return None;
+    }
     let typed: Option<char> = ctx.input(|i| {
         i.events.iter().find_map(|e| match e {
             egui::Event::Text(t) => t.chars().next(),
@@ -344,10 +385,14 @@ fn level(
     gap: f32,
     menu: &Menu,
     min_width: Option<f32>,
+    head: Option<Head<'_>>,
 ) -> Shown {
     let look = crate::theme::look_of(ctx);
     let rtl = look.rtl;
+    let head_height = head.as_ref().map_or(0.0, |h| h.height);
+    let typing = head.is_some();
     let mut size = natural_size(ctx, menu);
+    size.y += head_height;
     if let Some(w) = min_width {
         size.x = size.x.max(w);
     }
@@ -379,7 +424,7 @@ fn level(
     let mut open_sub: Option<usize> = None;
     let mut close_self = false;
     if st.sub.is_none() {
-        match keys(ctx, menu, &mut st, depth, rtl) {
+        match keys(ctx, menu, &mut st, depth, rtl, typing) {
             Some(Act::Pick(i)) => pick = Some(i),
             Some(Act::OpenSub(i)) => open_sub = Some(i),
             Some(Act::Close) => close_self = true,
@@ -387,11 +432,14 @@ fn level(
         }
     }
     // Where each row stands; a list longer than its room scrolls, keeping the active row in view.
-    let visible = rect.shrink2(vec2(0.0, PAD));
+    let visible = Rect::from_min_max(
+        pos2(rect.left(), rect.top() + PAD + head_height),
+        pos2(rect.right(), rect.bottom() - PAD),
+    );
     let most = (size.y - rect.height()).max(0.0);
     let lay = |scroll: f32| {
         let mut rows = Vec::with_capacity(menu.items.len());
-        let mut y = rect.top() + PAD - scroll;
+        let mut y = rect.top() + PAD + head_height - scroll;
         for item in &menu.items {
             if item.separator_before {
                 y += SEPARATOR;
@@ -431,6 +479,12 @@ fn level(
         // The panel takes the keyboard's focus while it is open, and keeps the arrows.
         let panel = ui.interact(rect, panel_id, Sense::focusable_noninteractive());
         panel.widget_info(|| WidgetInfo::labeled(egui::Role::Menu, true, ""));
+        if let Some(head) = head {
+            (head.draw)(
+                ui,
+                Rect::from_min_size(rect.min, vec2(rect.width(), PAD + head_height)),
+            );
+        }
         if depth == 0 {
             if !panel.has_focus() {
                 ui.memory_mut(|m| m.request_focus(panel_id));
@@ -537,6 +591,7 @@ fn level(
             Side::End,
             4.0,
             sub,
+            None,
             None,
         );
         shown.rects.extend(below.rects);

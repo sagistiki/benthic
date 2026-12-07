@@ -77,69 +77,15 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             open_menu(&ctx, menu_id, id, if by_pointer { None } else { chosen });
         }
         let look = crate::look(ui);
-        if ui.is_rect_visible(rect) {
-            let t = &look.tokens;
-            surface(ui, &look, rect, RADIUS, Role::Well, 0.0);
-            if is_open(&ctx, menu_id) {
-                // Open, it has the Well's edge of focus.
-                let edge = mix(t.accent, mix(t.accent, Color32::WHITE, 0.28), look.night);
-                ui.painter().add(Shape::closed_line(
-                    outline(rect.shrink(0.75), RADIUS - 0.75, look.softness),
-                    Stroke::new(1.5, edge),
-                ));
-            } else if response.has_focus() {
-                focus_ring(ui, &look, rect, RADIUS);
-            }
-            // The chevrons at the end, 23 in; the chosen label from the start, 14 in.
-            let cx = if look.rtl {
-                rect.left() + 23.0
-            } else {
-                rect.right() - 23.0
-            };
-            Icon::new("chevrons-vertical").paint_on(
-                ui.painter(),
-                Rect::from_center_size(pos2(cx, rect.center().y), Vec2::splat(18.0)),
-                t.muted,
-                false,
-            );
-            if let Some(i) = chosen {
-                install_fonts(&ctx);
-                let style = TextStyle::Body;
-                let line = set_line(&ctx, &self.options[i].1, &style.font_id(), t.text, None);
-                let room = (rect.width() - 14.0 - 46.0).max(0.0);
-                let left = if look.rtl {
-                    rect.right() - 14.0 - line.width.min(room) - (line.width - line.width.min(room))
-                } else {
-                    rect.left() + 14.0
-                };
-                let area = if look.rtl {
-                    Rect::from_min_max(
-                        pos2(rect.right() - 14.0 - room, rect.top()),
-                        pos2(rect.right() - 14.0, rect.bottom()),
-                    )
-                } else {
-                    Rect::from_min_max(
-                        pos2(rect.left() + 14.0, rect.top()),
-                        pos2(rect.left() + 14.0 + room, rect.bottom()),
-                    )
-                };
-                let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(area));
-                let top = rect.center().y - line.height / 2.0;
-                for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
-                    painter.galley(pos2(left + x, top), galley.clone(), t.text);
-                }
-                crate::record::line(
-                    &ctx,
-                    pos2(left, top),
-                    &line,
-                    t.text,
-                    Some(t.well),
-                    style.size(),
-                    false,
-                    room,
-                );
-            }
-        }
+        let shown = chosen.map(|i| self.options[i].1.clone());
+        paint_field(
+            ui,
+            &look,
+            rect,
+            is_open(&ctx, menu_id),
+            response.has_focus(),
+            shown.as_deref(),
+        );
         let mut menu = Menu::new();
         for (i, (_, label)) in self.options.iter().enumerate() {
             menu = menu.item(
@@ -193,5 +139,80 @@ impl<T: PartialEq + Clone> Piece for Select<'_, T> {
     }
     fn show(&mut self, ui: &mut Ui, id: Id, rect: Rect) {
         let _ = self.draw(ui, id, rect);
+    }
+}
+
+/// The closed field of a select (and of a combobox): a Well with the chosen label from the
+/// start, 14 in, and two chevrons 23 in from the end; open, it has the Well's edge of focus.
+pub(super) fn paint_field(
+    ui: &Ui,
+    look: &crate::theme::Look,
+    rect: Rect,
+    open: bool,
+    focused: bool,
+    chosen: Option<&str>,
+) {
+    let ctx = ui.ctx().clone();
+    if !ui.is_rect_visible(rect) {
+        return;
+    }
+    let t = &look.tokens;
+    surface(ui, look, rect, RADIUS, Role::Well, 0.0);
+    if open {
+        let edge = mix(t.accent, mix(t.accent, Color32::WHITE, 0.28), look.night);
+        ui.painter().add(Shape::closed_line(
+            outline(rect.shrink(0.75), RADIUS - 0.75, look.softness),
+            Stroke::new(1.5, edge),
+        ));
+    } else if focused {
+        focus_ring(ui, look, rect, RADIUS);
+    }
+    let cx = if look.rtl {
+        rect.left() + 23.0
+    } else {
+        rect.right() - 23.0
+    };
+    Icon::new("chevrons-vertical").paint_on(
+        ui.painter(),
+        Rect::from_center_size(pos2(cx, rect.center().y), Vec2::splat(18.0)),
+        t.muted,
+        false,
+    );
+    if let Some(words) = chosen {
+        install_fonts(&ctx);
+        let style = TextStyle::Body;
+        let line = set_line(&ctx, words, &style.font_id(), t.text, None);
+        let room = (rect.width() - 14.0 - 46.0).max(0.0);
+        let left = if look.rtl {
+            rect.right() - 14.0 - line.width.min(room) - (line.width - line.width.min(room))
+        } else {
+            rect.left() + 14.0
+        };
+        let area = if look.rtl {
+            Rect::from_min_max(
+                pos2(rect.right() - 14.0 - room, rect.top()),
+                pos2(rect.right() - 14.0, rect.bottom()),
+            )
+        } else {
+            Rect::from_min_max(
+                pos2(rect.left() + 14.0, rect.top()),
+                pos2(rect.left() + 14.0 + room, rect.bottom()),
+            )
+        };
+        let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(area));
+        let top = rect.center().y - line.height / 2.0;
+        for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
+            painter.galley(pos2(left + x, top), galley.clone(), t.text);
+        }
+        crate::record::line(
+            &ctx,
+            pos2(left, top),
+            &line,
+            t.text,
+            Some(t.well),
+            style.size(),
+            false,
+            room,
+        );
     }
 }
