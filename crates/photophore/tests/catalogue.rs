@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 85] = [
+const NOT_PIECES: [&str; 90] = [
     // layout
     "Justify",
     "Align",
@@ -43,6 +43,11 @@ const NOT_PIECES: [&str; 85] = [
     "rasterise",
     "textures_kept",
     "morph_parts",
+    "morph_mask",
+    "initials_of",
+    "seed_of",
+    "blob_rgba",
+    "blob_svg",
     // widgets
     "ChipResponse",
     "Tone",
@@ -159,6 +164,7 @@ fn every_component_is_in_the_catalogue() {
         "icon",
         "widgets",
         "feedback",
+        "people",
         "overlay",
         "navigation",
         "window",
@@ -207,6 +213,7 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     let place = Place::Shows;
     let mut cues = vec!["Opening", "Drop"];
+    let team = vec![photophore::people::Avatar::of_name("Maya")];
     let (mut on, mut checked, mut level, mut view) = (true, false, 0.5_f32, View::List);
     let mut name = String::new();
     #[derive(Clone, Copy, PartialEq)]
@@ -322,6 +329,21 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     {
         Skeleton::text(3);
+    }
+    {
+        if EmptyState::new("layers", "No shows yet")
+            .detail("A show holds your cues.")
+            .action("New show", "plus")
+            .show(ui)
+        {}
+    }
+    {
+        photophore::people::Avatar::of_name("Maya Cohen")
+            .size(40.0)
+            .here(true);
+    }
+    {
+        photophore::people::AvatarGroup::new(&team).most(4);
     }
     {
         dropdown(

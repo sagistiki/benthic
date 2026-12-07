@@ -33,7 +33,7 @@
 **Files:**
 - Create: `crates/photophore/src/icon/morph.rs` (`pub(crate) fn morph(a: &[Part], b: &[Part], plan: &Plan, t: f32) -> Vec<Part>`, `Plan`, `Link { Both(usize, usize), Leave(usize, Anchor), Arrive(usize, Anchor) }`, `Anchor { Middle, Start, End, At(f32, f32) }`, `Plan::general(a, b)`); unit tests in it.
 - [ ] **Step 1: Failing tests**: `the_ends_are_the_icons` (at 0 the parts are `a`'s, at 1 `b`'s); `a_lone_part_shrinks_to_its_anchor`; `a_closed_part_bends_the_short_way` (a ring to a square: no point travels more than the square's half side); `every_pair_morphs` (RF 1: every pair of the first 40 icons and five variants, t in −0.1, 0.3, 0.5, 1.1: finite points, non-empty mask).
-- [ ] **Step 2–4:** run, implement (96 points a part; open parts reversed when nearer; a closed part to an open one is drawn open, its closing segment included), run. **Step 5:** commit "Morph of parts".
+- [ ] **Step 2–4:** run, implement (64 points a part; open parts reversed when nearer; a closed part to an open one is drawn open, its closing segment included), run. **Step 5:** commit "Morph of parts".
 
 ### Task 2: the pairs drawn by hand, `MorphIcon`
 

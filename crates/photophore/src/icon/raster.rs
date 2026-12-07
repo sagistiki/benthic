@@ -9,6 +9,12 @@ use super::geometry::{Kind, Part, solid_stroke};
 
 /// A mask of an icon: alpha only, `side` × `side` pixels, its 24-unit box scaled to fit.
 pub fn rasterise(parts: &[Part], solid: bool, side: u32) -> Vec<u8> {
+    rasterise_widths(parts, &[], solid, side)
+}
+
+/// The same, each part's lines drawn `widths[i]` as wide (1 where not given); a part at
+/// nothing is not drawn.
+pub(crate) fn rasterise_widths(parts: &[Part], widths: &[f32], solid: bool, side: u32) -> Vec<u8> {
     let side = side.clamp(1, 1024);
     let Some(mut pixmap) = Pixmap::new(side, side) else {
         return vec![0; (side * side) as usize];
@@ -25,12 +31,16 @@ pub fn rasterise(parts: &[Part], solid: bool, side: u32) -> Vec<u8> {
         blend_mode: BlendMode::Clear,
         ..Paint::default()
     };
-    for part in parts {
+    for (i, part) in parts.iter().enumerate() {
+        let scale = widths.get(i).copied().unwrap_or(1.0).clamp(0.0, 1.0);
+        if scale <= 0.02 {
+            continue;
+        }
         let Some(path) = path_of(&part.points, part.closed) else {
             continue;
         };
         let stroke = |width: f32| Stroke {
-            width,
+            width: width * scale,
             line_cap: LineCap::Round,
             line_join: LineJoin::Round,
             ..Stroke::default()

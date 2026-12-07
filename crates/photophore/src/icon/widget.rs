@@ -9,7 +9,7 @@ use egui::{
 };
 
 use super::raster::rasterise;
-use super::{MIRRORED, Variant, get, morph_parts, parts};
+use super::{MIRRORED, Variant, get, parts};
 
 /// Most icon textures kept at once; the least recently drawn go first.
 const MOST: usize = 512;
@@ -327,8 +327,8 @@ impl<'a> MorphIcon<'a> {
             self.solid,
         );
         let Some(texture) = texture(painter.ctx(), key, label, || {
-            let parts = morph_parts(from, to, step as f32 / STEPS, rtl).unwrap_or_default();
-            rasterise(&parts, solid, side)
+            super::morph_mask(from, to, step as f32 / STEPS, solid, rtl, side)
+                .unwrap_or_else(|| vec![0; (side * side) as usize])
         }) else {
             return;
         };

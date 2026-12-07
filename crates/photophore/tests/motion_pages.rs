@@ -1412,3 +1412,38 @@ fn a_second_swipe_right_after_the_first() {
     h.run();
     assert_eq!(h.state().page, 0, "the second swipe is not lost");
 }
+
+// ---- After the review of 3c ----
+
+#[test]
+fn a_leaving_page_keeps_its_look_whatever_the_disabled_fade() {
+    // An app whose disabled things do not fade at all (egui's disabled_alpha at 1).
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, s: &mut (usize, Vec<(usize, bool)>)| {
+                photophore::install(ui.ctx(), Theme::default());
+                ui.ctx()
+                    .all_styles_mut(|st| st.visuals.disabled_alpha = 1.0);
+                s.1.clear();
+                let (k, seen) = (s.0, &mut s.1);
+                Pages::new(&k).show(ui, |ui, k| {
+                    let id = ui.scope_id().with("on");
+                    let rect = ui.allocate_space(vec2(80.0, 30.0)).1;
+                    let (_, state) = photophore::widgets::control(ui, id, rect, true);
+                    seen.push((*k, state.enabled));
+                });
+            },
+            (0usize, Vec::new()),
+        );
+    h.run();
+    h.state_mut().0 = 1;
+    h.step();
+    assert!(
+        h.state().1.contains(&(0, true)),
+        "the leaving page's control looks enabled: {:?}",
+        h.state().1
+    );
+}

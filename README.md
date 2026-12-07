@@ -31,10 +31,11 @@ An open design and motion system for Rust interfaces, as a layer on egui. Soft s
 
 1. **Picked 7.12** (rows 47–56 of `docs/design-decisions.md`): sheet Inset, popover Card with a point, menu bar Plain, combobox Search in the list, stepper Ends, range Bar with values, tags Solid, drop Dashed, shortcut Keycaps, window frame Unified. **Waiting for Sagi:** Divider and Chip (built without an option round); the disabled Secondary button (grey now, or keep its plate); the Satin accent's changed sheen.
 2. **Phase 2:** design approved (`docs/superpowers/specs/2026-12-07-phase-2-app-structure-design.md`); 2a done (plan `docs/superpowers/plans/2026-12-07-phase-2a-overlays.md`); 2b done (plan `docs/superpowers/plans/2026-12-07-phase-2b-structure.md`); 2c done (plan `docs/superpowers/plans/2026-12-07-phase-2c-input.md`); 2d done (plan `docs/superpowers/plans/2026-12-07-phase-2d-picked.md`); 2e done (plan `docs/superpowers/plans/2026-12-07-phase-2e-frame.md`); 2f done (plan `docs/superpowers/plans/2026-12-07-phase-2f-close.md`): phase 2 complete, 0.2.
-3. **Phase 3 (motion):** five video boards picked (rows 59–63: Shared axis, Slide, Follow, Lift, Morph); design `docs/superpowers/specs/2026-12-07-phase-3-motion-design.md`; phase 3 COMPLETE as 0.3.0 (plans 3a, 3b, 3c in `docs/superpowers/plans/`). Next, in the order Sagi chooses: 4 the inspector, tables, empty states and avatars, 5 glass, 6 the node graph and docking. After phase 3, in the order Sagi chooses: 4 the inspector, tables, empty states and avatars, 5 glass, 6 the node graph and docking.
-4. Beside the plans: more icon blocks, shown to Sagi as sheets (`../squircle-ui/scripts/03_icon_block_sheet.py`).
+3. **Phase 3 (motion):** five video boards picked (rows 59–63: Shared axis, Slide, Follow, Lift, Morph); design `docs/superpowers/specs/2026-12-07-phase-3-motion-design.md`; phase 3 COMPLETE as 0.3.0 (plans 3a, 3b, 3c in `docs/superpowers/plans/`). Then, in the order Sagi chooses: 5 glass, 6 the node graph and docking.
+4. **Phase 4 (information):** design `docs/superpowers/specs/2026-12-08-phase-4-information-design.md` (every look already picked: rows 34, 37, 39, 41, 42); 4a under way (plan `docs/superpowers/plans/2026-12-08-phase-4a-people.md`: avatars, blob avatars, empty state built; the gallery page left), then 4b table, 4c inspector, 4d charts and 0.4.
+5. Beside the plans: more icon blocks, shown to Sagi as sheets (`../squircle-ui/scripts/03_icon_block_sheet.py`).
 - `crates/photophore-check/`: the check for agents (a development dependency for apps). `skills/photophore/`: the skill.
-- `crates/photophore/` was an empty 0.0.0 package holding the name; it is now the kit (0.2.0, not published). Going public waits for Sagi's word.
+- `crates/photophore/` was an empty 0.0.0 package holding the name; it is now the kit (0.3.0, not published). Going public waits for Sagi's word.
 
 ## Files
 

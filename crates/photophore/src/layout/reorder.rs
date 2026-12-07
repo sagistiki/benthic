@@ -2,7 +2,7 @@
 //! its start. The held row rises off the list (a shadow, a touch larger) and follows the
 //! pointer; the others slide aside on the spring; letting go settles it in its place.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
 
 use egui::accesskit::Role;
@@ -150,9 +150,10 @@ impl<'a, T: Hash> Reorder<'a, T> {
         }
         // A page leaving draws the list as it was and takes nothing.
         let inert = crate::motion::pages::is_inert(ui);
-        kept.heights.retain(|k, _| keys.contains(k));
-        kept.tops.retain(|k, _| keys.contains(k));
-        kept.lift.retain(|k, _| keys.contains(k));
+        let live: HashSet<RowKey> = keys.iter().copied().collect();
+        kept.heights.retain(|k, _| live.contains(k));
+        kept.tops.retain(|k, _| live.contains(k));
+        kept.lift.retain(|k, _| live.contains(k));
         if kept.drag.is_some_and(|d| !keys.contains(&d.key)) {
             kept.drag = None;
         }
@@ -237,7 +238,13 @@ impl<'a, T: Hash> Reorder<'a, T> {
                 } else {
                     0.0
                 };
-                if near != 0.0 {
+                // Only a real scroll area around (not pages that only call themselves one):
+                // egui's scroll goes to whichever scroll area ends next.
+                let in_scroll = ui.stack().iter().any(|frame| {
+                    frame.kind() == Some(egui::UiKind::ScrollArea)
+                        && !frame.tags().contains(crate::motion::pages::PAGES)
+                });
+                if near != 0.0 && in_scroll {
                     ui.scroll_with_delta_animation(
                         vec2(0.0, near * EDGE_SPEED * dt),
                         egui::style::ScrollAnimation::none(),
@@ -456,12 +463,15 @@ fn realign(kept: &mut Kept, old: &[RowKey], new: &[RowKey]) {
                 i += 1;
             }
         }
-    } else {
-        // Too long to match: rows keep their keys.
-        for k in old {
-            if new.contains(k) {
-                to_new.insert(*k, *k);
-            }
+    }
+    // A row the walk left out keeps its own key when that is still in the list: only equal
+    // rows (one hash, several keys) need the walk to tell them apart. (Past the walk's size,
+    // every row keeps its key.)
+    let in_new: HashSet<RowKey> = new.iter().copied().collect();
+    let taken: HashSet<RowKey> = to_new.values().copied().collect();
+    for k in old {
+        if !to_new.contains_key(k) && in_new.contains(k) && !taken.contains(k) {
+            to_new.insert(*k, *k);
         }
     }
     let carry = |map: &HashMap<RowKey, Spring>| {

@@ -69,7 +69,7 @@ fn top(h: &Harness<'_, L>, name: &str) -> f32 {
     h.get_by_label(name).rect().top()
 }
 
-fn press(h: &mut Harness<'static, L>, at: Pos2) {
+fn press<S>(h: &mut Harness<'static, S>, at: Pos2) {
     h.event(Event::PointerMoved(at));
     h.step();
     h.event(Event::PointerButton {
@@ -82,7 +82,7 @@ fn press(h: &mut Harness<'static, L>, at: Pos2) {
 }
 
 /// The pointer, still pressed, moving `dy` a frame for `frames` frames.
-fn carry(h: &mut Harness<'static, L>, from: Pos2, dy: f32, frames: usize) -> Pos2 {
+fn carry<S>(h: &mut Harness<'static, S>, from: Pos2, dy: f32, frames: usize) -> Pos2 {
     let mut at = from;
     for _ in 0..frames {
         at.y += dy;
@@ -92,7 +92,7 @@ fn carry(h: &mut Harness<'static, L>, from: Pos2, dy: f32, frames: usize) -> Pos
     at
 }
 
-fn release(h: &mut Harness<'static, L>, at: Pos2) {
+fn release<S>(h: &mut Harness<'static, S>, at: Pos2) {
     h.event(Event::PointerButton {
         pos: at,
         button: PointerButton::Primary,
@@ -764,4 +764,86 @@ fn a_list_in_a_leaving_page_takes_nothing() {
     assert!(h.query_by_label("Opening").is_some(), "still leaving");
     h.run();
     assert_eq!(h.state().1, CUES, "a leaving list changes nothing");
+}
+
+// ---- After the review of 3c ----
+
+#[test]
+fn the_app_reversing_the_list_slides_every_row() {
+    let mut h = list(Theme::default(), &CUES);
+    h.run();
+    let before: Vec<f32> = CUES.iter().map(|n| top(&h, n)).collect();
+    h.state_mut().then = Some(|items| items.reverse());
+    h.step();
+    h.step();
+    for (i, name) in CUES.iter().enumerate() {
+        let now = top(&h, name);
+        let end = before[CUES.len() - 1 - i];
+        assert!(
+            (now - end).abs() > 1.0 && (now - before[i]).abs() > 0.1,
+            "{name} slides from {} to {end}: at {now}",
+            before[i]
+        );
+    }
+    h.run();
+}
+
+#[test]
+fn the_app_sorting_under_a_drag_keeps_the_row_in_hand() {
+    let mut h = list(Theme::default(), &CUES);
+    h.run();
+    let at = grip(&h, "Drop");
+    press(&mut h, at);
+    let at = carry(&mut h, at, 2.0, 10);
+    h.state_mut().then = Some(|items| items.sort());
+    let at = carry(&mut h, at, 0.0, 6);
+    assert!(held_card(&h).is_some(), "still held");
+    release(&mut h, at);
+    h.run();
+}
+
+#[test]
+fn edge_scrolling_needs_a_scroll_area() {
+    // A list in a plain area, and a long scroll area drawn after it.
+    let mut h = Harness::builder()
+        .with_size(vec2(500.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(200)
+        .build_ui_state(
+            |ui: &mut Ui, items: &mut Vec<&'static str>| {
+                photophore::install(ui.ctx(), Theme::default());
+                let mut child = ui.new_child(
+                    UiBuilder::new()
+                        .max_rect(Rect::from_min_size(pos2(100.0, 300.0), vec2(140.0, 200.0))),
+                );
+                Reorder::new(items).show(&mut child, |ui, item| {
+                    ui.add(Text::new(item));
+                });
+                let mut other = ui.new_child(
+                    UiBuilder::new()
+                        .max_rect(Rect::from_min_size(pos2(250.0, 10.0), vec2(200.0, 200.0))),
+                );
+                egui::ScrollArea::vertical()
+                    .id_salt("other")
+                    .show(&mut other, |ui| {
+                        for i in 0..60 {
+                            ui.add(Text::new(&format!("Line {i}")));
+                        }
+                    });
+            },
+            CUES.to_vec(),
+        );
+    h.run();
+    let first = h.get_by_label("Line 0").rect().top();
+    let at = pos2(116.0, h.get_by_label("Encore").rect().center().y);
+    press(&mut h, at);
+    // Down to the window's bottom edge, and held there.
+    let at = carry(&mut h, at, 6.0, 12);
+    let at = carry(&mut h, pos2(at.x, 496.0), 0.0, 40);
+    assert!(
+        (h.get_by_label("Line 0").rect().top() - first).abs() < 0.5,
+        "the other scroll area stays"
+    );
+    release(&mut h, at);
+    h.run();
 }

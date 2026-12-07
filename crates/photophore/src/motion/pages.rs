@@ -453,7 +453,9 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
         // lets the rest of a scroll through (egui chains only to a scroll area's ancestors).
         let mut scope = UiBuilder::new().id_salt(id);
         if history {
-            scope = scope.ui_stack_info(egui::UiStackInfo::new(egui::UiKind::ScrollArea));
+            let mut info = egui::UiStackInfo::new(egui::UiKind::ScrollArea);
+            info.tags.insert(PAGES, None);
+            scope = scope.ui_stack_info(info);
         }
         let inner = ui.scope_builder(scope, |ui| {
             let area = ui.available_rect_before_wrap();
@@ -653,6 +655,10 @@ fn follow<'k, K>(
     ]
 }
 
+/// The tag of pages with a history, which call themselves a scroll area (for egui's chaining)
+/// but scroll nothing.
+pub(crate) const PAGES: &str = "photophore-pages";
+
 /// The tag of an inert page: disabled only so that it takes nothing, not to look disabled.
 pub(crate) const INERT: &str = "photophore-inert";
 
@@ -678,7 +684,13 @@ pub(crate) fn inert_but_enabled(ui: &Ui) -> bool {
     else {
         return false;
     };
-    ui.opacity() > page * ui.visuals().disabled_alpha() * 1.001
+    let fade = ui.visuals().disabled_alpha();
+    if fade > 0.99 {
+        // Disabled things do not fade in this app: nothing tells the app's own apart, so
+        // the leaving page keeps its look throughout.
+        return true;
+    }
+    ui.opacity() > page * fade * 1.001
 }
 
 fn hashed<T: Hash + ?Sized>(v: &T) -> u64 {

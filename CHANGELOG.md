@@ -2,6 +2,10 @@
 
 Photophore UI, an open design and motion kit for Rust on egui. Local only so far; nothing published.
 
+## Unreleased (phase 4, under way)
+
+- `photophore::people`: `Avatar` (Disc: initials, a colour from the name, a dot for who is here, blob characters from the approved engine) and `AvatarGroup`; `photophore::feedback::EmptyState`. (In the 0.3.0 tag already, not yet in a release of their own.)
+
 ## 0.3.0 (2026-12-08): motion
 
 Built from the five video boards Sagi picked (`docs/design-decisions.md`, rows 59–63); every sub-phase reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-3.md`).

@@ -84,10 +84,19 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Loader::new().size(20.0)`
 - **`Skeleton`**: A place that waits for its content (Wash): text lines, a circle, a block, in a soft grey crossed by one slow band.
   `Skeleton::text(3)`
+- **`EmptyState`**: What would be here, and the one thing to do about it, on a raised card: a tinted tile with an icon, a title, one line, a primary button.
+  `if EmptyState::new("layers", "No shows yet").detail("A show holds your cues.").action("New show", "plus").show(ui) { }`
 - **`mark`**: Tells a button how what it started went (Mark): its label becomes a check, or a cross on red, for 1.2 s.
   `mark(ctx, response.id, Outcome::Good)`
 - **`Toasts`**: Messages that come and go (Card): info, good, care, bad; an action; a job line.
   `Toasts::push(ctx, Toast::good("Show saved")); Toasts::show(ctx);`
+
+## `photophore::people`
+
+- **`Avatar`**: A person as a disc (Disc): initials on a tint of their colour, from a name always the same; a green dot for who is here; or a blob character.
+  `Avatar::of_name("Maya Cohen").size(40.0).here(true)`
+- **`AvatarGroup`**: People one over the other from the reading start, and how many more.
+  `AvatarGroup::new(&team).most(4)`
 
 ## `photophore::overlay`
 

@@ -2,7 +2,7 @@
 
 use egui::{Ui, vec2};
 use egui_kittest::{Harness, SnapshotResults};
-use photophore::icon::{Icon, MorphIcon, Variant, morph_parts, rasterise, textures_kept};
+use photophore::icon::{Icon, MorphIcon, Variant, morph_mask, morph_parts, textures_kept};
 use photophore::theme::{Mode, Theme};
 
 const PAIRS: [(&str, Variant, &str, Variant); 8] = [
@@ -20,9 +20,9 @@ fn ink(mask: &[u8]) -> f32 {
     mask.iter().map(|a| *a as f32 / 255.0).sum()
 }
 
+/// What `MorphIcon` draws at the moment `t`, at 48 pixels.
 fn mask(from: (&str, Variant), to: (&str, Variant), t: f32, solid: bool, rtl: bool) -> Vec<u8> {
-    let parts = morph_parts(from, to, t, rtl).expect("both icons are in the set");
-    rasterise(&parts, solid, 48)
+    morph_mask(from, to, t, solid, rtl, 48).expect("both icons are in the set")
 }
 
 #[test]
@@ -65,12 +65,9 @@ fn the_pairs_go_either_way() {
 #[test]
 fn a_morph_starts_and_ends_near_its_icons() {
     for (a, va, b, vb) in PAIRS {
-        // (Play to pause splits the triangle in two, as on the board: in the fine style the
-        // split shows as a line from the first moment, so it is checked solid.)
-        let solid = a == "play";
         for (t, end) in [(0.02, (a, va)), (0.98, (b, vb))] {
-            let near = mask((a, va), (b, vb), t, solid, false);
-            let icon = mask(end, end, 0.0, solid, false);
+            let near = mask((a, va), (b, vb), t, false, false);
+            let icon = mask(end, end, 0.0, false, false);
             let differ = near
                 .iter()
                 .zip(&icon)
@@ -170,4 +167,138 @@ fn morphs_look_like_this() {
     h.snapshot("morph_pairs");
     results.extend_harness(&mut h);
     results.unwrap();
+}
+
+// ---- After the review of 3c ----
+
+fn differ(a: &[u8], b: &[u8]) -> usize {
+    a.iter()
+        .zip(b)
+        .filter(|(p, q)| (**p as i32 - **q as i32).abs() > 128)
+        .count()
+}
+
+#[test]
+fn nothing_pops_as_a_morph_ends() {
+    for (a, va, b, vb) in PAIRS {
+        for solid in [false, true] {
+            for (from, to) in [((a, va), (b, vb)), ((b, vb), (a, va))] {
+                let last = mask(from, to, 63.0 / 64.0, solid, false);
+                let end = mask(to, to, 0.0, solid, false);
+                assert!(
+                    differ(&last, &end) < last.len() / 60,
+                    "{} to {} (solid {solid}) pops at its end: {}",
+                    from.0,
+                    to.0,
+                    differ(&last, &end)
+                );
+                let first = mask(from, to, 1.0 / 64.0, solid, false);
+                let start = mask(from, from, 0.0, solid, false);
+                assert!(
+                    differ(&first, &start) < first.len() / 60,
+                    "{} to {} (solid {solid}) pops at its start: {}",
+                    from.0,
+                    to.0,
+                    differ(&first, &start)
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn the_rays_are_gone_by_halfway() {
+    let parts = morph_parts(
+        ("sun", Variant::Plain),
+        ("moon", Variant::Plain),
+        0.5,
+        false,
+        false,
+    )
+    .unwrap();
+    assert_eq!(parts.len(), 1, "only the sun's ring, bending into the moon");
+}
+
+#[test]
+fn off_icons_morph_as_the_slash() {
+    for (base, off) in [
+        ("eye", "eye-off"),
+        ("volume", "volume-off"),
+        ("bell", "bell-off"),
+    ] {
+        let by_name = morph_parts(
+            (base, Variant::Plain),
+            (off, Variant::Plain),
+            0.4,
+            false,
+            false,
+        );
+        let by_variant = morph_parts(
+            (base, Variant::Plain),
+            (base, Variant::Slashed),
+            0.4,
+            false,
+            false,
+        );
+        let points = |p: Option<Vec<photophore::icon::Part>>| {
+            p.unwrap().into_iter().map(|p| p.points).collect::<Vec<_>>()
+        };
+        assert_eq!(points(by_name), points(by_variant), "{off}");
+    }
+}
+
+#[test]
+fn overshoot_keeps_the_play_halves_apart() {
+    let parts = morph_parts(
+        ("play", Variant::Plain),
+        ("pause", Variant::Plain),
+        -0.16,
+        true,
+        false,
+    )
+    .unwrap();
+    let most = parts
+        .iter()
+        .flat_map(|p| p.points.iter())
+        .map(|p| p.0)
+        .fold(f32::MIN, f32::max);
+    assert!(most <= 7.9, "no corner past the tip: {most}");
+}
+
+#[test]
+fn any_icons_morph() {
+    let names: Vec<&str> = photophore::icon::names().collect();
+    let n = names.len();
+    let variants = [
+        Variant::Plain,
+        Variant::Slashed,
+        Variant::Badged,
+        Variant::Circle,
+    ];
+    for (i, from) in names.iter().enumerate() {
+        for step in [5usize, 17] {
+            let to = names[(i * step + 1) % n];
+            for (k, t) in [-0.25, 0.5, 1.25].into_iter().enumerate() {
+                let rtl = (i + k) % 2 == 0;
+                let m = morph_mask(
+                    (from, variants[i % 4]),
+                    (to, variants[(i + k) % 4]),
+                    t,
+                    k == 1,
+                    rtl,
+                    24,
+                )
+                .unwrap();
+                assert!(m.iter().any(|a| *a > 0), "{from} to {to} at {t}");
+            }
+        }
+    }
+    for (a, va, b, vb) in PAIRS {
+        for t in [-0.25, 1.0 / 64.0, 0.5, 63.0 / 64.0, 1.25] {
+            for rtl in [false, true] {
+                let m = morph_mask((a, va), (b, vb), t, false, rtl, 24).unwrap();
+                assert!(m.iter().any(|x| *x > 0), "{a} to {b} at {t}");
+            }
+        }
+    }
 }

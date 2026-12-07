@@ -76,23 +76,65 @@ fn turned(name: &str, mut parts: Vec<Part>, rtl: bool) -> Vec<Part> {
     parts
 }
 
-/// The parts of the moment `t` (0 the first icon, 1 the second) of one icon bending into
-/// another (Morph): exactly the icons at 0 and 1. `None` when either is not in the set.
-pub fn morph_parts(
+/// An icon by its name as it is drawn: "eye-off" is "eye" with its slash, so the two morph
+/// alike.
+fn as_drawn(name: &str, variant: Variant) -> (&str, Variant) {
+    if variant == Variant::Plain
+        && let Some(base) = name.strip_suffix("-off")
+        && let Some(def) = get(base)
+    {
+        return (def.name, Variant::Slashed);
+    }
+    (name, variant)
+}
+
+/// The moment `t` of a morph: its parts and how wide each is drawn.
+fn moment(
     from: (&str, Variant),
     to: (&str, Variant),
     t: f32,
+    solid: bool,
     rtl: bool,
-) -> Option<Vec<Part>> {
+) -> Option<(Vec<Part>, Vec<f32>)> {
+    let (from, to) = (as_drawn(from.0, from.1), as_drawn(to.0, to.1));
     let (da, db) = (get(from.0)?, get(to.0)?);
     let a = turned(from.0, parts(da, from.1), rtl);
     let b = turned(to.0, parts(db, to.1), rtl);
     if t == 0.0 {
-        return Some(a);
+        let n = a.len();
+        return Some((a, vec![1.0; n]));
     }
     if t == 1.0 {
-        return Some(b);
+        let n = b.len();
+        return Some((b, vec![1.0; n]));
     }
-    let (a, b, plan) = morph::plan_for(from, to, a, b);
+    let (a, b, plan) = morph::plan_for(from, to, a, b, solid);
     Some(morph::morph(&a, &b, &plan, t))
+}
+
+/// The parts of the moment `t` (0 the first icon, 1 the second) of one icon bending into
+/// another (Morph), in the fine or the solid style: exactly the icons at 0 and 1. `None` when
+/// either is not in the set. (Parts that shrink away are also drawn thinner; `morph_mask`
+/// draws them so.)
+pub fn morph_parts(
+    from: (&str, Variant),
+    to: (&str, Variant),
+    t: f32,
+    solid: bool,
+    rtl: bool,
+) -> Option<Vec<Part>> {
+    moment(from, to, t, solid, rtl).map(|(parts, _)| parts)
+}
+
+/// The moment `t` of a morph drawn as `MorphIcon` draws it: an alpha mask of `side` pixels.
+pub fn morph_mask(
+    from: (&str, Variant),
+    to: (&str, Variant),
+    t: f32,
+    solid: bool,
+    rtl: bool,
+    side: u32,
+) -> Option<Vec<u8>> {
+    let (parts, widths) = moment(from, to, t, solid, rtl)?;
+    Some(raster::rasterise_widths(&parts, &widths, solid, side))
 }

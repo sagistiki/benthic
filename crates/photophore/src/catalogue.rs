@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 53] = [
+static CATALOGUE: [Entry; 56] = [
     e(
         "Row",
         "layout",
@@ -184,6 +184,24 @@ static CATALOGUE: [Entry; 53] = [
         "feedback",
         "A place that waits for its content (Wash): text lines, a circle, a block, in a soft grey crossed by one slow band",
         "Skeleton::text(3)",
+    ),
+    e(
+        "EmptyState",
+        "feedback",
+        "What would be here, and the one thing to do about it, on a raised card: a tinted tile with an icon, a title, one line, a primary button",
+        "if EmptyState::new(\"layers\", \"No shows yet\").detail(\"A show holds your cues.\").action(\"New show\", \"plus\").show(ui) { }",
+    ),
+    e(
+        "Avatar",
+        "people",
+        "A person as a disc (Disc): initials on a tint of their colour, from a name always the same; a green dot for who is here; or a blob character",
+        "Avatar::of_name(\"Maya Cohen\").size(40.0).here(true)",
+    ),
+    e(
+        "AvatarGroup",
+        "people",
+        "People one over the other from the reading start, and how many more",
+        "AvatarGroup::new(&team).most(4)",
     ),
     e(
         "mark",
@@ -365,6 +383,7 @@ pub fn components_markdown() -> String {
         "icon",
         "widgets",
         "feedback",
+        "people",
         "overlay",
         "navigation",
         "window",
