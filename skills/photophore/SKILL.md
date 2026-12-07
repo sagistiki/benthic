@@ -11,9 +11,9 @@ A kit on egui 0.38: install a theme once, build screens from its pieces, check t
 
 ```toml
 [dependencies]
-photophore = "0.1"
+photophore = "0.2"
 [dev-dependencies]
-photophore-check = "0.1"
+photophore-check = "0.2"
 ```
 
 ```rust
