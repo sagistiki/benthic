@@ -164,3 +164,53 @@ fn range_looks_like_this() {
     }
     results.unwrap();
 }
+
+fn handles_at(start: (f32, f32)) -> Harness<'static, (f32, f32)> {
+    Harness::builder()
+        .with_size(vec2(400.0, 160.0))
+        .with_max_steps(64)
+        .build_ui_state(
+            |ui: &mut Ui, s: &mut (f32, f32)| {
+                photophore::install(ui.ctx(), Theme::default());
+                ui.put(
+                    AT,
+                    RangeSlider::new(&mut s.0, &mut s.1, 0.0..=100.0)
+                        .step(1.0)
+                        .label("Price"),
+                );
+            },
+            start,
+        )
+}
+
+#[test]
+fn close_values_draw_their_handles_in_order() {
+    for start in [(50.0, 50.0), (50.0, 52.0), (0.0, 0.0), (100.0, 100.0)] {
+        let mut h = handles_at(start);
+        h.run();
+        let (low, high) = (
+            h.get_by_label("Minimum").rect(),
+            h.get_by_label("Maximum").rect(),
+        );
+        assert!(
+            low.center().x < high.center().x,
+            "{start:?}: {low:?} {high:?}"
+        );
+        assert!(
+            AT.contains_rect(low) && AT.contains_rect(high),
+            "{start:?} inside the bar"
+        );
+    }
+}
+
+#[test]
+fn a_click_on_a_handle_keeps_its_value() {
+    let mut h = handles_at((20.0, 60.0));
+    h.run();
+    let at = h.get_by_label("Minimum").rect().center();
+    press(&h, at, true);
+    h.run();
+    press(&h, at, false);
+    h.run();
+    assert_eq!(*h.state(), (20.0, 60.0));
+}

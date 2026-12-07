@@ -131,7 +131,12 @@ impl<'a> MenuBar<'a> {
             } else if !this_open && (resp.clicked() || by_keys) {
                 let active = if by_pointer { None } else { first(menu) };
                 open_menu(&ctx, menu_id(i), tid, active);
-            } else if open.is_some() && !this_open && resp.hovered() {
+            } else if open.is_some()
+                && !this_open
+                && resp.hovered()
+                && ctx.input(|i| i.pointer.delta() != Vec2::ZERO)
+            {
+                // (Only a pointer that moves takes the menu along: a resting one does not.)
                 open_menu(&ctx, menu_id(i), tid, None);
             }
             titles.push((r, resp));

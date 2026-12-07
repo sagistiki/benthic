@@ -74,10 +74,14 @@ impl<'a> FileDrop<'a> {
         let look = crate::look(ui);
         let t = look.tokens;
         let over = ctx.input(|i| !i.raw.hovered_files.is_empty());
-        // Dropped here (or anywhere, when the pointer is not known).
-        let here = ctx
-            .input(|i| i.pointer.latest_pos())
-            .is_none_or(|p| rect.contains(p));
+        // How many zones there are: counted as they are drawn, the last frame's count kept.
+        let zones = zones(&ctx);
+        // Dropped here: under the pointer, or, when the pointer is not known (an OS drag sends
+        // no moves), only when this is the one zone; with more, the files stay for the app.
+        let here = match ctx.input(|i| i.pointer.latest_pos()) {
+            Some(p) => rect.contains(p),
+            None => zones <= 1,
+        };
         let files = if here {
             ctx.input_mut(|i| std::mem::take(&mut i.raw.dropped_files))
         } else {
@@ -216,4 +220,26 @@ impl FileDrop<'_> {
                 .unwrap_or_default()
         })
     }
+}
+
+/// Counts this zone, and says how many zones the last frame drew.
+fn zones(ctx: &egui::Context) -> usize {
+    #[derive(Clone, Copy, Default)]
+    struct Count {
+        frame: u64,
+        now: usize,
+        last: usize,
+    }
+    let frame = ctx.cumulative_frame_nr();
+    let key = Id::unique("photophore-drop-zones");
+    ctx.data_mut(|d| {
+        let c = d.get_temp_mut_or_default::<Count>(key);
+        if c.frame != frame {
+            c.last = c.now;
+            c.now = 0;
+            c.frame = frame;
+        }
+        c.now += 1;
+        c.last.max(c.now)
+    })
 }

@@ -79,12 +79,6 @@ impl<'a> Popover<'a> {
             rtl,
             GAP,
         );
-        if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
-            || clicked_outside(ctx, card, opener.rect)
-        {
-            close(ctx, id);
-            return false;
-        }
         let above = card.bottom() <= opener.rect.top();
         let label = self.label.to_owned();
         show_floating(ctx, id, card, false, |ui| {
@@ -125,6 +119,20 @@ impl<'a> Popover<'a> {
                 ui.ctx().request_repaint();
             }
         });
+        // Closing, after what is in it had its turn: Escape not taken by a list it opened;
+        // a press outside it that is not on something floating over it (that list).
+        let floating_over = |p: egui::Pos2| {
+            ctx.layer_id_at(p)
+                .is_some_and(|l| l.order == egui::Order::Foreground && l.id != id)
+        };
+        let outside = clicked_outside(ctx, card, opener.rect)
+            && !ctx
+                .input(|i| i.pointer.press_origin())
+                .is_some_and(floating_over);
+        if outside || ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+            close(ctx, id);
+            return false;
+        }
         true
     }
 }

@@ -140,7 +140,8 @@ impl<'a> TagField<'a> {
                 i.events
                     .iter()
                     .filter_map(|e| match e {
-                        egui::Event::Text(t) => Some(t.clone()),
+                        // (What is pasted goes in as if typed.)
+                        egui::Event::Text(t) | egui::Event::Paste(t) => Some(t.clone()),
                         _ => None,
                     })
                     .collect()

@@ -201,3 +201,19 @@ fn menubar_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn arrows_win_over_a_resting_pointer() {
+    let mut h = page(Theme::default());
+    h.run();
+    title(&h, "File").click();
+    h.run();
+    assert!(h.query_by_label("New").is_some());
+    h.key_press(Key::ArrowRight);
+    h.run();
+    assert!(h.query_by_label("Undo").is_some(), "Right moved on");
+    assert!(
+        h.query_by_label("New").is_none(),
+        "the pointer resting on File did not bring it back"
+    );
+}

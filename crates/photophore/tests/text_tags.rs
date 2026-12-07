@@ -182,3 +182,18 @@ fn tags_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn paste_adds_tags() {
+    let mut h = focused(&[]);
+    h.event(Event::Paste("Techno, House".into()));
+    h.run();
+    assert_eq!(
+        h.state().0,
+        vec!["Techno".to_string()],
+        "what ends with a comma is added"
+    );
+    h.key_press(Key::Enter);
+    h.run();
+    assert_eq!(h.state().0, vec!["Techno".to_string(), "House".to_string()]);
+}

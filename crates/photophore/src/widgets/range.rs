@@ -47,6 +47,9 @@ pub struct RangeSlider<'a> {
 struct Held {
     /// Which handle a press took: 0 the low, 1 the high.
     which: Option<usize>,
+    /// How far its value stood from the pointer when it was taken (a handle taken by itself
+    /// keeps its value; a press on the bar takes the nearer one to the pointer).
+    offset: f32,
 }
 
 impl<'a> RangeSlider<'a> {
@@ -151,6 +154,34 @@ impl<'a> RangeSlider<'a> {
             let f = (x - rect.left()) / rect.width().max(1.0);
             lo + span * if rtl { 1.0 - f } else { f }
         };
+        // The fill between the values, never shorter than both handles' room and kept inside the
+        // bar; each handle 7 inside its end of the fill, and its 24-wide place inside the bar.
+        let geometry = |a: f32, b: f32| {
+            let (xa, xb) = (x_of(a), x_of(b));
+            let room = rect.shrink2(vec2(FILL_IN, 0.0));
+            let least = (2.0 * HANDLE_IN + HANDLE.x).min(room.width());
+            let (mut left, mut right) = (xa.min(xb), xa.max(xb));
+            if right - left < least {
+                let mid = (left + right) / 2.0;
+                left = mid - least / 2.0;
+                right = mid + least / 2.0;
+            }
+            let shift = (room.left() - left).max(0.0) - (right - room.right()).max(0.0);
+            let (left, right) = (left + shift, right + shift);
+            let fill =
+                Rect::from_x_y_ranges(left..=right, rect.top() + FILL_IN..=rect.bottom() - FILL_IN);
+            let (low, high) = if rtl {
+                (right - HANDLE_IN, left + HANDLE_IN)
+            } else {
+                (left + HANDLE_IN, right - HANDLE_IN)
+            };
+            (fill, [low, high])
+        };
+        let place = |x: f32| {
+            let half = 12.0f32.min(rect.width() / 2.0);
+            let c = x.clamp(rect.left() + half, rect.right() - half);
+            Rect::from_center_size(pos2(c, rect.center().y), vec2(2.0 * half, HIGH))
+        };
         // The bar takes the presses; the handles take the keyboard.
         let mut response = ui.interact(rect, id, Sense::CLICK | Sense::DRAG);
         let ids = [
@@ -164,17 +195,31 @@ impl<'a> RangeSlider<'a> {
             held.which = None;
         }
         if down && let Some(p) = ctx.input(|i| i.pointer.interact_pos()) {
-            let which = *held.which.get_or_insert_with(|| {
-                let v = v_of(p.x);
-                // The nearer one; past the high one it is the high one.
-                if (v - a).abs() < (v - b).abs() || v < a {
-                    0
-                } else {
-                    1
-                }
-            });
+            if held.which.is_none() {
+                let (_, at) = geometry(a, b);
+                let on = (0..2).find(|&k| place(at[k]).contains(p));
+                let (which, offset) = match on {
+                    // A handle taken by itself keeps its value under the pointer.
+                    Some(k) => (k, if k == 0 { a } else { b } - v_of(p.x)),
+                    None => {
+                        let v = v_of(p.x);
+                        // The nearer one; past the high one it is the high one.
+                        let k = if (v - a).abs() < (v - b).abs() || v < a {
+                            0
+                        } else {
+                            1
+                        };
+                        (k, 0.0)
+                    }
+                };
+                held = Held {
+                    which: Some(which),
+                    offset,
+                };
+            }
+            let which = held.which.unwrap_or(0);
             ctx.memory_mut(|m| m.request_focus(ids[which]));
-            let v = self.settle(v_of(p.x));
+            let v = self.settle(v_of(p.x) + held.offset);
             if which == 0 {
                 a = v.min(b);
             } else {
@@ -234,22 +279,10 @@ impl<'a> RangeSlider<'a> {
         }
         ctx.data_mut(|d| d.insert_temp(key, held));
 
-        // The handles' places: 7 inside their ends of the fill.
-        let (xa, xb) = (x_of(a), x_of(b));
-        let (left, right) = (xa.min(xb), xa.max(xb));
-        let inward = |x: f32, low: bool| {
-            let toward = if (low && !rtl) || (!low && rtl) {
-                1.0
-            } else {
-                -1.0
-            };
-            x + toward * HANDLE_IN
-        };
-        let handles = [inward(xa, true), inward(xb, false)];
+        let (fill, handles) = geometry(a, b);
         let names = [self.names.0, self.names.1];
         for k in 0..2 {
-            let r = Rect::from_center_size(pos2(handles[k], rect.center().y), vec2(24.0, HIGH));
-            let h = ui.interact(r, ids[k], Sense::focusable_noninteractive());
+            let h = ui.interact(place(handles[k]), ids[k], Sense::focusable_noninteractive());
             let (name, v) = (names[k].to_owned(), if k == 0 { a } else { b });
             h.widget_info(|| WidgetInfo::slider(true, v as f64, name.clone()));
             ctx.accesskit_node_builder(ids[k], |n| {
@@ -264,11 +297,6 @@ impl<'a> RangeSlider<'a> {
 
         if ui.is_rect_visible(rect) {
             hollow(ui, &look, rect, RADIUS, t.well);
-            let fill = Rect::from_x_y_ranges(
-                left..=right.max(left + 2.0 * HANDLE_IN + HANDLE.x),
-                rect.top() + FILL_IN..=rect.bottom() - FILL_IN,
-            );
-            let fill = fill.intersect(rect.shrink2(vec2(FILL_IN, 0.0)));
             ui.painter().add(Shape::convex_polygon(
                 outline(fill, FILL_RADIUS, look.softness),
                 t.accent,

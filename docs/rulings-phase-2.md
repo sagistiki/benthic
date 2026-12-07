@@ -102,3 +102,27 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - the DatePicker's field does not report expanded; NumberField has no min/max/step for screen readers.
 - a stepper end that turns disabled while focused drops the focus; clicking the clear mark cannot be undone; long number text is not clipped.
 
+## 2d: the picked pieces (7.12)
+
+- Task 1: Ruling: the popover has .label() and is a Group of that name for screen readers — without a label it has no node of its own.
+- Task 2: Ruling: the sheet's first focus goes to its close button (the safe answer, as the Dialog's Cancel) — a keyboard user tabs once more to reach the content.
+- Task 2: Ruling: added Sheet::confirm, a Medium button at the bottom end, as the board's Apply — none.
+- Task 3: Ruling: a menu's forward arrow is taken only by a row with a submenu, so the menu bar moves on with it — none for menus.
+- Task 4: Ruling: the combobox is the 2a menu with a Head (its search) over the rows; the select's field became a shared paint_field — none.
+- Task 5: Ruling: the range's plate is checked by pictures (it has no node); it also shows over the handle with the keyboard; no ring while the pointer holds a handle — none.
+- Task 6: Ruling: the tag field's chips are the kit's own Chip (text 12, close ~20 from the end; the board 13 and 15); chips and lines 8 apart (the board 6) — a few points off the board.
+- Task 7: Ruling: Dropped.files are egui 0.38's DroppedFileHandle; the accent words use the button's accent ink (a touch deeper by day); a file over the window lights every zone — two zones both light up.
+- Task 8: Ruling: Shift with a letter is typing, not a shortcut; on a Mac ⌘ reads first (as the board); the modifier words are English key names — an app cannot rename them yet.
+- Task 9: Ruling: the shortcut field is a TextInput for screen readers (a Button held the Clear button inside it); the check measures what is around text only inside its clip — text clipped on every side is not judged for contrast.
+- Row 58: Sagi moved the stepper to Stack (Ends kept); Stack is 48 high so each half is 36 × 24.
+- Final: six faults fixed with tests: lists inside a popover, the menu bar's arrows against a resting pointer, range handles drawn crossed, a click on a range handle moving it, a pointerless drop with two zones, paste in the tag field and combobox search.
+- Final: Ruling: a press on any other floating layer does not close a popover — another popover over it would not close it either.
+
+### Minor findings left
+
+- tag repeats are case-sensitive; removing the last chip by keyboard (or Clear in the shortcut field) leaves the focus on nothing; long typing in the tag field or combobox search is not clipped.
+- popover content taller than the window is not scrolled; its point may then sit on the wrong edge.
+- the shortcut field holds keys only against code drawn after it.
+- the sheet's doc names open, not open_from.
+- the range's plate can stand over things outside its scroll area; the range sets no step for screen readers; the combobox search is silent to screen readers.
+

@@ -191,3 +191,47 @@ fn popover_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn a_list_inside_it_can_be_picked() {
+    use photophore::overlay::Select;
+    let mut h = Harness::builder()
+        .with_size(SCREEN)
+        .with_max_steps(64)
+        .build_ui_state(
+            |ui: &mut Ui, v: &mut usize| {
+                photophore::install(ui.ctx(), Theme::default());
+                let r = ui.put(top_left(), Button::secondary("Share"));
+                Popover::new().label("Share link").show(&r, |ui| {
+                    ui.add(
+                        Select::new(v)
+                            .option(0, "Mesh")
+                            .option(1, "Linear")
+                            .option(2, "Aurora")
+                            .label("Gradient"),
+                    );
+                });
+            },
+            0usize,
+        );
+    h.run();
+    h.get_by_label("Share").click();
+    h.run();
+    h.get_by_label("Gradient").click();
+    h.run();
+    h.key_press(Key::Escape);
+    h.run();
+    assert!(
+        h.query_by_label("Gradient").is_some(),
+        "Escape closed the list, not the popover"
+    );
+    h.get_by_label("Gradient").click();
+    h.run();
+    h.get_by_label("Aurora").click();
+    h.run();
+    assert_eq!(*h.state(), 2, "picked");
+    assert!(
+        h.query_by_label("Gradient").is_some(),
+        "the popover stays open"
+    );
+}

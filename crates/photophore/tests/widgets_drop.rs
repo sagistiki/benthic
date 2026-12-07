@@ -133,3 +133,35 @@ fn drop_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn with_two_zones_and_no_pointer_the_files_stay_for_the_app() {
+    let mut h = Harness::builder()
+        .with_size(vec2(500.0, 460.0))
+        .with_max_steps(64)
+        .build_ui_state(
+            |ui: &mut Ui, got: &mut (usize, usize, usize)| {
+                photophore::install(ui.ctx(), Theme::default());
+                got.0 += FileDrop::new("Receipts", "Drop receipts")
+                    .height(150.0)
+                    .show(ui)
+                    .files
+                    .len();
+                got.1 += FileDrop::new("Photos", "Drop photos")
+                    .height(150.0)
+                    .show(ui)
+                    .files
+                    .len();
+                got.2 += ui.ctx().input(|i| i.raw.dropped_files.len());
+            },
+            (0, 0, 0),
+        );
+    h.run();
+    h.input_mut()
+        .dropped_files
+        .push(Arc::new(Fake("invoice.pdf".into())));
+    h.step();
+    let (a, b, left) = *h.state();
+    assert_eq!((a, b), (0, 0), "neither zone guesses");
+    assert!(left >= 1, "the app still has them");
+}

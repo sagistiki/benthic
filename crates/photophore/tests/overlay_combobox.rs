@@ -154,3 +154,14 @@ fn combobox_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn paste_searches() {
+    let mut h = page(Theme::default(), &FONTS);
+    h.run();
+    field(&h).click();
+    h.run();
+    h.event(Event::Paste("Man".into()));
+    h.run();
+    assert_eq!(rows(&h), 3);
+}
