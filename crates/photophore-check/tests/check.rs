@@ -352,3 +352,47 @@ fn only_neighbours_are_measured_for_spacing() {
     .expect("checked");
     assert!(report.is_clean(), "{}", report.json());
 }
+
+#[test]
+fn tabs_and_trees_are_checked_and_pass() {
+    use photophore::navigation::{Tabs, Tree, TreeNode, TreeState};
+    use photophore::theme::{Mode, Theme};
+    for mode in [Mode::Dark, Mode::Light] {
+        let options = Options {
+            theme: Theme::default().mode(mode),
+            ..Options::default()
+        };
+        let report = check(options, |ui: &mut Ui| {
+            let mut v = 0u8;
+            Tabs::new(&mut v)
+                .tab(0, "Cues")
+                .tab(1, "Lights")
+                .show(ui, |ui, _| {
+                    let mut state = TreeState::default();
+                    state.open.insert("a".into());
+                    state.chosen = Some("b".into());
+                    let roots = vec![
+                        TreeNode::new("a", "folder", "Shows")
+                            .child(TreeNode::new("b", "music", "Opening"))
+                            .child(TreeNode::new("c", "music", "Peak")),
+                        TreeNode::new("d", "folder", "Warehouse set"),
+                    ];
+                    ui.add(Tree::new(&mut state, &roots));
+                });
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "{mode:?}: {}", report.json());
+        let tab = report.findings.is_empty();
+        let _ = tab;
+    }
+    // The check sees them: an unnamed tab is found.
+    let report = check(Options::default(), |ui: &mut Ui| {
+        let mut v = 0u8;
+        Tabs::new(&mut v)
+            .tab(0, "")
+            .tab(1, "Lights")
+            .show(ui, |_, _| {});
+    })
+    .expect("checked");
+    assert!(kinds(&report).contains(&Kind::NoName), "{}", report.json());
+}

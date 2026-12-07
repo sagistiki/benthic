@@ -113,8 +113,21 @@ impl<'a> Breadcrumbs<'a> {
         let cy = rect.center().y;
         let mut edge = if rtl { rect.right() } else { rect.left() };
         let mut picked = None;
+        // Still too wide (two steps, or the first, "…" and the last): the last step is cut to
+        // the room left, then the first.
+        let mut widths: Vec<f32> = shown.iter().map(|s| self.width_of(ui, s)).collect();
+        let total = widths.iter().sum::<f32>() + GAP * shown.len().saturating_sub(1) as f32;
+        let mut over = (total - rect.width()).max(0.0);
+        for k in [shown.len().saturating_sub(1), 0] {
+            if over <= 0.0 || widths.is_empty() {
+                break;
+            }
+            let take = over.min((widths[k] - MIN_HIT).max(0.0));
+            widths[k] -= take;
+            over -= take;
+        }
         for (k, item) in shown.iter().enumerate() {
-            let w = self.width_of(ui, item);
+            let w = widths[k];
             let hit = if rtl {
                 Rect::from_min_max(
                     pos2(edge - w, cy - HEIGHT / 2.0),
@@ -146,11 +159,12 @@ impl<'a> Breadcrumbs<'a> {
                         hit.left()
                     };
                     let at = pos2(x, cy - line.height / 2.0);
+                    // (Cut at its far end to its room.)
+                    let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(hit));
                     for (dx, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
-                        ui.painter()
-                            .galley(pos2(at.x + dx, at.y), galley.clone(), ink);
+                        painter.galley(pos2(at.x + dx, at.y), galley.clone(), ink);
                     }
-                    crate::record::line(ui.ctx(), at, &line, ink, None, 13.5, last, line.width);
+                    crate::record::line(ui.ctx(), at, &line, ink, None, 13.5, last, hit.width());
                     if response.has_focus() {
                         crate::widgets::focus_ring(ui, &look, hit, 6.0);
                     }

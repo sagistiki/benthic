@@ -268,6 +268,13 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                 self.items[i].1.label.to_owned(),
             );
             response.widget_info(|| WidgetInfo::selected(role, enabled, on, label.clone()));
+            // (A tab is selected, not pressed: egui gives `selected` as AccessKit's toggled.)
+            if role == egui::Role::Tab {
+                ui.ctx().accesskit_node_builder(response.id, |n| {
+                    n.clear_toggled();
+                    n.set_selected(on);
+                });
+            }
         }
         if changed {
             group.mark_changed();
@@ -332,7 +339,9 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
             let ink = if !self.enabled {
                 mix(t.muted, t.bg, 0.5)
             } else {
-                let rest = mix(t.muted, t.text, state.hover);
+                // (By day `muted` on the track reads 4.41:1; a touch deeper, it reads 4.5.)
+                let muted = mix(t.muted, t.text, 0.15 * (1.0 - look.night));
+                let rest = mix(muted, t.text, state.hover);
                 let on = match self.look {
                     SegmentedLook::Raised => t.text,
                     SegmentedLook::Block => t.on_accent,

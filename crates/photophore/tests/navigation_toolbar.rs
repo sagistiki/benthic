@@ -1,4 +1,4 @@
-//! The toolbar, as Floating: raised cards over the work; tools as icons, the one in use tinted.
+//! The toolbar: Plain by default, Floating as the option; tools as icons, the one in use tinted.
 
 use egui::accesskit::Role;
 use egui::{Rect, Ui, pos2, vec2};

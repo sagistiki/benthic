@@ -161,17 +161,26 @@ impl<'a> Tree<'a> {
                 (Key::ArrowRight, Key::ArrowLeft)
             };
             let pressed = |k: Key| ui.input_mut(|i| i.consume_key(Modifiers::NONE, k));
-            if pressed(Key::ArrowDown) && k + 1 < laid.len() {
-                focus_to = Some(row_id(laid[k + 1].node));
-            } else if pressed(Key::ArrowUp) && k > 0 {
-                focus_to = Some(row_id(laid[k - 1].node));
+            let mut arrow = false;
+            if pressed(Key::ArrowDown) {
+                arrow = true;
+                if k + 1 < laid.len() {
+                    focus_to = Some(row_id(laid[k + 1].node));
+                }
+            } else if pressed(Key::ArrowUp) {
+                arrow = true;
+                if k > 0 {
+                    focus_to = Some(row_id(laid[k - 1].node));
+                }
             } else if pressed(inward) {
+                arrow = true;
                 if has_children && !open {
                     toggle = Some(node.id.clone());
                 } else if has_children && open && k + 1 < laid.len() {
                     focus_to = Some(row_id(laid[k + 1].node));
                 }
             } else if pressed(outward) {
+                arrow = true;
                 if has_children && open {
                     toggle = Some(node.id.clone());
                 } else if let Some(p) = laid[k].parent {
@@ -180,6 +189,10 @@ impl<'a> Tree<'a> {
             } else if pressed(Key::Enter) || pressed(Key::Space) {
                 choose = Some(node.id.clone());
             }
+            // (An arrow the tree answered is not also egui's: at its ends the focus stays.)
+            if arrow {
+                ui.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+            }
         }
         for (i, l) in laid.iter().enumerate() {
             let node = l.node;
@@ -187,7 +200,12 @@ impl<'a> Tree<'a> {
                 pos2(rect.left(), rect.top() + i as f32 * STEP),
                 vec2(rect.width(), ROW),
             );
-            let resp = ui.interact(row, row_id(node), Sense::click());
+            // (Rows touch: each takes its full 34-point step to the pointer, drawn 32 high.)
+            let resp = ui.interact(
+                row.expand2(vec2(0.0, (STEP - ROW) / 2.0)),
+                row_id(node),
+                Sense::click(),
+            );
             let chosen = self.state.chosen.as_deref() == Some(node.id.as_str());
             let open = self.state.open.contains(&node.id);
             let mut behind = t.surface;
@@ -276,8 +294,15 @@ impl<'a> Tree<'a> {
                 }
             }
             let label = node.label.clone();
-            resp.widget_info(|| {
-                WidgetInfo::selected(egui::Role::TreeItem, true, chosen, label.clone())
+            resp.widget_info(|| WidgetInfo::labeled(egui::Role::TreeItem, true, label.clone()));
+            // Screen readers hear its level, whether it is open, and whether it is chosen.
+            let (depth, has_children) = (l.depth, !node.children.is_empty());
+            ui.ctx().accesskit_node_builder(resp.id, |n| {
+                n.set_level(depth + 1);
+                if has_children {
+                    n.set_expanded(open);
+                }
+                n.set_selected(chosen);
             });
         }
         if let Some(o) = toggle

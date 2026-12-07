@@ -26,8 +26,9 @@ use crate::shape::outline;
 use crate::surface::{Role, floating};
 use crate::widgets::{control, focus_ring, tooltip};
 
-/// A floating bar: `Toolbar::new().add(..).add(Spacer::grow()).add(..).show(ui, rect)`.
-/// Its pieces stand in a row from the reading side, 8 in from each end, on its middle line.
+/// A bar across the work: `Toolbar::new().add(..).add(Spacer::grow()).add(..).show(ui, rect)`.
+/// Plain by default (24 in from each end), Floating as the option (8 in); its pieces stand in a
+/// row from the reading side, on its middle line.
 pub struct Toolbar<'a> {
     row: Row<'a>,
     height: f32,
@@ -117,6 +118,7 @@ pub struct ToolButton<'a> {
     label: &'a str,
     chosen: bool,
     enabled: bool,
+    clicked: Option<&'a mut bool>,
 }
 
 /// A tool's hit area: tools touch, each drawn 30 wide.
@@ -129,6 +131,14 @@ impl<'a> ToolButton<'a> {
             label,
             chosen: false,
             enabled: true,
+            clicked: None,
+        }
+    }
+    /// Set to true on the frame it is clicked, where it stands in a toolbar (as a piece).
+    pub fn clicked(self, clicked: &'a mut bool) -> Self {
+        Self {
+            clicked: Some(clicked),
+            ..self
         }
     }
     /// The tool in use: tinted with the accent.
@@ -210,7 +220,12 @@ impl Piece for ToolButton<'_> {
     }
     fn show(&mut self, ui: &mut Ui, id: Id, rect: Rect) {
         let rect = Rect::from_center_size(rect.center(), Vec2::splat(CELL));
-        let _ = self.draw(ui, id, rect);
+        let response = self.draw(ui, id, rect);
+        if response.clicked()
+            && let Some(slot) = self.clicked.as_deref_mut()
+        {
+            *slot = true;
+        }
     }
 }
 

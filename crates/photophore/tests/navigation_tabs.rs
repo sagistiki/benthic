@@ -1,6 +1,6 @@
 //! Tabs: the Segmented control (Raised) as tabs over the content of the chosen one.
 
-use egui::accesskit::{Role, Toggled};
+use egui::accesskit::Role;
 use egui::{Key, Ui, vec2};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
@@ -53,8 +53,8 @@ fn the_tabs_are_tabs_and_the_panel_follows() {
     assert_eq!(
         h.get_by_role_and_label(Role::Tab, "Cues")
             .accesskit_node()
-            .toggled(),
-        Some(Toggled::True)
+            .is_selected(),
+        Some(true)
     );
     assert!(h.query_by_label("All the cues").is_some());
     let panel = h.get_by_role(Role::TabPanel);
@@ -90,8 +90,8 @@ fn tabs_with_no_chosen_tab() {
         assert_ne!(
             h.get_by_role_and_label(Role::Tab, label)
                 .accesskit_node()
-                .toggled(),
-            Some(Toggled::True)
+                .is_selected(),
+            Some(true)
         );
     }
     assert!(

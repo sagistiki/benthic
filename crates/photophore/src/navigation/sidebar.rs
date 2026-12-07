@@ -225,6 +225,79 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                 }
             }
             y += 30.0 + 16.0;
+        } else if let Some(folded) = self.folded.as_deref_mut() {
+            // No mark: the fold button stands alone at the top (centred on the rail).
+            let button = if *folded {
+                Rect::from_center_size(pos2(rect.center().x, y + 15.0), Vec2::splat(30.0))
+            } else {
+                Rect::from_center_size(
+                    pos2(if rtl { l + 9.0 } else { r - 9.0 }, y + 15.0),
+                    Vec2::splat(30.0),
+                )
+            };
+            let resp = ui.interact(button, id.with("photophore-sidebar-fold"), Sense::click());
+            if resp.hovered() {
+                ui.painter().add(egui::Shape::convex_polygon(
+                    outline(button, 9.0, look.softness),
+                    mix(t.bg, t.text, 0.07),
+                    Stroke::NONE,
+                ));
+            }
+            Icon::new("sidebar").paint_on(
+                ui.painter(),
+                Rect::from_center_size(button.center(), Vec2::splat(17.0)),
+                t.muted,
+                rtl,
+            );
+            if resp.has_focus() {
+                crate::widgets::focus_ring(ui, &look, button, 9.0);
+            }
+            let label = if *folded {
+                self.labels.1
+            } else {
+                self.labels.0
+            }
+            .to_owned();
+            resp.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, label.clone()));
+            if resp.clicked() {
+                *folded = !*folded;
+            }
+            y += 30.0 + 16.0;
+        }
+        // Where the rows may stand: above the footer; a list longer than that scrolls.
+        let footer_size = self.footer.as_mut().map(|f| {
+            f.measure(
+                ui,
+                id.with("photophore-sidebar-footer"),
+                vec2(r - l, rect.height()),
+            )
+        });
+        let region = Rect::from_min_max(
+            pos2(rect.left(), y),
+            pos2(
+                rect.right(),
+                (rect.bottom() - footer_size.map_or(8.0, |s| 16.0 + s.y + 8.0)).max(y),
+            ),
+        );
+        let mut tops = Vec::new();
+        let mut content = 0.0;
+        for (i, entry) in self.entries.iter().enumerate() {
+            match entry {
+                Entry::Section(_) => content += 22.0,
+                Entry::Row { .. } => {
+                    tops.push(content);
+                    content += STEP;
+                    if matches!(self.entries.get(i + 1), Some(Entry::Section(_))) {
+                        content += 10.0;
+                    }
+                }
+            }
+        }
+        let most = (content - region.height()).max(0.0);
+        let scroll_key = id.with("photophore-sidebar-scroll");
+        let mut scroll: f32 = ui.ctx().data(|d| d.get_temp(scroll_key)).unwrap_or(0.0);
+        if most > 0.0 && ui.rect_contains_pointer(region) {
+            scroll -= ui.input(|i| i.smooth_scroll_delta.y);
         }
         // The rows' ids, so the arrows can move between them.
         let row_ids: Vec<Id> = self
@@ -251,6 +324,23 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                 });
             }
         }
+        // The focused row stays in view.
+        if let Some(k) = ui
+            .memory(|m| m.focused())
+            .and_then(|f| row_ids.iter().position(|r| *r == f))
+        {
+            let (top, bottom) = (tops[k], tops[k] + ROW);
+            if bottom - scroll > region.height() {
+                scroll = bottom - region.height();
+            } else if top < scroll {
+                scroll = top;
+            }
+        }
+        let scroll = scroll.clamp(0.0, most);
+        ui.ctx().data_mut(|d| d.insert_temp(scroll_key, scroll));
+        let outer_clip = ui.clip_rect();
+        ui.set_clip_rect(outer_clip.intersect(region));
+        let mut y = region.top() - scroll;
         let mut chosen_now: Option<T> = None;
         for (i, entry) in self.entries.iter().enumerate() {
             match entry {
@@ -284,6 +374,14 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                     count,
                 } => {
                     let row = Rect::from_min_size(pos2(l, y), vec2(r - l, ROW));
+                    if !row.intersects(region) {
+                        // (Scrolled out of sight: not drawn, not a control.)
+                        y += STEP;
+                        if matches!(self.entries.get(i + 1), Some(Entry::Section(_))) {
+                            y += 10.0;
+                        }
+                        continue;
+                    }
                     let rid = id.with(("photophore-sidebar-row", i));
                     // (Rows touch: each takes the full 38-point step to the pointer, drawn 36 high.)
                     let resp = ui.interact(
@@ -367,16 +465,12 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                 }
             }
         }
+        ui.set_clip_rect(outer_clip);
         if let Some(v) = chosen_now {
             *self.chosen = v;
             response.mark_changed();
         }
-        if let Some(footer) = self.footer.as_mut() {
-            let size = footer.measure(
-                ui,
-                id.with("photophore-sidebar-footer"),
-                vec2(r - l, rect.height()),
-            );
+        if let (Some(footer), Some(size)) = (self.footer.as_mut(), footer_size) {
             // (As wide as the sidebar's inside, so a spacer in it can push to the far end.)
             let at =
                 Rect::from_min_size(pos2(l, rect.bottom() - 16.0 - size.y), vec2(r - l, size.y));
