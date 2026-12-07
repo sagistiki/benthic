@@ -1,10 +1,12 @@
 //! What holds an app together: the sidebar, the toolbars, tabs, breadcrumbs, the tree.
 //! Each starts from the reading side and is driven by the keyboard.
 
+mod breadcrumbs;
 mod sidebar;
 mod tabs;
 mod toolbar;
 
+pub use breadcrumbs::Breadcrumbs;
 pub use sidebar::Sidebar;
 pub use tabs::Tabs;
 pub use toolbar::{ToolButton, ToolSeparator, Toolbar};
