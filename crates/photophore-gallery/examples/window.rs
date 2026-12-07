@@ -9,9 +9,11 @@ struct App {
 }
 
 impl eframe::App for App {
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         photophore::install(ui.ctx(), self.theme);
         photophore::window::resize_edges(ui.ctx());
+        // The Mac's buttons on the middle of the 52-point page bar.
+        photophore::window::place_lights(ui.ctx(), frame, 52.0);
         photophore_gallery::window_screen(ui);
     }
 }

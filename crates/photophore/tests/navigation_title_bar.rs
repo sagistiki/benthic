@@ -145,7 +145,7 @@ fn mac_lights_stay_left_in_hebrew() {
     let mut h = page(OperatingSystem::Mac, rtl);
     h.run();
     let share = h.get_by_label("שיתוף").rect();
-    assert!(share.left() >= 78.0, "clear of the lights: {share:?}");
+    assert!(share.left() >= 81.0, "clear of the lights: {share:?}");
     let (mac, windows) = (
         first_row(OperatingSystem::Mac, rtl),
         first_row(OperatingSystem::Windows, rtl),
@@ -239,7 +239,7 @@ fn title_bar_looks_like_this() {
                             let colour =
                                 egui::Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, *c as u8);
                             ui.painter().circle_filled(
-                                pos2(17.0 + i as f32 * 20.0, 26.0),
+                                pos2(19.0 + i as f32 * 20.0, 26.0),
                                 6.0,
                                 colour,
                             );

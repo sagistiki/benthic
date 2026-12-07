@@ -103,6 +103,25 @@ impl Character {
         }
     }
 
+    /// A switch's knob: quicker than a press, so the switch answers at once (Sagi: the
+    /// switches felt slow on `touch`).
+    pub fn switch(self) -> Motion {
+        match self {
+            Character::Snappy => Motion {
+                stiffness: 1000.0,
+                damping: 0.78,
+            },
+            Character::Bouncy => Motion {
+                stiffness: 800.0,
+                damping: 0.58,
+            },
+            Character::Crisp => Motion {
+                stiffness: 2400.0,
+                damping: 1.0,
+            },
+        }
+    }
+
     /// What moves across: a selection, a toast.
     pub fn travel(self) -> Motion {
         match self {
@@ -251,6 +270,33 @@ mod tests {
             peak = peak.max(s.x);
         }
         (s.x, peak)
+    }
+    #[test]
+    fn a_switch_is_quick() {
+        // Within 0.18 s (Snappy), 0.3 s (Bouncy) and 0.12 s (Crisp) it is within 3% of its
+        // place; past it at most 8% (Snappy), 15% (Bouncy, which bounces) and not at all (Crisp).
+        for (c, by, past) in [
+            (Character::Snappy, 0.18, 1.08),
+            (Character::Bouncy, 0.30, 1.15),
+            (Character::Crisp, 0.12, 1.001),
+        ] {
+            let m = c.switch();
+            let settled = {
+                let mut s = Spring::at(0.0);
+                let mut t = 0.0;
+                let mut last_out = 0.0;
+                while t < 1.0 {
+                    s.step(1.0, 1.0 / 240.0, m);
+                    t += 1.0 / 240.0;
+                    if (s.x - 1.0).abs() > 0.03 {
+                        last_out = t;
+                    }
+                }
+                last_out
+            };
+            assert!(settled <= by, "{c:?} settles at {settled:.3} s");
+            assert!(run(m, 240.0, 2.0).1 <= past, "{c:?} overshoots too far");
+        }
     }
     #[test]
     fn every_character_arrives() {

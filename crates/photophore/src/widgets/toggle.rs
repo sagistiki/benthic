@@ -190,7 +190,7 @@ impl<'a> Toggle<'a> {
             ui,
             id.with("photophore-knob"),
             f32::from(u8::from(*self.on)),
-            look.character.touch(),
+            look.character.switch(),
         );
         if ui.is_rect_visible(rect) {
             let row = row(

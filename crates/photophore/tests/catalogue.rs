@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 75] = [
+const NOT_PIECES: [&str; 76] = [
     // layout
     "Justify",
     "Align",
@@ -87,6 +87,7 @@ const NOT_PIECES: [&str; 75] = [
     "drag_area",
     "lights_room",
     "resize_edges",
+    "place_lights",
 ];
 
 /// Every name a module exports with `pub use`, read from its source.

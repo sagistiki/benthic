@@ -166,7 +166,11 @@ fn the_mac_keeps_its_own() {
         Theme::default().direction(Direction::Rtl),
     );
     h.run();
-    assert_eq!(*h.state(), 78.0, "room for the lights");
+    assert_eq!(
+        *h.state(),
+        81.0,
+        "room for the lights: from 12, three buttons, 15 of air"
+    );
     assert!(h.query_by_label("Close").is_none(), "no caption buttons");
     let seen = drag(&mut h, pos2(2.0, 150.0));
     assert!(
@@ -285,5 +289,5 @@ fn the_lights_room_follows_the_zoom() {
             0.0,
         );
     h.run();
-    assert_eq!(*h.state(), 156.0, "78 system points at half the zoom");
+    assert_eq!(*h.state(), 162.0, "81 system points at half the zoom");
 }

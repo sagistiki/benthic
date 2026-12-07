@@ -161,6 +161,6 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 ## Window frame: Unified (row 56, built in 2e)
 
 - No title strip: the page's bar is the title bar (`Toolbar::title_bar`), the sidebar's top too (`Sidebar::title_bar`). A drag on either moves the window; a double click maximises it and again restores it.
-- Mac: the system's own lights at the window's left in any language; the kit leaves them 78 (circles of 12 at 17, 37, 57; 15 of air). A bar under them starts its row so its inset ends at 78; a sidebar under them starts its content 52 down.
+- Mac: the system's own lights at the window's left in any language, moved (`place_lights`) to the page bar's middle line and to the sidebar's start line, 12 from the window's left, the system's own spacing between them (Sagi, after running the example); the strip that holds them is the bar's height. The kit leaves them 81 (12, the three buttons' 54, 15 of air). A bar under them starts its row so its inset ends at 81; a sidebar under them starts its content 52 down.
 - Elsewhere: the system's frame off; minimise (a 10-wide line), maximise (a 10 × 10 square; restore two 8 × 8), close (the `close` icon 14), each 46 wide and the bar's height, at the far edge (left in a right-to-left app, close nearest the edge); hover `mix(bg, text, 0.08)`, close red `#e81123` with white. The window resizes from a 5-point band at its edges and 10-point corners.
 

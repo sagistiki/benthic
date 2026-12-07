@@ -134,7 +134,8 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Task 3: Ruling: the catalogue reads a one-file module's own pub items; window's helpers are not pieces — none.
 - Final: five faults fixed with tests: resize bands no longer take clicks from what stands at the window's edge; only a bar at the window's top moves it; an app margin up to 16 keeps the window's buttons; the toolbar's buttons take the app's names; the Mac's room follows egui's zoom.
 - Final: Ruling: the bands stand aside a frame after the pointer reaches a widget at the edge (egui decides a press from the last frame) — a pointer that jumps and presses in one frame resizes; no real mouse does.
-- Open for Sagi: where the real Mac lights sit (the system's strip, about y 14) against the board's (the bar's middle line, y 26). Only a real window shows it: `cargo run -p photophore-gallery --example window`.
+- After Sagi ran the example ("fix it first"; then "not on the same start line as the menu on the left"): `window::place_lights` moves the Mac's own buttons to the page bar's middle line and to the sidebar's start line (12 from the left), the system's spacing kept, the strip that holds them the bar's height, set each frame (AppKit lays them out again on a resize). Checked on a real window, captured alone by its window number. Ruling: the kit now depends on objc2 0.6 and objc2-app-kit 0.3 on macOS only (already in the build through winit) — the plan said no new dependency; without them the lights cannot be moved.
+- Ruling: switches have their own spring, `Character::switch` (Snappy 1000/0.78, Bouncy 800/0.58, Crisp 2400/1.0): Sagi found them slow on `touch`; they settle in about 0.16 s, 0.25 s, 0.11 s — a press keeps `touch`.
 
 ### Minor findings left
 

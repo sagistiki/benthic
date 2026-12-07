@@ -16,8 +16,11 @@ use egui::{
 use crate::icon::Icon;
 use crate::palette::mix;
 
-/// The Mac's lights: 12-point circles at 17, 37 and 57 from the window's left, then 15 of air.
-const LIGHTS: f32 = 78.0;
+/// The Mac's lights start on the sidebar's own start line, 12 from the window's left (Sagi:
+/// on one line with the menu under them); the three take 54 with the system's spacing, then
+/// 15 of air.
+const LIGHTS_START: f32 = 12.0;
+const LIGHTS: f32 = LIGHTS_START + 54.0 + 15.0;
 /// A caption button: 46 wide, the bar's height.
 const CAPTION: f32 = 46.0;
 /// Windows' red under a hovered close.
@@ -54,6 +57,93 @@ pub fn lights_room(ctx: &Context) -> f32 {
         LIGHTS / ctx.zoom_factor()
     } else {
         0.0
+    }
+}
+
+/// On a Mac, moves the window's own buttons down to the middle of the page bar, `bar_height`
+/// high at the window's top (52 for the kit's page bar), as the board has them; the strip that
+/// holds them grows to the bar's height. Call it once a frame with the window (eframe's
+/// `Frame`): AppKit lays them out again on a resize. Nothing elsewhere, or in full screen.
+pub fn place_lights(
+    ctx: &Context,
+    window: &impl raw_window_handle::HasWindowHandle,
+    bar_height: f32,
+) {
+    if !is_mac(ctx) || ctx.input(|i| i.viewport().fullscreen.unwrap_or(false)) {
+        return;
+    }
+    // (AppKit counts in its own points: egui's are those times the zoom.)
+    let zoom = ctx.zoom_factor();
+    let bar = (bar_height * zoom) as f64;
+    let start = (LIGHTS_START * zoom) as f64;
+    #[cfg(target_os = "macos")]
+    mac::place_lights(window, bar, start);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (window, bar, start);
+}
+
+#[cfg(target_os = "macos")]
+mod mac {
+    use objc2_app_kit::{NSView, NSWindowButton};
+    use objc2_core_foundation::{CGPoint, CGRect, CGSize};
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+
+    pub(super) fn place_lights(window: &impl HasWindowHandle, bar: f64, start: f64) {
+        let Ok(handle) = window.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+            return;
+        };
+        // SAFETY: an AppKit window handle holds a live NSView of this window, and egui runs
+        // its frames on the main thread, where AppKit's views may be used.
+        let view: &NSView = unsafe { handle.ns_view.cast::<NSView>().as_ref() };
+        let Some(window) = view.window() else {
+            return;
+        };
+        let buttons = [
+            NSWindowButton::CloseButton,
+            NSWindowButton::MiniaturizeButton,
+            NSWindowButton::ZoomButton,
+        ]
+        .map(|b| window.standardWindowButton(b));
+        let Some(close) = &buttons[0] else {
+            return;
+        };
+        // The buttons stand in the title bar's view, inside its container in the window's frame.
+        let Some(titlebar) = (unsafe { close.superview() }) else {
+            return;
+        };
+        let Some(container) = (unsafe { titlebar.superview() }) else {
+            return;
+        };
+        let height = window.frame().size.height;
+        let mut strip = container.frame();
+        if (strip.size.height - bar).abs() > 0.5 || (strip.origin.y - (height - bar)).abs() > 0.5 {
+            strip.size.height = bar;
+            strip.origin.y = height - bar;
+            container.setFrame(strip);
+            titlebar.setFrame(CGRect::new(
+                CGPoint::new(0.0, 0.0),
+                CGSize::new(strip.size.width, bar),
+            ));
+        }
+        // Their own spacing kept (the gap between the first two), the first from `start`.
+        let gap = match (&buttons[0], &buttons[1]) {
+            (Some(a), Some(b)) => (b.frame().origin.x - a.frame().origin.x).max(0.0),
+            _ => 20.0,
+        };
+        for (k, button) in buttons.iter().enumerate() {
+            let Some(button) = button else {
+                continue;
+            };
+            let f = button.frame();
+            let x = start + k as f64 * gap;
+            let y = ((bar - f.size.height) / 2.0).round();
+            if (f.origin.y - y).abs() > 0.5 || (f.origin.x - x).abs() > 0.5 {
+                button.setFrameOrigin(CGPoint::new(x, y));
+            }
+        }
     }
 }
 
