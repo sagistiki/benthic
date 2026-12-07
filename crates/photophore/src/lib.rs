@@ -10,6 +10,7 @@ pub mod motion;
 pub mod navigation;
 pub mod overlay;
 pub mod palette;
+pub mod people;
 pub mod record;
 pub mod shape;
 pub mod surface;

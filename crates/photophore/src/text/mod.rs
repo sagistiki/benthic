@@ -21,5 +21,6 @@ pub use number::{NumberField, StepperLook};
 pub use runs::{DrawRun, SetLine, draw_runs, paint_text, set_line};
 pub use search::SearchField;
 pub use shortcut::ShortcutField;
+pub(crate) use style::font_at;
 pub use style::{TextStyle, install_fonts};
 pub use tags::TagField;

@@ -49,6 +49,11 @@ impl TextStyle {
     }
 }
 
+/// The kit's face at any size, in one of its weights (400, 620, 700).
+pub(crate) fn font_at(size: f32, weight: u16) -> FontId {
+    FontId::new(size, family(weight))
+}
+
 fn family(weight: u16) -> FontFamily {
     FontFamily::Name(format!("photophore-{weight}").into())
 }
