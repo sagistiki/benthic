@@ -2,8 +2,8 @@
 //! keyboard gets a faint wash of the text colour; the accent stays for what is chosen.
 
 use egui::{
-    Color32, Context, EventFilter, FontFamily, FontId, Id, Key, Modifiers, Pos2, Rect, Response,
-    Sense, Shape, Stroke, Ui, Vec2, WidgetInfo, pos2, vec2,
+    Color32, Context, EventFilter, FontFamily, FontId, Id, Key, LayerId, Modifiers, Order, Pos2,
+    Rect, Response, Sense, Shape, Stroke, Ui, Vec2, WidgetInfo, pos2, vec2,
 };
 
 use super::{Kind, Side, clicked_outside, close, is_open, open_as, open_of, place, show_floating};
@@ -125,6 +125,8 @@ struct State {
     active: Option<usize>,
     sub: Option<usize>,
     at: Option<Pos2>,
+    /// How far a list longer than the window is scrolled.
+    scroll: f32,
 }
 
 fn state(ctx: &Context, id: Id) -> State {
@@ -348,8 +350,27 @@ fn level(
     if let Some(w) = min_width {
         size.x = size.x.max(w);
     }
+    // A menu left open under a dialog (the dialog came after it) closes.
+    let layer = LayerId::new(Order::Foreground, id);
+    if ctx.memory(|m| m.areas().visible_last_frame(&layer) && !m.allows_interaction(layer)) {
+        close(ctx, id);
+        return Shown {
+            pick: None,
+            rects: Vec::new(),
+        };
+    }
     let rect = place(anchor, size, ctx.content_rect(), side, rtl, gap);
     let mut st = state(ctx, id);
+    // (The app's rows may have changed since the last frame.)
+    if st.active.is_some_and(|a| a >= menu.items.len()) {
+        st.active = None;
+    }
+    if let Some(s) = st.sub
+        && menu.items.get(s).is_none_or(|it| it.submenu.is_none())
+    {
+        close(ctx, sub_id(id, s));
+        st.sub = None;
+    }
     if st.sub.is_some_and(|i| !is_open(ctx, sub_id(id, i))) {
         st.sub = None;
     }
@@ -364,19 +385,35 @@ fn level(
             None => {}
         }
     }
-    // Where each row stands.
-    let mut rows = Vec::with_capacity(menu.items.len());
-    let mut y = rect.top() + PAD;
-    for item in &menu.items {
-        if item.separator_before {
-            y += SEPARATOR;
+    // Where each row stands; a list longer than its room scrolls, keeping the active row in view.
+    let visible = rect.shrink2(vec2(0.0, PAD));
+    let most = (size.y - rect.height()).max(0.0);
+    let lay = |scroll: f32| {
+        let mut rows = Vec::with_capacity(menu.items.len());
+        let mut y = rect.top() + PAD - scroll;
+        for item in &menu.items {
+            if item.separator_before {
+                y += SEPARATOR;
+            }
+            rows.push(Rect::from_min_size(
+                pos2(rect.left() + PAD, y),
+                vec2(rect.width() - 2.0 * PAD, ROW),
+            ));
+            y += ROW;
         }
-        rows.push(Rect::from_min_size(
-            pos2(rect.left() + PAD, y),
-            vec2(rect.width() - 2.0 * PAD, ROW),
-        ));
-        y += ROW;
+        rows
+    };
+    st.scroll = st.scroll.clamp(0.0, most);
+    if let Some(a) = st.active {
+        let row = lay(st.scroll)[a];
+        if row.bottom() > visible.bottom() {
+            st.scroll += row.bottom() - visible.bottom();
+        } else if row.top() < visible.top() {
+            st.scroll -= visible.top() - row.top();
+        }
+        st.scroll = st.scroll.clamp(0.0, most);
     }
+    let rows = lay(st.scroll);
     let panel_id = id.with("photophore-menu-panel");
     show_floating(ctx, id, rect, false, |ui| {
         let fill = panel_fill(&look);
@@ -410,7 +447,16 @@ fn level(
             });
         }
         let moved = ui.input(|i| i.pointer.delta() != Vec2::ZERO);
+        if most > 0.0 && panel.hovered() {
+            let dy = ui.input(|i| i.smooth_scroll_delta.y);
+            st.scroll = (st.scroll - dy).clamp(0.0, most);
+        }
+        let outer_clip = ui.clip_rect();
+        ui.set_clip_rect(outer_clip.intersect(visible));
         for (i, (item, row)) in menu.items.iter().zip(&rows).enumerate() {
+            if !row.intersects(visible) {
+                continue;
+            }
             if item.separator_before {
                 let line_y = row.top() - SEPARATOR / 2.0;
                 ui.painter().line_segment(
@@ -452,6 +498,7 @@ fn level(
                 info
             });
         }
+        ui.set_clip_rect(outer_clip);
     });
     if let Some(i) = open_sub {
         if st.sub != Some(i) {
@@ -462,7 +509,11 @@ fn level(
             let mut sub_st = State::default();
             // Opened by the keyboard, its first row is active.
             if ctx.input(|inp| !inp.pointer.is_moving()) {
-                sub_st.active = menu.items[i].submenu.as_ref().and_then(first);
+                sub_st.active = menu
+                    .items
+                    .get(i)
+                    .and_then(|it| it.submenu.as_ref())
+                    .and_then(first);
             }
             set_state(ctx, sub_id(id, i), sub_st);
             st.sub = Some(i);
@@ -474,7 +525,7 @@ fn level(
         rects: vec![rect],
     };
     if let Some(i) = st.sub
-        && let Some(sub) = &menu.items[i].submenu
+        && let Some(sub) = menu.items.get(i).and_then(|it| it.submenu.as_ref())
     {
         let anchor = rows[i].translate(vec2(0.0, -PAD));
         let below = level(

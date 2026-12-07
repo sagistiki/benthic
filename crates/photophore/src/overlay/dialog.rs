@@ -3,10 +3,11 @@
 //! shadow over a dimmed page.
 
 use egui::{
-    Color32, Context, FontFamily, FontId, Id, Key, Rect, Sense, Ui, Vec2, WidgetInfo, pos2, vec2,
+    Color32, Context, FontFamily, FontId, Id, Key, LayerId, Modifiers, Order, Rect, Sense, Ui,
+    Vec2, WidgetInfo, pos2, vec2,
 };
 
-use super::{clicked_outside, close, generation, is_open, show_floating};
+use super::{close, generation, is_open, show_floating};
 use crate::icon::Icon;
 use crate::layout::Piece;
 use crate::palette::mix;
@@ -129,9 +130,19 @@ impl<'a> Dialog<'a> {
                 ctx.data_mut(|d| d.insert_temp(focused_key, fresh));
             }
         });
+        // Only the dialog on top answers Escape, and only a press on its own dimmed page
+        // answers Cancel (not one on a menu or list it opened, which may hang over its edge).
+        let scrim = LayerId::new(Order::Foreground, self.id.with("photophore-scrim"));
+        let on_top = ctx
+            .memory(|m| m.top_modal_layer())
+            .is_none_or(|top| top == scrim);
+        let on_scrim = ctx
+            .input(|i| i.pointer.press_origin().filter(|_| i.pointer.any_pressed()))
+            .is_some_and(|p| ctx.layer_id_at(p) == Some(scrim));
+        let _ = shown;
         if answer.is_none()
-            && (ctx.input(|i| i.key_pressed(Key::Escape))
-                || clicked_outside(ctx, shown.rect, Rect::NOTHING))
+            && (on_scrim
+                || (on_top && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))))
         {
             answer = Some(Answer::Cancel);
         }
@@ -181,13 +192,19 @@ impl<'a> Dialog<'a> {
             .min_width(86.0);
         let yes_w = yes.measure(ui, self.id, vec2(inner, 38.0)).x;
         let no_w = no.measure(ui, self.id, vec2(inner, 38.0)).x;
+        // Too narrow for both side by side, they stand one over the other, each full width.
+        let stacked = yes_w + BUTTON_GAP + no_w > inner;
         let height = PAD
             + HEAD
             + 8.0
             + lines.len() as f32 * LINE
             + content_size.map_or(0.0, |s| 14.0 + s.y)
             + 20.0
-            + 38.0
+            + if stacked {
+                38.0 + BUTTON_GAP + 38.0
+            } else {
+                38.0
+            }
             + PAD;
         let panel = Rect::from_min_size(top_left, vec2(width, height));
         floating(ui, look, panel, RADIUS, Role::Surface, 1.4);
@@ -220,11 +237,13 @@ impl<'a> Dialog<'a> {
         }
         let head = set_line(&ctx, self.title, &strong, t.text, None);
         let room = (inner - title_from).max(0.0);
-        let x = from_start(title_from, head.width.min(room));
+        let start = if rtl { r - title_from } else { l + title_from };
         paint_line(
             ui,
             &head,
-            pos2(x, y + (HEAD - head.height) / 2.0 - 2.0),
+            start,
+            y + (HEAD - head.height) / 2.0 - 2.0,
+            rtl,
             t.text,
             t.surface,
             17.0,
@@ -233,11 +252,12 @@ impl<'a> Dialog<'a> {
         );
         y += HEAD + 8.0;
         for line in &lines {
-            let x = from_start(0.0, line.width.min(inner));
             paint_line(
                 ui,
                 line,
-                pos2(x, y + (LINE - line.height) / 2.0),
+                if rtl { r } else { l },
+                y + (LINE - line.height) / 2.0,
+                rtl,
                 t.muted,
                 t.surface,
                 13.5,
@@ -254,7 +274,12 @@ impl<'a> Dialog<'a> {
         }
         y += 20.0;
         // The answer that goes on at the far end; the cancel beside it.
-        let (yes_rect, no_rect) = if rtl {
+        let (yes_rect, no_rect) = if stacked {
+            (
+                Rect::from_min_size(pos2(l, y), vec2(inner, 38.0)),
+                Rect::from_min_size(pos2(l, y + 38.0 + BUTTON_GAP), vec2(inner, 38.0)),
+            )
+        } else if rtl {
             let yes_rect = Rect::from_min_size(pos2(l, y), vec2(yes_w, 38.0));
             let no_rect =
                 Rect::from_min_size(pos2(yes_rect.right() + BUTTON_GAP, y), vec2(no_w, 38.0));
@@ -280,19 +305,28 @@ impl<'a> Dialog<'a> {
     }
 }
 
-/// Paints a set line at `at`, cut to `room`, and records it.
+/// Paints a set line from `start` (its reading side: the right in Hebrew) at `top`, cut at
+/// its far end to `room`, and records it.
 #[allow(clippy::too_many_arguments)]
 fn paint_line(
     ui: &Ui,
     line: &SetLine,
-    at: egui::Pos2,
+    start: f32,
+    top: f32,
+    rtl: bool,
     ink: Color32,
     under: Color32,
     size: f32,
     strong: bool,
     room: f32,
 ) {
-    let clip = Rect::from_min_size(at, vec2(room, line.height.max(1.0)));
+    let (x, clip_left) = if rtl {
+        (start - line.width, start - room)
+    } else {
+        (start, start)
+    };
+    let at = pos2(x, top);
+    let clip = Rect::from_min_size(pos2(clip_left, top), vec2(room, line.height.max(1.0)));
     let painter = ui.painter().with_clip_rect(ui.clip_rect().intersect(clip));
     for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
         painter.galley(pos2(at.x + x, at.y), galley.clone(), ink);
