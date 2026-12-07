@@ -131,3 +131,9 @@ Radio:
 - Rows 36 high, 38 apart, radius 10.5; icon 18 centred 19 in, label 13.5 at 38 in (Strong when chosen), cut at its far end. Chosen: a raised piece (white by day, `raised` by night). Under the pointer: `mix(bg, text, 0.07)`. 12 more before the next section.
 - Count: a solid badge 19 high, `12 + 7 × digits` wide, 10 from the end, fill `mix(bg, text, 0.78)`, the number 11 Strong in `bg`.
 - The footer stands 16 from the bottom.
+
+## Toolbar: Floating (row 35, built in 2b)
+
+- A raised floating card (lift 0.6), radius 16 at 48 high (the bar of the page) or 15 at 46 (a bar of tools); its pieces in a row from the reading side, 8 in from each end, on its middle line.
+- A tool: a 32 × 32 hit area, tools touching, drawn 30 wide, radius 9; the icon 18 `muted`. Under the pointer `mix(surface, text, 0.08)` and the icon in `text`. In use: `mix(surface, accent, 0.26 night / 0.16 day)` and the icon in the accent's text colour (night `mix(accent, white, 0.5)`, day `mix(accent, black, 0.2)`). Its label is its tooltip and its name.
+- Between groups: a 1-point `line` 20 high in a 12-wide slot. Before the main button: 8.
