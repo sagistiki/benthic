@@ -158,3 +158,9 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 - **Shortcut recorder (Keycaps):** a Well 44 high; keycaps 26 high, radius 7, `Raised` lift 0.15, 6 apart, from 12 in at the reading start, read left to right (on a Mac the command sign first, in a 26-wide cap); words + 14 wide, at least 26; the clear mark 14 `muted` at 20 from the end (a 24 × 24 button); listening: the accent edge and the app's words (Body) 14 in.
 - **Stepper (Stack, row 58):** chevrons 13 `muted` at 18 from the far end, 9 over and under the middle, behind a 1-point `line` 36 in, from 8 to 8 off the top and bottom; the number at the start, 14 in; 48 high (each half 36 × 24). Ends stays as `StepperLook::Ends`.
 
+## Window frame: Unified (row 56, built in 2e)
+
+- No title strip: the page's bar is the title bar (`Toolbar::title_bar`), the sidebar's top too (`Sidebar::title_bar`). A drag on either moves the window; a double click maximises it and again restores it.
+- Mac: the system's own lights at the window's left in any language; the kit leaves them 78 (circles of 12 at 17, 37, 57; 15 of air). A bar under them starts its row so its inset ends at 78; a sidebar under them starts its content 52 down.
+- Elsewhere: the system's frame off; minimise (a 10-wide line), maximise (a 10 × 10 square; restore two 8 × 8), close (the `close` icon 14), each 46 wide and the bar's height, at the far edge (left in a right-to-left app, close nearest the edge); hover `mix(bg, text, 0.08)`, close red `#e81123` with white. The window resizes from a 5-point band at its edges and 10-point corners.
+

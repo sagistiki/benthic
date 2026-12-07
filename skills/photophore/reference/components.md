@@ -118,3 +118,10 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Tree::new(&mut tree, &roots)`
 - **`MenuBar`**: The menus' titles over a fine line (Plain); Left and Right cross the bar.
   `MenuBar::new().menu("File", file).menu("Edit", edit).show(ui)`
+
+## `photophore::window`
+
+- **`unified`**: A desktop window with no title strip (Unified): the page's bar `.title_bar(true)` is the title bar; the Mac keeps its own buttons.
+  `let viewport = unified(egui::ViewportBuilder::default());`
+- **`Captions`**: Minimize, maximize and close at a bar's far edge where the system's frame is off (not on a Mac); mirrored in a right-to-left app.
+  `Captions::new().show(ui, bar)`

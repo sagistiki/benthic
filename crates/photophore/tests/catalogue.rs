@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 72] = [
+const NOT_PIECES: [&str; 75] = [
     // layout
     "Justify",
     "Align",
@@ -83,15 +83,35 @@ const NOT_PIECES: [&str; 72] = [
     "StepperLook",
     "TreeNode",
     "TreeState",
+    // window
+    "drag_area",
+    "lights_room",
+    "resize_edges",
 ];
 
 /// Every name a module exports with `pub use`, read from its source.
 fn exported(module: &str) -> Vec<String> {
-    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("src")
-        .join(module)
-        .join("mod.rs");
-    let source = std::fs::read_to_string(&path).unwrap();
+    let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src");
+    let folder = src.join(module).join("mod.rs");
+    if !folder.exists() {
+        // A module in one file: its own `pub` items.
+        let source = std::fs::read_to_string(src.join(format!("{module}.rs"))).unwrap();
+        return source
+            .lines()
+            .filter_map(|l| {
+                ["pub fn ", "pub struct ", "pub enum "]
+                    .iter()
+                    .find_map(|k| l.strip_prefix(k))
+            })
+            .map(|rest| {
+                rest.split(|c: char| !c.is_alphanumeric() && c != '_')
+                    .next()
+                    .unwrap_or("")
+                    .to_owned()
+            })
+            .collect();
+    }
+    let source = std::fs::read_to_string(&folder).unwrap();
     let mut names = Vec::new();
     for statement in source.split(';') {
         let Some(at) = statement.find("pub use ") else {
@@ -123,6 +143,7 @@ fn every_component_is_in_the_catalogue() {
         "feedback",
         "overlay",
         "navigation",
+        "window",
     ] {
         for name in exported(module) {
             assert!(
@@ -153,6 +174,7 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     use photophore::surface::Role;
     use photophore::text::*;
     use photophore::widgets::*;
+    use photophore::window::*;
     #[derive(Clone, Copy, PartialEq)]
     enum View {
         List,
@@ -388,6 +410,13 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
         FileDrop::new("Drop files here", "Drop to add")
             .choose("or choose files")
             .show(ui);
+    }
+    let bar = egui::Rect::ZERO;
+    {
+        let viewport = unified(egui::ViewportBuilder::default());
+    }
+    {
+        Captions::new().show(ui, bar);
     }
 }
 

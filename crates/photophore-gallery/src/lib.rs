@@ -1347,6 +1347,13 @@ impl Default for WindowDemo {
 /// the page and the bar of tools (Plain, part of the page, since 7.12), and, in a wide window,
 /// a column of settings. What belongs to phase 4 (the
 /// inspector's folding, colour swatches, avatars) is not here.
+/// Screen C alone, filling `ui`: the window example's whole window.
+pub fn window_screen(ui: &mut Ui) {
+    let look = photophore::look(ui);
+    ui.painter().rect_filled(ui.max_rect(), 0.0, look.tokens.bg);
+    window_page(ui, &look);
+}
+
 fn window_page(ui: &mut Ui, look: &Look) {
     use photophore::layout::Spacer;
     use photophore::navigation::{Breadcrumbs, Sidebar, ToolButton, ToolSeparator, Toolbar};
@@ -1384,7 +1391,18 @@ fn window_page(ui: &mut Ui, look: &Look) {
     };
     let side = span(0.0, side_w);
     let work = span(side_w, full.width() - side_w - props_w);
-    let props = span(full.width() - props_w, props_w);
+    let mut props = span(full.width() - props_w, props_w);
+    // At the window's top (the window example), the bars are its title bar (Unified): the page
+    // bar runs to the far edge, where Windows' buttons stand, and the settings start under it.
+    let titled = full.top() <= ui.ctx().content_rect().top() + 0.5;
+    let bar_span = if titled && props_w > 0.0 {
+        work.union(props)
+    } else {
+        work
+    };
+    if titled && props_w > 0.0 {
+        props.min.y += 52.0;
+    }
     ui.painter().line_segment(
         [
             pos2(full.left(), full.top()),
@@ -1439,9 +1457,10 @@ fn window_page(ui: &mut Ui, look: &Look) {
     }
     // The bar of the page and the bar of tools, floating over the work.
     let steps = [say("Shows", "מופעים"), say("Friday night", "ערב שישי")];
-    let bar = Rect::from_min_size(work.min, egui::vec2(work.width(), 52.0));
+    let bar = Rect::from_min_size(bar_span.min, egui::vec2(bar_span.width(), 52.0));
     Toolbar::new()
         .height(52.0)
+        .title_bar(true)
         .add(Breadcrumbs::new(&steps))
         .add(Spacer::grow())
         .add(ToolButton::new("undo", say("Undo", "ביטול")))
@@ -1488,6 +1507,7 @@ fn window_page(ui: &mut Ui, look: &Look) {
     {
         let mut sidebar = Sidebar::new(&mut d.place)
             .app("waveform", "Noctiluca")
+            .title_bar(true)
             .folded(&mut d.folded)
             .fold_labels(
                 say("Fold the sidebar", "קיפול סרגל הצד"),

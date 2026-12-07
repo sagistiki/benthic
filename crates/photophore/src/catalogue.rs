@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 48] = [
+static CATALOGUE: [Entry; 50] = [
     e(
         "Row",
         "layout",
@@ -317,6 +317,18 @@ static CATALOGUE: [Entry; 48] = [
         "A dashed zone for dropped files; a file over the window lights it (Dashed)",
         "FileDrop::new(\"Drop files here\", \"Drop to add\").choose(\"or choose files\").show(ui)",
     ),
+    e(
+        "unified",
+        "window",
+        "A desktop window with no title strip (Unified): the page's bar `.title_bar(true)` is the title bar; the Mac keeps its own buttons",
+        "let viewport = unified(egui::ViewportBuilder::default());",
+    ),
+    e(
+        "Captions",
+        "window",
+        "Minimize, maximize and close at a bar's far edge where the system's frame is off (not on a Mac); mirrored in a right-to-left app",
+        "Captions::new().show(ui, bar)",
+    ),
 ];
 
 /// Every piece of the kit.
@@ -337,6 +349,7 @@ pub fn components_markdown() -> String {
         "feedback",
         "overlay",
         "navigation",
+        "window",
     ] {
         out.push_str(&format!("\n## `photophore::{module}`\n\n"));
         for entry in CATALOGUE.iter().filter(|e| e.module == module) {

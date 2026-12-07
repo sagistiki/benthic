@@ -258,3 +258,41 @@ fn the_window_page_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn the_unified_window_looks_like_this() {
+    use eframe::egui::os::OperatingSystem;
+    let mut results = egui_kittest::SnapshotResults::new();
+    for (os, mode, direction, name) in [
+        (
+            OperatingSystem::Mac,
+            Mode::Light,
+            Direction::Ltr,
+            "unified_mac_day",
+        ),
+        (
+            OperatingSystem::Windows,
+            Mode::Dark,
+            Direction::Rtl,
+            "unified_windows_night_rtl",
+        ),
+    ] {
+        let mut h = egui_kittest::Harness::builder()
+            .with_size(eframe::egui::vec2(1200.0, 760.0))
+            .with_pixels_per_point(1.0)
+            .with_max_steps(64)
+            .wgpu()
+            .build_ui(move |ui| {
+                ui.ctx().set_os(os);
+                photophore::install(ui.ctx(), Theme::default().mode(mode).direction(direction));
+                // (The whole window, as the example gives it.)
+                let whole = ui.ctx().content_rect();
+                let mut window = ui.new_child(eframe::egui::UiBuilder::new().max_rect(whole));
+                photophore_gallery::window_screen(&mut window);
+            });
+        h.run();
+        h.snapshot(name);
+        results.extend_harness(&mut h);
+    }
+    results.unwrap();
+}

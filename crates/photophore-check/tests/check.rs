@@ -603,3 +603,52 @@ fn text_at_a_clip_edge_is_measured_inside_it() {
         report.json()
     );
 }
+
+#[test]
+fn title_bars_pass() {
+    use egui::os::OperatingSystem;
+    use photophore::layout::Spacer;
+    use photophore::navigation::{Sidebar, ToolButton, Toolbar};
+    use photophore::theme::{Mode, Theme};
+    for os in [OperatingSystem::Mac, OperatingSystem::Windows] {
+        for mode in [Mode::Dark, Mode::Light] {
+            let options = Options {
+                theme: Theme::default().mode(mode),
+                ..Options::default()
+            };
+            let report = check(options, move |ui: &mut Ui| {
+                ui.ctx().set_os(os);
+                let rtl = photophore::look(ui).rtl;
+                let full = ui.ctx().content_rect();
+                let (side, work) = if rtl {
+                    (
+                        Rect::from_x_y_ranges(full.right() - 236.0..=full.right(), full.y_range()),
+                        Rect::from_x_y_ranges(full.left()..=full.right() - 236.0, full.y_range()),
+                    )
+                } else {
+                    (
+                        Rect::from_x_y_ranges(full.left()..=full.left() + 236.0, full.y_range()),
+                        Rect::from_x_y_ranges(full.left() + 236.0..=full.right(), full.y_range()),
+                    )
+                };
+                let mut place = 0u8;
+                let mut child = ui.new_child(egui::UiBuilder::new().max_rect(side));
+                Sidebar::new(&mut place)
+                    .app("waves", "Noctiluca")
+                    .row(0, "layers", "Shows")
+                    .row(1, "grid", "Scenes")
+                    .title_bar(true)
+                    .show(&mut child);
+                Toolbar::new()
+                    .height(52.0)
+                    .title_bar(true)
+                    .add(Text::new("Friday night"))
+                    .add(Spacer::grow())
+                    .add(ToolButton::new("share", "Share"))
+                    .show(ui, Rect::from_min_size(work.min, vec2(work.width(), 52.0)));
+            })
+            .expect("checked");
+            assert!(report.is_clean(), "{os:?} {mode:?}: {}", report.json());
+        }
+    }
+}
