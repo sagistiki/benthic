@@ -394,6 +394,11 @@ impl<'a> DatePicker<'a> {
 
     /// The open month under `field`; returns the day chosen on this frame.
     fn month(&self, ctx: &Context, month_id: Id, field: Rect, shown: &mut Shown) -> Option<Date> {
+        // Left open under something modal opened after it: it closes, giving that its keys.
+        if crate::overlay::under_modal(ctx, month_id) {
+            crate::overlay::close_quietly(ctx, month_id);
+            return None;
+        }
         let look = crate::theme::look_of(ctx);
         let t = look.tokens;
         let rtl = look.rtl;

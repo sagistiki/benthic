@@ -7,7 +7,9 @@ use egui::{
     WidgetInfo, pos2, vec2,
 };
 
-use super::{close, generation, is_open, open, open_floating_but, show_floating};
+use super::{
+    close, generation, is_open, open, open_floating_but, set_opener, show_floating, take_give_back,
+};
 use crate::icon::Icon;
 use crate::palette::mix;
 use crate::shape::outline;
@@ -75,8 +77,6 @@ struct State {
     active: usize,
     scroll: f32,
     generation: u64,
-    /// What had the focus when it opened: it goes back there when it closes.
-    back: Option<Id>,
 }
 
 fn font(size: f32, strong: bool) -> FontId {
@@ -150,22 +150,9 @@ impl<'a> CommandPalette<'a> {
     pub fn show(self, ctx: &Context) -> Option<String> {
         let id = self.id;
         let key = id.with("photophore-palette");
-        // Closing gives the focus back to what had it when it opened, on the next frame (on
-        // this one the dimmed page still holds the modal layer, and egui would drop it).
-        let give_back = id.with("photophore-palette-give-back");
-        let shut_it = |ctx: &Context| {
-            close(ctx, id);
-            let back = ctx.data(|d| d.get_temp::<State>(key)).and_then(|s| s.back);
-            if let Some(back) = back {
-                ctx.data_mut(|d| d.insert_temp(give_back, back));
-            }
-        };
-        if !is_open(ctx, id)
-            && let Some(back) = ctx.data(|d| d.get_temp::<Id>(give_back))
-        {
-            ctx.data_mut(|d| d.remove::<Id>(give_back));
-            ctx.memory_mut(|m| m.request_focus(back));
-        }
+        // (Closing gives the focus back to what had it when it opened: the overlay layer's
+        // give-back, which keeps asking until egui lets it hold.)
+        let shut_it = |ctx: &Context| close(ctx, id);
         if ctx.input_mut(|i| i.consume_key(Modifiers::COMMAND, Key::K)) {
             if is_open(ctx, id) {
                 shut_it(ctx);
@@ -186,14 +173,18 @@ impl<'a> CommandPalette<'a> {
         // of this frame (the Enter on a button that opened it) are not its own.
         let opening = st.generation != fresh;
         if opening {
+            let focused = ctx.memory(|m| m.focused());
             st = State {
                 generation: fresh,
-                back: ctx.memory(|m| m.focused()),
                 ..State::default()
             };
             for other in open_floating_but(ctx, id) {
                 close(ctx, other);
             }
+            // What had the focus: or, when a menu it just closed was holding it, the menu's
+            // opener (where that menu was about to give it back).
+            let back = take_give_back(ctx).or(focused);
+            set_opener(ctx, id, back);
         }
         // Typing.
         let typed: String = ctx.input(|i| {

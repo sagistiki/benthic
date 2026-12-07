@@ -30,7 +30,7 @@ An open design and motion system for Rust interfaces, as a layer on egui. Soft s
 2. **Phase 2:** design approved (`docs/superpowers/specs/2026-12-07-phase-2-app-structure-design.md`); 2a done (plan `docs/superpowers/plans/2026-12-07-phase-2a-overlays.md`); 2b done (plan `docs/superpowers/plans/2026-12-07-phase-2b-structure.md`); 2c done (plan `docs/superpowers/plans/2026-12-07-phase-2c-input.md`); 2d done (plan `docs/superpowers/plans/2026-12-07-phase-2d-picked.md`); 2e done (plan `docs/superpowers/plans/2026-12-07-phase-2e-frame.md`); 2f done (plan `docs/superpowers/plans/2026-12-07-phase-2f-close.md`): phase 2 complete, 0.2. Next: the next phase, in the order Sagi chooses (3 transitions and gestures, 4 the inspector, tables, empty states and avatars, 5 glass, 6 the node graph and docking).
 3. Beside the plans: more icon blocks, shown to Sagi as sheets (`../squircle-ui/scripts/03_icon_block_sheet.py`).
 - `crates/photophore-check/`: the check for agents (a development dependency for apps). `skills/photophore/`: the skill.
-- `crates/photophore/` was an empty 0.0.0 package holding the name; it is now the kit (0.1.0-alpha.0, not published). The repository goes public at 0.1.
+- `crates/photophore/` was an empty 0.0.0 package holding the name; it is now the kit (0.2.0, not published). Going public waits for Sagi's word.
 
 ## Files
 

@@ -147,3 +147,14 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - a modal dialog or sheet covers the title bar while it is open.
 - the folded rail (62) is narrower than the lights' 78; the caption buttons are three Tab stops.
 
+## 2f and the phase's close (7.12)
+
+- Task 1: Ruling: a dialog holds the focus when the focused node's rect is within its rect (egui does not parent a dialog's contents to it in AccessKit) — a control drawn over a dialog from elsewhere would pass.
+- Task 3: the full suite ran after a `cargo clean` Sagi ran himself (the version bump relinked every test binary and filled the disk).
+- Final (the phase's closing review, across 2a–2e): four faults fixed with tests: a dialog or sheet now gives the focus back to its opener (one shared give-back in `overlay`, asking each frame until egui lets it hold, dropped when something else opens or the person moves the focus); the palette's give-back holds when it is drawn first, opened over a menu, or followed by a dialog; a popover or date month under a dialog closes quietly instead of taking its Escape; a popover inside a sheet closes on a press elsewhere in the sheet.
+
+### Minor findings left
+
+- the check passes the focus in any dialog, not only the top one, and may name the lower one.
+- no resizing from the window's edges while something modal is open.
+

@@ -402,7 +402,8 @@ fn level(
     // A menu left open under a dialog (the dialog came after it) closes.
     let layer = LayerId::new(Order::Foreground, id);
     if ctx.memory(|m| m.areas().visible_last_frame(&layer) && !m.allows_interaction(layer)) {
-        close(ctx, id);
+        // (Quietly: the focus belongs to what is modal over it now.)
+        super::close_quietly(ctx, id);
         return Shown {
             pick: None,
             rects: Vec::new(),

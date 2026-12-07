@@ -62,6 +62,8 @@ fn frame(ctx: &Context) -> u64 {
 
 pub(crate) fn open_as(ctx: &Context, id: Id, opener: Option<Id>, kind: Kind) {
     let now = frame(ctx);
+    // What opens now owns the focus: a give-back still waiting is dropped.
+    ctx.data_mut(|d| d.remove::<GiveBack>(give_back_key()));
     ctx.data_mut(|d| {
         let mut opened = d.get_temp::<Opened>(key()).unwrap_or_default();
         if !opened.list.iter().any(|e| e.id == id) {
@@ -93,7 +95,99 @@ pub fn open_from(ctx: &Context, id: Id, opener: Id) {
 
 /// Closes it; the focus goes back to what opened it.
 pub fn close(ctx: &Context, id: Id) {
-    let gone = ctx.data_mut(|d| {
+    if let Some(opener) = remove(ctx, id).and_then(|e| e.opener) {
+        give_focus_back(ctx, opener);
+    }
+    ctx.request_repaint();
+}
+
+/// Closes it without moving the focus (it closes because something modal now covers it).
+pub(crate) fn close_quietly(ctx: &Context, id: Id) {
+    let _ = remove(ctx, id);
+    ctx.request_repaint();
+}
+
+/// What opened it (the focus goes back there when it closes).
+pub(crate) fn set_opener(ctx: &Context, id: Id, opener: Option<Id>) {
+    ctx.data_mut(|d| {
+        let mut opened = d.get_temp::<Opened>(key()).unwrap_or_default();
+        for e in opened.list.iter_mut().filter(|e| e.id == id) {
+            e.opener = opener;
+        }
+        d.insert_temp(key(), opened);
+    });
+}
+
+/// Whether it stands under something modal opened after it (it should close).
+pub(crate) fn under_modal(ctx: &Context, id: Id) -> bool {
+    let layer = LayerId::new(Order::Foreground, id);
+    ctx.memory(|m| m.areas().visible_last_frame(&layer) && !m.allows_interaction(layer))
+}
+
+/// The focus going back to what opened a closed thing. On the frame a modal thing closes,
+/// egui still keeps its dimmed page as the modal layer and drops a request for anything under
+/// it; so the request is made again, once a frame, until it holds (or twelve frames pass).
+/// Anything opened in the meantime takes the focus instead.
+#[derive(Clone, Copy)]
+struct GiveBack {
+    to: Id,
+    frame: u64,
+    tries: u8,
+}
+
+fn give_back_key() -> Id {
+    Id::unique("photophore-give-back")
+}
+
+fn give_focus_back(ctx: &Context, to: Id) {
+    ctx.memory_mut(|m| m.request_focus(to));
+    let now = frame(ctx);
+    ctx.data_mut(|d| {
+        d.insert_temp(
+            give_back_key(),
+            GiveBack {
+                to,
+                frame: now,
+                tries: 0,
+            },
+        )
+    });
+}
+
+/// The focus a closing thing is about to give back, taken over (the palette, opening over a
+/// menu it closes, gives the focus back to the menu's opener when it closes itself).
+pub(crate) fn take_give_back(ctx: &Context) -> Option<Id> {
+    ctx.data_mut(|d| {
+        let g = d.get_temp::<GiveBack>(give_back_key());
+        d.remove::<GiveBack>(give_back_key());
+        g.map(|g| g.to)
+    })
+}
+
+/// Once a frame (from `is_open`, which every floating thing asks): ask again until it holds.
+fn settle_focus(ctx: &Context) {
+    let now = frame(ctx);
+    let Some(mut g) = ctx.data(|d| d.get_temp::<GiveBack>(give_back_key())) else {
+        return;
+    };
+    if g.frame == now {
+        return;
+    }
+    // Done when it holds, after twelve frames, or when the focus went elsewhere by the
+    // person's own hand (a click on a field): only a focus egui dropped is asked for again.
+    let elsewhere = ctx.memory(|m| m.focused().is_some_and(|f| f != g.to));
+    if ctx.memory(|m| m.has_focus(g.to)) || g.tries >= 12 || elsewhere {
+        ctx.data_mut(|d| d.remove::<GiveBack>(give_back_key()));
+        return;
+    }
+    g.frame = now;
+    g.tries += 1;
+    ctx.memory_mut(|m| m.request_focus(g.to));
+    ctx.data_mut(|d| d.insert_temp(give_back_key(), g));
+}
+
+fn remove(ctx: &Context, id: Id) -> Option<Entry> {
+    ctx.data_mut(|d| {
         let mut opened = d.get_temp::<Opened>(key()).unwrap_or_default();
         let gone = opened
             .list
@@ -102,16 +196,13 @@ pub fn close(ctx: &Context, id: Id) {
             .map(|i| opened.list.remove(i));
         d.insert_temp(key(), opened);
         gone
-    });
-    if let Some(opener) = gone.and_then(|e| e.opener) {
-        ctx.memory_mut(|m| m.request_focus(opener));
-    }
-    ctx.request_repaint();
+    })
 }
 
 /// Whether it is open. Something open that was not drawn in the last frame (what opened it
 /// is gone) counts as closed.
 pub fn is_open(ctx: &Context, id: Id) -> bool {
+    settle_focus(ctx);
     let now = frame(ctx);
     let entry = ctx.data(|d| {
         d.get_temp::<Opened>(key())

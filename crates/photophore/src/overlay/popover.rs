@@ -8,7 +8,10 @@ use egui::{
     WidgetInfo, pos2, vec2,
 };
 
-use super::{Side, clicked_outside, close, is_open, open_from, place, show_floating};
+use super::{
+    Side, clicked_outside, close, close_quietly, is_open, open_from, place, show_floating,
+    under_modal,
+};
 use crate::surface::{Role, floating};
 
 const GAP: f32 = 12.0;
@@ -66,6 +69,12 @@ impl<'a> Popover<'a> {
         if !is_open(ctx, id) {
             return false;
         }
+        // Left open under something modal opened after it (a dialog its button opened): it
+        // closes, giving that its keys and its focus.
+        if under_modal(ctx, id) {
+            close_quietly(ctx, id);
+            return false;
+        }
         let look = crate::theme::look_of(ctx);
         let rtl = look.rtl;
         // Its height is what was in it the last time it was drawn.
@@ -121,9 +130,18 @@ impl<'a> Popover<'a> {
         });
         // Closing, after what is in it had its turn: Escape not taken by a list it opened;
         // a press outside it that is not on something floating over it (that list).
+        // (Only a layer above its own counts: the sheet or dialog it sits on does not.)
+        let own = egui::LayerId::new(egui::Order::Foreground, id);
         let floating_over = |p: egui::Pos2| {
-            ctx.layer_id_at(p)
-                .is_some_and(|l| l.order == egui::Order::Foreground && l.id != id)
+            ctx.layer_id_at(p).is_some_and(|l| {
+                l.order == egui::Order::Foreground
+                    && l != own
+                    && ctx.memory(|m| {
+                        let order: Vec<egui::LayerId> = m.layer_ids().collect();
+                        let at = |x: egui::LayerId| order.iter().position(|o| *o == x);
+                        at(l) > at(own)
+                    })
+            })
         };
         let outside = clicked_outside(ctx, card, opener.rect)
             && !ctx
