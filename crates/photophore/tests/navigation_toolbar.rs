@@ -12,6 +12,7 @@ use photophore::widgets::Button;
 #[test]
 fn a_tool_button_is_a_named_button_with_its_state() {
     let mut h = Harness::builder()
+        .with_max_steps(64)
         .with_size(vec2(300.0, 200.0))
         .build_ui_state(
             |ui: &mut Ui, clicks: &mut usize| {
@@ -57,6 +58,7 @@ fn bar<'a>() -> Toolbar<'a> {
 fn pieces_start_from_the_reading_side_and_sit_on_its_middle_line() {
     for direction in [Direction::Ltr, Direction::Rtl] {
         let mut h = Harness::builder()
+            .with_max_steps(64)
             .with_size(vec2(500.0, 120.0))
             .build_ui(move |ui| {
                 photophore::install(ui.ctx(), Theme::default().direction(direction));
@@ -118,6 +120,7 @@ fn toolbar_looks_like_this() {
         (Mode::Light, Direction::Rtl, "toolbar_day_rtl"),
     ] {
         let mut h = Harness::builder()
+            .with_max_steps(64)
             .with_size(vec2(560.0, 140.0))
             .with_pixels_per_point(2.0)
             .wgpu()
