@@ -194,3 +194,98 @@ fn date_looks_like_this() {
     }
     results.unwrap();
 }
+
+fn time_page(calendar: fn() -> Calendar, h0: u8, m0: u8) -> Harness<'static, (u8, u8)> {
+    Harness::builder()
+        .with_size(vec2(400.0, 120.0))
+        .with_max_steps(64)
+        .build_ui_state(
+            move |ui: &mut Ui, s: &mut (u8, u8)| {
+                photophore::install(ui.ctx(), Theme::default());
+                ui.add(
+                    photophore::text::TimeField::new(&mut s.0, &mut s.1)
+                        .calendar(calendar())
+                        .label("Doors open"),
+                );
+            },
+            (h0, m0),
+        )
+}
+
+#[test]
+fn the_arrows_turn_hours_and_minutes() {
+    let mut h = time_page(Calendar::hebrew, 23, 59);
+    h.run();
+    h.get_by_label("Hour").focus();
+    h.run();
+    h.key_press(Key::ArrowUp);
+    h.run();
+    assert_eq!(h.state().0, 0, "23 → 0");
+    h.get_by_label("Minute").focus();
+    h.run();
+    h.key_press(Key::ArrowUp);
+    h.run();
+    assert_eq!(h.state().1, 0, "59 → 0");
+    h.key_press_modifiers(egui::Modifiers::SHIFT, Key::ArrowUp);
+    h.run();
+    assert_eq!(h.state().1, 5, "Shift: five");
+}
+
+#[test]
+fn typing_sets_and_twelve_hours_show_am_pm() {
+    let mut h = time_page(Calendar::hebrew, 10, 30);
+    h.run();
+    assert!(h.query_by_label("PM").is_none(), "24 hours: no AM or PM");
+    h.get_by_label("Hour").focus();
+    h.run();
+    h.event(egui::Event::Text("07".into()));
+    h.run();
+    assert_eq!(h.state().0, 7);
+
+    let mut h = time_page(Calendar::english, 22, 30);
+    h.run();
+    photophore::record::start(&h.ctx);
+    h.run_steps(1);
+    let texts = photophore::record::take(&h.ctx);
+    assert!(texts.iter().any(|t| t.text == "10"), "22 shows as 10");
+    h.get_by_label("AM").click();
+    h.run();
+    assert_eq!(h.state().0, 10, "AM: the morning");
+}
+
+#[test]
+fn time_looks_like_this() {
+    let mut results = SnapshotResults::new();
+    for (mode, direction, name, hebrew) in [
+        (Mode::Dark, Direction::Ltr, "time_night", false),
+        (Mode::Light, Direction::Rtl, "time_day_rtl", true),
+    ] {
+        let mut h = Harness::builder()
+            .with_size(vec2(280.0, 70.0))
+            .with_pixels_per_point(2.0)
+            .with_max_steps(64)
+            .wgpu()
+            .build_ui_state(
+                move |ui: &mut Ui, s: &mut (u8, u8)| {
+                    photophore::install(ui.ctx(), Theme::default().mode(mode).direction(direction));
+                    let look = photophore::look(ui);
+                    ui.painter().rect_filled(ui.max_rect(), 0.0, look.tokens.bg);
+                    let calendar = if hebrew {
+                        Calendar::hebrew()
+                    } else {
+                        Calendar::english()
+                    };
+                    ui.add(
+                        photophore::text::TimeField::new(&mut s.0, &mut s.1)
+                            .calendar(calendar)
+                            .label("Doors open"),
+                    );
+                },
+                (22, 30),
+            );
+        h.run();
+        h.snapshot(name);
+        results.extend_harness(&mut h);
+    }
+    results.unwrap();
+}

@@ -680,3 +680,226 @@ impl Piece for DatePicker<'_> {
         let _ = self.draw(ui, id, rect);
     }
 }
+
+/// A time of day: two small Wells, the hour and the minute (left to right in any language), and
+/// with 12 hours a Raised choice of AM and PM. `changed()` when it changes.
+pub struct TimeField<'a> {
+    hour: &'a mut u8,
+    minute: &'a mut u8,
+    calendar: Calendar,
+    label: &'a str,
+    names: (&'a str, &'a str),
+}
+
+const WELL: Vec2 = Vec2 { x: 54.0, y: 40.0 };
+
+impl<'a> TimeField<'a> {
+    /// `hour` 0–23, `minute` 0–59.
+    pub fn new(hour: &'a mut u8, minute: &'a mut u8) -> Self {
+        Self {
+            hour,
+            minute,
+            calendar: Calendar::english(),
+            label: "",
+            names: ("Hour", "Minute"),
+        }
+    }
+    pub fn calendar(self, calendar: Calendar) -> Self {
+        Self { calendar, ..self }
+    }
+    /// Its name for screen readers (the group's).
+    pub fn label(self, label: &'a str) -> Self {
+        Self { label, ..self }
+    }
+    /// The names of its two Wells ("Hour", "Minute" by default).
+    pub fn names(self, hour: &'a str, minute: &'a str) -> Self {
+        Self {
+            names: (hour, minute),
+            ..self
+        }
+    }
+
+    fn width(&self) -> f32 {
+        WELL.x * 2.0
+            + 12.0
+            + if self.calendar.hours_24 {
+                0.0
+            } else {
+                12.0 + 104.0
+            }
+    }
+
+    fn draw(&mut self, ui: &mut Ui, id: Id, rect: Rect) -> Response {
+        install_fonts(ui.ctx());
+        let look = crate::look(ui);
+        let t = look.tokens;
+        let mut response = ui.interact(rect, id, Sense::hover());
+        let width = self.width();
+        // The group stands at the reading side; inside it, the hour comes first from the left.
+        let left = if look.rtl {
+            rect.right() - width
+        } else {
+            rect.left()
+        };
+        let cy = rect.center().y;
+        let (h0, m0) = (*self.hour, *self.minute);
+        for (k, name) in [self.names.0, self.names.1].into_iter().enumerate() {
+            let well = Rect::from_min_size(
+                pos2(left + k as f32 * (WELL.x + 12.0), cy - WELL.y / 2.0),
+                WELL,
+            );
+            let wid = id.with(("photophore-time", k));
+            let r = ui.interact(well, wid, Sense::click());
+            let key = wid.with("buffer");
+            let mut buffer: Option<String> = ui.ctx().data(|d| d.get_temp(key));
+            let (most, value): (u8, &mut u8) = if k == 0 {
+                (24, &mut *self.hour)
+            } else {
+                (60, &mut *self.minute)
+            };
+            if r.has_focus() {
+                ui.memory_mut(|m| {
+                    m.set_focus_lock_filter(
+                        wid,
+                        EventFilter {
+                            tab: false,
+                            horizontal_arrows: false,
+                            vertical_arrows: true,
+                            escape: false,
+                        },
+                    )
+                });
+                let (up, down, shift) = ui.input_mut(|i| {
+                    let shift = i.modifiers.shift;
+                    let up = i.consume_key(Modifiers::SHIFT, Key::ArrowUp)
+                        || i.consume_key(Modifiers::NONE, Key::ArrowUp);
+                    let down = i.consume_key(Modifiers::SHIFT, Key::ArrowDown)
+                        || i.consume_key(Modifiers::NONE, Key::ArrowDown);
+                    (up, down, shift)
+                });
+                let by = if shift && k == 1 { 5 } else { 1 };
+                if up {
+                    *value = ((*value as u16 + by) % most as u16) as u8;
+                    buffer = None;
+                }
+                if down {
+                    *value = ((*value as u16 + most as u16 - by % most as u16) % most as u16) as u8;
+                    buffer = None;
+                }
+                let typed: String = ui.input(|i| {
+                    i.events
+                        .iter()
+                        .filter_map(|e| match e {
+                            egui::Event::Text(t) => Some(t.clone()),
+                            _ => None,
+                        })
+                        .collect()
+                });
+                for c in typed.chars().filter(|c| c.is_ascii_digit()) {
+                    let b = buffer.get_or_insert_with(String::new);
+                    b.push(c);
+                    if b.len() == 2 {
+                        if let Ok(v) = b.parse::<u8>() {
+                            if v < most {
+                                *value = v;
+                            }
+                        }
+                        buffer = None;
+                    }
+                }
+            } else if let Some(b) = buffer.take()
+                && let Ok(v) = b.parse::<u8>()
+                && v < most
+            {
+                *value = v;
+            }
+            ui.ctx().data_mut(|d| match &buffer {
+                Some(b) => {
+                    d.insert_temp(key, b.clone());
+                }
+                None => {
+                    d.remove::<String>(key);
+                }
+            });
+            // The Well and its number.
+            surface(ui, &look, well, 12.0, Role::Well, 0.0);
+            if r.has_focus() {
+                crate::widgets::focus_ring(ui, &look, well, 12.0);
+            }
+            let shown = match (&buffer, k) {
+                (Some(b), _) => b.clone(),
+                (None, 0) if !self.calendar.hours_24 => {
+                    format!("{}", if *value % 12 == 0 { 12 } else { *value % 12 })
+                }
+                (None, _) => format!("{:02}", *value),
+            };
+            let line = set_line(ui.ctx(), &shown, &font(16.0, true), t.text, Some(false));
+            paint(
+                ui,
+                &line,
+                pos2(well.center().x - line.width / 2.0, cy - line.height / 2.0),
+                t.text,
+                t.well,
+                16.0,
+                true,
+            );
+            let (n, v) = (name.to_owned(), *value as f64);
+            r.widget_info(|| {
+                let mut info = WidgetInfo::labeled(egui::Role::SpinButton, true, n.clone());
+                info.value = Some(v);
+                info
+            });
+        }
+        let colon = set_line(ui.ctx(), ":", &font(16.0, true), t.muted, Some(false));
+        paint(
+            ui,
+            &colon,
+            pos2(
+                left + WELL.x + 6.0 - colon.width / 2.0,
+                cy - 1.0 - colon.height / 2.0,
+            ),
+            t.muted,
+            t.bg,
+            16.0,
+            true,
+        );
+        if !self.calendar.hours_24 {
+            let mut half = if *self.hour >= 12 { 1u8 } else { 0 };
+            let at = Rect::from_min_size(
+                pos2(left + 2.0 * WELL.x + 24.0, cy - 20.0),
+                vec2(104.0, 40.0),
+            );
+            let mut choice = crate::widgets::Segmented::new(&mut half)
+                .item(0, &self.calendar.am)
+                .item(1, &self.calendar.pm)
+                .width(104.0);
+            let rid = id.with("photophore-time-half");
+            Piece::show(&mut choice, ui, rid, at);
+            if (half == 1) != (*self.hour >= 12) {
+                *self.hour = (*self.hour + 12) % 24;
+            }
+        }
+        if (*self.hour, *self.minute) != (h0, m0) {
+            response.mark_changed();
+        }
+        let label = self.label.to_owned();
+        response.widget_info(|| WidgetInfo::labeled(egui::Role::Group, true, label.clone()));
+        response
+    }
+}
+
+impl Widget for TimeField<'_> {
+    fn ui(mut self, ui: &mut Ui) -> Response {
+        let (id, rect) = crate::widgets::place(ui, vec2(self.width(), WELL.y));
+        self.draw(ui, id, rect)
+    }
+}
+
+impl Piece for TimeField<'_> {
+    fn measure(&mut self, _ui: &Ui, _id: Id, max: Vec2) -> Vec2 {
+        vec2(self.width().min(max.x.max(0.0)), WELL.y)
+    }
+    fn show(&mut self, ui: &mut Ui, id: Id, rect: Rect) {
+        let _ = self.draw(ui, id, rect);
+    }
+}
