@@ -21,7 +21,7 @@ An open design and motion system for Rust interfaces, as a layer on egui. Soft s
 
 ## Where to pick up
 
-1. **Waiting for Sagi:** the ten phase 2 boards (`crates/photophore-gallery/options/{sheet,popover,menubar,combobox,stepper,range,tags,drop,shortcut,frame}_*.png`); Divider and Chip (built without an option round); the disabled Secondary button (grey now, or keep its plate); the Satin accent's changed sheen.
+1. **Picked 7.12** (rows 47–56 of `docs/design-decisions.md`): sheet Inset, popover Card with a point, menu bar Plain, combobox Search in the list, stepper Ends, range Bar with values, tags Solid, drop Dashed, shortcut Keycaps, window frame Unified. **Waiting for Sagi:** Divider and Chip (built without an option round); the disabled Secondary button (grey now, or keep its plate); the Satin accent's changed sheen.
 2. **Phase 2:** design approved (`docs/superpowers/specs/2026-12-07-phase-2-app-structure-design.md`); 2a done (plan `docs/superpowers/plans/2026-12-07-phase-2a-overlays.md`); next 2b: sidebar, toolbar, tabs, breadcrumbs, tree, and the whole-window page.
 3. Beside the plans: more icon blocks, shown to Sagi as sheets (`../squircle-ui/scripts/03_icon_block_sheet.py`).
 - `crates/photophore-check/`: the check for agents (a development dependency for apps). `skills/photophore/`: the skill.
