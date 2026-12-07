@@ -137,3 +137,8 @@ Radio:
 - A raised floating card (lift 0.6), radius 16 at 48 high (the bar of the page) or 15 at 46 (a bar of tools); its pieces in a row from the reading side, 8 in from each end, on its middle line.
 - A tool: a 32 × 32 hit area, tools touching, drawn 30 wide, radius 9; the icon 18 `muted`. Under the pointer `mix(surface, text, 0.08)` and the icon in `text`. In use: `mix(surface, accent, 0.26 night / 0.16 day)` and the icon in the accent's text colour (night `mix(accent, white, 0.5)`, day `mix(accent, black, 0.2)`). Its label is its tooltip and its name.
 - Between groups: a 1-point `line` 20 high in a 12-wide slot. Before the main button: 8.
+
+## Breadcrumbs and tree (row 39, as drawn on the people board; built in 2b)
+
+- Breadcrumbs: each step 13.5; earlier ones Body `muted` (under the pointer `text`), links; the last Strong `text`. A chevron 13 `muted` between, in a 24-point gap (the board's 26, on the scale). Hit areas at least 24 wide, 28 high. Too many: the first, "…" (a menu of the folded ones), and as many of the last as fit.
+- Tree: rows 32 high, 34 apart, radius 9.6; 10 + 18 a level in from the start side: the chevron 12 `muted` at +5, the icon 16 at +24 (`text` when chosen), the label 13.5 at +38 (Strong when chosen). Chosen: `mix(surface, bg, 0.6)` by day, `raised` by night; under the pointer `mix(surface, text, 0.07)`. Meant to stand on a surface.

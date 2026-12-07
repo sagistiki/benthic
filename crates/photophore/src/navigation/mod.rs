@@ -5,8 +5,10 @@ mod breadcrumbs;
 mod sidebar;
 mod tabs;
 mod toolbar;
+mod tree;
 
 pub use breadcrumbs::Breadcrumbs;
 pub use sidebar::Sidebar;
 pub use tabs::Tabs;
 pub use toolbar::{ToolButton, ToolSeparator, Toolbar};
+pub use tree::{Tree, TreeNode, TreeState};
