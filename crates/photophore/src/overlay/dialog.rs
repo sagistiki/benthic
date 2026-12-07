@@ -19,7 +19,7 @@ const PAD: f32 = 20.0;
 const RADIUS: f32 = 22.0;
 const HEAD: f32 = 26.0;
 const LINE: f32 = 19.0;
-const BUTTON_GAP: f32 = 10.0;
+const BUTTON_GAP: f32 = 12.0;
 const RED: Color32 = Color32::from_rgb(0xee, 0x60, 0x55);
 
 /// How a dialog was answered.
@@ -129,12 +129,11 @@ impl<'a> Dialog<'a> {
                 ctx.data_mut(|d| d.insert_temp(focused_key, fresh));
             }
         });
-        if answer.is_none() {
-            if ctx.input(|i| i.key_pressed(Key::Escape))
-                || clicked_outside(ctx, shown.rect, Rect::NOTHING)
-            {
-                answer = Some(Answer::Cancel);
-            }
+        if answer.is_none()
+            && (ctx.input(|i| i.key_pressed(Key::Escape))
+                || clicked_outside(ctx, shown.rect, Rect::NOTHING))
+        {
+            answer = Some(Answer::Cancel);
         }
         if answer.is_some() {
             close(ctx, self.id);

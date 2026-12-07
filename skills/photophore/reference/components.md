@@ -68,3 +68,12 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `mark(ctx, response.id, Outcome::Good)`
 - **`Toasts`**: Messages that come and go (Card): info, good, care, bad; an action; a job line.
   `Toasts::push(ctx, Toast::good("Show saved")); Toasts::show(ctx);`
+
+## `photophore::overlay`
+
+- **`Menu`**: A menu (Wash) under a button (`dropdown`) or at a right click (`context_menu`): icons, shortcuts, checks, submenus, red rows; keyboard and pointer.
+  `dropdown(&response, Menu::new().item(MenuItem::new("Rename").icon("edit")))`
+- **`Select`**: One value of a few: a Well that opens a list as wide as itself, a check beside the chosen.
+  `Select::new(&mut gradient).option(Gradient::Mesh, "Mesh").option(Gradient::Linear, "Linear")`
+- **`Dialog`**: A question that must be answered (Leading), over a dimmed page; open it with `overlay::open_from(ctx, id, button.id)`.
+  `Dialog::new(id).icon("trash").title("Delete this show?").danger(true).confirm("Delete").cancel("Cancel").show(ctx)`

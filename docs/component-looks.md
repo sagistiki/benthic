@@ -121,4 +121,4 @@ Radio:
 - Panel: the card's surface, radius 22, padding 20, a floating surface at lift 1.4, over a scrim of black α150 by night and α96 by day; centred, `min(420, window − 32)` wide.
 - Head 26: the icon 20 at the start side, in the hue's text colour (danger night `mix(red, white, 0.18)`, day `mix(red, black, 0.22)`; otherwise night `mix(accent, white, 0.48)`, day `mix(accent, black, 0.22)`); the title 17 Strong 28 in from the start.
 - Then 8, the words 13.5 Body `muted`, 19 a line, wrapped at spaces; a content piece 14 under them.
-- Then 20, the buttons, Medium (38), at least 86 wide, 10 apart, at the far end: the answer that goes on at the very end (Primary, or Danger), the cancel (Secondary) beside it. In Hebrew the far end is the left.
+- Then 20, the buttons, Medium (38), at least 86 wide, 12 apart (the board had 10; 12 is on the scale), at the far end: the answer that goes on at the very end (Primary, or Danger), the cancel (Secondary) beside it. In Hebrew the far end is the left.

@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 26] = [
+static CATALOGUE: [Entry; 29] = [
     e(
         "Row",
         "layout",
@@ -185,6 +185,24 @@ static CATALOGUE: [Entry; 26] = [
         "Messages that come and go (Card): info, good, care, bad; an action; a job line",
         "Toasts::push(ctx, Toast::good(\"Show saved\")); Toasts::show(ctx);",
     ),
+    e(
+        "Menu",
+        "overlay",
+        "A menu (Wash) under a button (`dropdown`) or at a right click (`context_menu`): icons, shortcuts, checks, submenus, red rows; keyboard and pointer",
+        "dropdown(&response, Menu::new().item(MenuItem::new(\"Rename\").icon(\"edit\")))",
+    ),
+    e(
+        "Select",
+        "overlay",
+        "One value of a few: a Well that opens a list as wide as itself, a check beside the chosen",
+        "Select::new(&mut gradient).option(Gradient::Mesh, \"Mesh\").option(Gradient::Linear, \"Linear\")",
+    ),
+    e(
+        "Dialog",
+        "overlay",
+        "A question that must be answered (Leading), over a dimmed page; open it with `overlay::open_from(ctx, id, button.id)`",
+        "Dialog::new(id).icon(\"trash\").title(\"Delete this show?\").danger(true).confirm(\"Delete\").cancel(\"Cancel\").show(ctx)",
+    ),
 ];
 
 /// Every piece of the kit.
@@ -197,7 +215,7 @@ pub fn components_markdown() -> String {
     let mut out = String::from(
         "# Photophore components\n\nMade from `photophore::catalogue()`; do not edit by hand.\n",
     );
-    for module in ["layout", "text", "icon", "widgets", "feedback"] {
+    for module in ["layout", "text", "icon", "widgets", "feedback", "overlay"] {
         out.push_str(&format!("\n## `photophore::{module}`\n\n"));
         for entry in CATALOGUE.iter().filter(|e| e.module == module) {
             out.push_str(&format!(

@@ -2,6 +2,8 @@
 //! none of them is in the kit until he picks.
 //! `cargo test -p photophore-gallery --test options_2 -- --ignored` writes `options/*.png`.
 
+#![allow(clippy::too_many_arguments)]
+
 use eframe::egui::{self, Align2, Color32, Pos2, Rect, Shape, Stroke, Ui, Vec2, pos2, vec2};
 use egui_kittest::Harness;
 use photophore::icon::Icon;

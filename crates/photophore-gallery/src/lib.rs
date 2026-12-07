@@ -24,6 +24,7 @@ pub enum Page {
     Layout,
     Components,
     Feedback,
+    Overlays,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -62,6 +63,7 @@ impl Gallery {
                 (Page::Layout, "Layout"),
                 (Page::Components, "Components"),
                 (Page::Feedback, "Feedback"),
+                (Page::Overlays, "Overlays"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -83,6 +85,7 @@ impl Gallery {
             Page::Layout => layout_page(&mut page, &look),
             Page::Components => components_page(&mut page, &look),
             Page::Feedback => feedback_page(&mut page, &look),
+            Page::Overlays => overlays_page(&mut page, &look),
         }
     }
 
@@ -1041,5 +1044,166 @@ fn feedback_page(ui: &mut Ui, look: &Look) {
         d.started = now;
     }
     Toasts::show(ui.ctx());
+    ui.ctx().data_mut(|data| data.insert_temp(id, d));
+}
+
+/// What the overlays page remembers between frames.
+#[derive(Clone, Default)]
+struct OverlaysDemo {
+    gradient: usize,
+    name: String,
+    said: String,
+}
+
+fn overlays_page(ui: &mut Ui, look: &Look) {
+    use photophore::overlay::{
+        Answer, Dialog, Menu, MenuItem, Select, context_menu, dropdown, open_from,
+    };
+    use photophore::widgets::Button;
+    let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
+    let id = Id::unique("photophore-gallery-overlays");
+    let mut d = ui.ctx().data_mut(|data| {
+        data.get_temp_mut_or_insert_with(id, || OverlaysDemo {
+            gradient: 1,
+            name: say("Friday night", "ערב שישי").to_owned(),
+            ..Default::default()
+        })
+        .clone()
+    });
+    let delete_id = id.with("delete");
+    let rename_id = id.with("rename");
+    let actions = || {
+        Menu::new()
+            .item(
+                MenuItem::new(say("Rename", "שינוי שם"))
+                    .icon("edit")
+                    .shortcut("R"),
+            )
+            .item(
+                MenuItem::new(say("Duplicate", "שכפול"))
+                    .icon("copy")
+                    .shortcut("D"),
+            )
+            .item(
+                MenuItem::new(say("Share", "שיתוף")).icon("share").submenu(
+                    Menu::new()
+                        .item(MenuItem::new(say("Copy link", "העתקת קישור")).icon("link"))
+                        .item(MenuItem::new(say("Email", "דוא״ל")).icon("mail")),
+                ),
+            )
+            .separator()
+            .item(
+                MenuItem::new(say("Lock", "נעילה"))
+                    .icon("lock")
+                    .enabled(false),
+            )
+            .item(
+                MenuItem::new(say("Delete", "מחיקה"))
+                    .icon("trash")
+                    .danger(true),
+            )
+    };
+    let mut said = d.said.clone();
+    let shown = if d.said.is_empty() {
+        " ".to_owned()
+    } else {
+        d.said.clone()
+    };
+    let mut gradient = d.gradient;
+    let menus = Egui::new(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            let r = ui.add(Button::secondary(say("Actions", "פעולות")).icon("list"));
+            if let Some(picked) = dropdown(&r, actions()) {
+                said = picked;
+            }
+            let (rect, area) = ui.allocate_exact_size(egui::vec2(240.0, 44.0), Sense::click());
+            photophore::widgets::hollow(ui, look, rect, 13.2, look.tokens.well);
+            paint_text(
+                ui.painter(),
+                rect.center(),
+                Align2::CENTER_CENTER,
+                say("Right-click here", "לחיצה ימנית כאן"),
+                TextStyle::Label,
+                look.tokens.text,
+            );
+            if let Some(picked) = context_menu(&area, actions()) {
+                said = picked;
+            }
+        });
+    });
+    let mut open_delete = None;
+    let mut open_rename = None;
+    let dialogs = Egui::new(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            let r = ui.add(Button::danger(say("Delete show", "מחיקת המופע")).icon("trash"));
+            if r.clicked() {
+                open_delete = Some(r.id);
+            }
+            let r = ui.add(Button::secondary(say("Rename", "שינוי שם")).icon("edit"));
+            if r.clicked() {
+                open_rename = Some(r.id);
+            }
+        });
+    });
+    egui::ScrollArea::vertical()
+        .auto_shrink([false, false])
+        .show(ui, |ui| {
+            Column::new()
+                .gap(Space::S24)
+                .align(Align::Start)
+                .add(Text::new(say("Menus", "תפריטים")).style(TextStyle::Heading))
+                .add(menus)
+                .add(Text::new(say("Select", "בחירה")).style(TextStyle::Heading))
+                .add(
+                    Select::new(&mut gradient)
+                        .option(0, say("Mesh", "רשת"))
+                        .option(1, say("Linear", "ליניארי"))
+                        .option(2, say("Aurora", "זוהר"))
+                        .label(say("Gradient", "מעבר צבע")),
+                )
+                .add(Text::new(say("Dialogs", "דיאלוגים")).style(TextStyle::Heading))
+                .add(dialogs)
+                .add(Text::new(shown.as_str()).colour(look.tokens.muted))
+                .show(ui);
+        });
+    if let Some(opener) = open_delete {
+        open_from(ui.ctx(), delete_id, opener);
+    }
+    if let Some(opener) = open_rename {
+        open_from(ui.ctx(), rename_id, opener);
+    }
+    if let Some(answer) = Dialog::new(delete_id)
+        .icon("trash")
+        .title(say("Delete this show?", "למחוק את המופע?"))
+        .text(say(
+            "24 cues and their lights will be removed.",
+            "24 רמזים והתאורה שלהם יימחקו.",
+        ))
+        .text(say("This cannot be undone.", "אי אפשר לבטל את הפעולה."))
+        .danger(true)
+        .confirm(say("Delete", "מחיקה"))
+        .cancel(say("Cancel", "ביטול"))
+        .show(ui.ctx())
+    {
+        said = format!("{answer:?}");
+    }
+    let mut name = d.name.clone();
+    if let Some(answer) = Dialog::new(rename_id)
+        .icon("edit")
+        .title(say("Rename show", "שינוי שם המופע"))
+        .text(say("Shown to the whole team.", "מוצג לכל הצוות."))
+        .content(
+            TextField::singleline(&mut name)
+                .label(say("Show name", "שם המופע"))
+                .desired_width(380.0),
+        )
+        .confirm(say("Save", "שמירה"))
+        .cancel(say("Cancel", "ביטול"))
+        .show(ui.ctx())
+    {
+        said = format!("{answer:?}");
+    }
+    let _ = Answer::Confirm;
+    (d.gradient, d.name, d.said) = (gradient, name, said);
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
 }

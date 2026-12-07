@@ -148,7 +148,7 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
                     .checked(chosen == Some(i)),
             );
         }
-        if let Some(picked) = show_menu(
+        let picked = show_menu(
             &ctx,
             menu_id,
             rect,
@@ -156,15 +156,14 @@ impl<'a, T: PartialEq + Clone> Select<'a, T> {
             8.0,
             &menu,
             Some(rect.width()),
-        ) && let Some((value, _)) = picked
-            .parse::<usize>()
-            .ok()
-            .and_then(|i| self.options.get(i))
+        )
+        .and_then(|p| p.parse::<usize>().ok())
+        .and_then(|i| self.options.get(i).map(|(v, _)| v.clone()));
+        if let Some(value) = picked
+            && value != *self.selected
         {
-            if *value != *self.selected {
-                *self.selected = value.clone();
-                response.mark_changed();
-            }
+            *self.selected = value;
+            response.mark_changed();
         }
         let (label, value) = (
             self.label.clone(),

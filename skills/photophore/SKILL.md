@@ -42,6 +42,7 @@ Layout and its rules: `reference/layout.md`.
 - **Right to left is automatic**: `Theme::direction(Direction::Auto | Ltr | Rtl)`. Never place things by hand from the left; use `Row`/`Column`, and "start"/"end" follow the language.
 - **Colour** from the theme (`photophore::look(ui).tokens`), never hard-coded; it must work in all 12 schemes, 3 finishes, night and day.
 - **Waiting and outcomes**: while content loads, show its shape with `Skeleton` (not a wheel in the middle of the page); after an action, `mark(ctx, response.id, Outcome::Good | Bad)` on its button and say it in words too (a field's `.note(..)` or a toast). The button's name does not change.
+- **Menus, select, dialogs** (`photophore::overlay`): a menu for actions (`dropdown(&button, Menu::new()…)`, `context_menu` for a right click); `Select` for one value of a few; a `Dialog` only for a question that must be answered, the safe answer as `cancel`, `danger(true)` when the other cannot be undone. Open one from code with `overlay::open(ctx, menu_id(&response))` or `open_from(ctx, id, opener)`.
 - **Plain egui** goes inside a container through `Egui::new(|ui| ..)`; Photophore pieces go into plain egui with `ui.add(..)` or `Row::..show(ui)`.
 
 ## Check what you built

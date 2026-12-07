@@ -228,9 +228,7 @@ pub(crate) fn show_menu(
             .rects
             .iter()
             .chain(std::iter::once(&anchor))
-            .fold(true, |out, r| {
-                out && clicked_outside(ctx, *r, Rect::NOTHING)
-            });
+            .all(|r| clicked_outside(ctx, *r, Rect::NOTHING));
         if outside {
             close(ctx, id);
         }
@@ -428,8 +426,8 @@ fn level(
                 st.active = Some(i);
                 if item.submenu.is_some() {
                     open_sub = Some(i);
-                } else if st.sub.is_some() {
-                    st.sub.take().map(|s| close(ui.ctx(), sub_id(id, s)));
+                } else if let Some(s) = st.sub.take() {
+                    close(ui.ctx(), sub_id(id, s));
                 }
             }
             if item.enabled && response.clicked() {
@@ -664,11 +662,17 @@ pub(crate) fn open_menu(ctx: &Context, id: Id, opener: Id, active: Option<usize>
     );
 }
 
+/// The id of the menu `dropdown` shows under `response`: `overlay::open(ctx, menu_id(&r))`
+/// opens it from code (a check, a preview, a tour).
+pub fn menu_id(response: &Response) -> Id {
+    response.id.with("photophore-menu")
+}
+
 /// A menu under `response` (a button), opened by its click or, while it has the focus,
 /// by Enter, Space or Down. Returns the id of the row picked, on the frame it is picked.
 pub fn dropdown(response: &Response, menu: Menu) -> Option<String> {
     let ctx = &response.ctx;
-    let id = response.id.with("photophore-menu");
+    let id = menu_id(response);
     let open = is_open(ctx, id);
     let by_pointer = ctx.input(|i| i.pointer.any_click());
     let by_keys = response.has_focus()

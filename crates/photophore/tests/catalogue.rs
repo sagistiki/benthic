@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 54] = [
+const NOT_PIECES: [&str; 61] = [
     // layout
     "Justify",
     "Align",
@@ -63,6 +63,14 @@ const NOT_PIECES: [&str; 54] = [
     "sheen",
     "Toast",
     "ToastKind",
+    // overlay
+    "Answer",
+    "MenuItem",
+    "context_menu",
+    "dropdown",
+    "menu_id",
+    "Side",
+    "place",
 ];
 
 /// Every name a module exports with `pub use`, read from its source.
@@ -95,7 +103,7 @@ fn exported(module: &str) -> Vec<String> {
 #[test]
 fn every_component_is_in_the_catalogue() {
     let names: Vec<&str> = catalogue().iter().map(|e| e.name).collect();
-    for module in ["layout", "text", "icon", "widgets", "feedback"] {
+    for module in ["layout", "text", "icon", "widgets", "feedback", "overlay"] {
         for name in exported(module) {
             assert!(
                 names.contains(&name.as_str()) || NOT_PIECES.contains(&name.as_str()),
@@ -120,6 +128,7 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     use photophore::feedback::*;
     use photophore::icon::*;
     use photophore::layout::*;
+    use photophore::overlay::*;
     use photophore::surface::Role;
     use photophore::text::*;
     use photophore::widgets::*;
@@ -130,6 +139,13 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     let (mut on, mut checked, mut level, mut view) = (true, false, 0.5_f32, View::List);
     let mut name = String::new();
+    #[derive(Clone, Copy, PartialEq)]
+    enum Gradient {
+        Mesh,
+        Linear,
+    }
+    let mut gradient = Gradient::Mesh;
+    let id = egui::Id::unique("example-dialog");
     let (bell_centre, unread) = (egui::Pos2::ZERO, 3_u32);
     let piece = || Text::new("a");
     {
@@ -228,6 +244,26 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
         Skeleton::text(3);
     }
     {
+        dropdown(
+            &response,
+            Menu::new().item(MenuItem::new("Rename").icon("edit")),
+        );
+    }
+    {
+        Select::new(&mut gradient)
+            .option(Gradient::Mesh, "Mesh")
+            .option(Gradient::Linear, "Linear");
+    }
+    {
+        Dialog::new(id)
+            .icon("trash")
+            .title("Delete this show?")
+            .danger(true)
+            .confirm("Delete")
+            .cancel("Cancel")
+            .show(ctx);
+    }
+    {
         mark(ctx, response.id, Outcome::Good);
     }
     {
@@ -238,8 +274,13 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
 
 #[test]
 fn every_example_is_built() {
-    // (Compared without spaces, so rustfmt may lay the built ones out as it likes.)
-    let bare = |s: &str| s.chars().filter(|c| !c.is_whitespace()).collect::<String>();
+    // (Compared without spaces and trailing commas, so rustfmt may lay the built ones out as it likes.)
+    let bare = |s: &str| {
+        s.chars()
+            .filter(|c| !c.is_whitespace())
+            .collect::<String>()
+            .replace(",)", ")")
+    };
     let here = bare(include_str!("catalogue.rs"));
     let body =
         &here[here.find("fnexamples(").unwrap()..here.find("fnevery_example_is_built").unwrap()];

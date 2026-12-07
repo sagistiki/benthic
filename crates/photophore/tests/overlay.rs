@@ -168,7 +168,7 @@ fn a_floating_rect_fades_in_and_holds_still_without_motion() {
         .ctx
         .layer_transform_to_global(layer)
         .map_or(1.0, |t| t.scaling);
-    assert!(scale < 1.0 && scale >= 0.96, "growing: {scale}");
+    assert!((0.96..1.0).contains(&scale), "growing: {scale}");
 
     let mut p = Page::new(Theme::default().reduced_motion(true));
     open(&p.ctx, id);

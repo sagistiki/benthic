@@ -19,6 +19,7 @@ fn every_page_passes_the_check() {
         Page::Layout,
         Page::Components,
         Page::Feedback,
+        Page::Overlays,
     ];
     let mut all = Vec::new();
     for page in pages {

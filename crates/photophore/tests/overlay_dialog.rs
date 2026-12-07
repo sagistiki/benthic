@@ -155,13 +155,13 @@ fn the_answer_that_goes_on_stands_at_the_far_end() {
                 (yes.min.x - (panel.min.x + 20.0)).abs() < 0.5,
                 "{yes:?} {panel:?}"
             );
-            assert!((no.min.x - (yes.max.x + 10.0)).abs() < 0.5, "{no:?}");
+            assert!((no.min.x - (yes.max.x + 12.0)).abs() < 0.5, "{no:?}");
         } else {
             assert!(
                 (yes.max.x - (panel.max.x - 20.0)).abs() < 0.5,
                 "{yes:?} {panel:?}"
             );
-            assert!((no.max.x - (yes.min.x - 10.0)).abs() < 0.5, "{no:?}");
+            assert!((no.max.x - (yes.min.x - 12.0)).abs() < 0.5, "{no:?}");
         }
         assert_eq!(yes.height(), 38.0);
         assert!(yes.width() >= 86.0 && no.width() >= 86.0);

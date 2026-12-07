@@ -296,3 +296,44 @@ fn notes_and_the_skeleton_pass_by_night_and_by_day() {
         assert!(report.is_clean(), "{mode:?}: {}", report.json());
     }
 }
+
+#[test]
+fn an_open_menu_and_dialog_pass() {
+    use photophore::overlay::{Dialog, Menu, MenuItem, dropdown, menu_id, open};
+    use photophore::theme::{Mode, Theme};
+    for mode in [Mode::Dark, Mode::Light] {
+        let options = Options {
+            theme: Theme::default().mode(mode),
+            ..Options::default()
+        };
+        let report = check(options, |ui: &mut Ui| {
+            let r = ui.add(Button::secondary("Actions"));
+            open(ui.ctx(), menu_id(&r));
+            dropdown(
+                &r,
+                Menu::new()
+                    .item(MenuItem::new("Rename").icon("edit").shortcut("R"))
+                    .item(MenuItem::new("Duplicate").icon("copy"))
+                    .separator()
+                    .item(MenuItem::new("Lock").icon("lock").enabled(false))
+                    .item(MenuItem::new("Delete").icon("trash").danger(true)),
+            );
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "menu {mode:?}: {}", report.json());
+        let report = check(options, |ui: &mut Ui| {
+            let id = Id::unique("check-dialog");
+            open(ui.ctx(), id);
+            Dialog::new(id)
+                .icon("trash")
+                .title("Delete this show?")
+                .text("This cannot be undone.")
+                .danger(true)
+                .confirm("Delete")
+                .cancel("Cancel")
+                .show(ui.ctx());
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "dialog {mode:?}: {}", report.json());
+    }
+}

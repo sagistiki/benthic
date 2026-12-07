@@ -8,7 +8,7 @@ mod place;
 mod select;
 
 pub use dialog::{Answer, Dialog};
-pub use menu::{Menu, MenuItem, context_menu, dropdown};
+pub use menu::{Menu, MenuItem, context_menu, dropdown, menu_id};
 pub(crate) use menu::{open_menu, show_menu};
 pub use place::{Side, place};
 pub use select::Select;
