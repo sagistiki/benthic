@@ -294,15 +294,13 @@ fn height(t: &Toast) -> f32 {
     (if t.text.is_empty() { 50.0 } else { 66.0 }) + if t.done.is_some() { 8.0 } else { 0.0 }
 }
 
-const RED: Color32 = Color32::from_rgb(0xee, 0x60, 0x55);
-
 /// The kind's colour as something to read on a surface: lighter by night, deeper by day.
 fn readable(look: &Look, kind: ToastKind) -> (Color32, &'static str) {
     let (hue, icon, night, day) = match kind {
         ToastKind::Info => (look.tokens.accent, "info", 0.45, 0.2),
         ToastKind::Good => (Color32::from_rgb(0x60, 0xd3, 0x94), "success", 0.1, 0.42),
         ToastKind::Care => (Color32::from_rgb(0xff, 0xd9, 0x7d), "warning", 0.1, 0.5),
-        ToastKind::Bad => (RED, "error", 0.1, 0.2),
+        ToastKind::Bad => (super::outcome::RED, "error", 0.1, 0.2),
     };
     (
         mix(

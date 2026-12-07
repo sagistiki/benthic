@@ -859,16 +859,20 @@ struct FeedbackDemo {
     value: f32,
     job: Option<u64>,
     started: f64,
+    day: String,
+    name: String,
 }
 
 fn feedback_page(ui: &mut Ui, look: &Look) {
-    use photophore::feedback::{Loader, Progress, Toast, Toasts};
-    use photophore::widgets::{Button, Slider};
+    use photophore::feedback::{Loader, Outcome, Progress, Skeleton, Toast, Toasts, mark};
+    use photophore::widgets::{Button, Slider, Surface};
     let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
     let id = Id::unique("photophore-gallery-feedback");
     let mut d = ui.ctx().data_mut(|data| {
         data.get_temp_mut_or_insert_with(id, || FeedbackDemo {
             value: 0.62,
+            day: say("Friday", "שישי").to_owned(),
+            name: say("Al", "אל").to_owned(),
             ..Default::default()
         })
         .clone()
@@ -928,6 +932,50 @@ fn feedback_page(ui: &mut Ui, look: &Look) {
         .add(Loader::new().size(20.0))
         .add(Loader::new().size(56.0))
         .add(Button::secondary(say("Saving", "שומר")).busy(true));
+    // Waiting for content (Wash): a list row and a card, as they would wait.
+    let waiting = Surface::new(Role::Surface).padding(Space::S16).add(
+        Column::new()
+            .gap(Space::S16)
+            .align(Align::Stretch)
+            .add(
+                Row::new()
+                    .gap(Space::S12)
+                    .align(Align::Center)
+                    .add_item(Skeleton::circle(36.0), Item::new().shrink(0.0))
+                    .add_item(Skeleton::text(2), Item::new().grow(1.0)),
+            )
+            .add(Skeleton::block(110.0))
+            .add(Skeleton::text(3)),
+    );
+    // Success and failure (Mark): the label becomes a mark; the field's edge and note say it.
+    let (mut day, mut name) = (d.day.clone(), d.name.clone());
+    let marks = Column::new()
+        .gap(Space::S16)
+        .align(Align::Start)
+        .add(Egui::new(|ui| {
+            ui.horizontal_wrapped(|ui| {
+                let saved = ui.add(Button::new(say("Save", "שמירה")));
+                if saved.clicked() {
+                    mark(ui.ctx(), saved.id, Outcome::Good);
+                }
+                let sent = ui.add(Button::secondary(say("Send", "שליחה")));
+                if sent.clicked() {
+                    mark(ui.ctx(), sent.id, Outcome::Bad);
+                }
+            });
+        }))
+        .add(
+            TextField::singleline(&mut day)
+                .label(say("Day", "יום"))
+                .desired_width(280.0)
+                .note(Outcome::Good, say("Saved", "נשמר")),
+        )
+        .add(
+            TextField::singleline(&mut name)
+                .label(say("Name", "שם"))
+                .desired_width(280.0)
+                .note(Outcome::Bad, say("Too short", "קצר מדי")),
+        );
     let toasts = Row::wrapping().gap(Space::S12).add(Egui::new(|ui| {
         ui.horizontal_wrapped(|ui| {
             if ui.add(Button::secondary(say("Saved", "נשמר"))).clicked() {
@@ -967,11 +1015,19 @@ fn feedback_page(ui: &mut Ui, look: &Look) {
                 .add(bars)
                 .add(Text::new(say("Loading", "טעינה")).style(TextStyle::Heading))
                 .add(loaders)
+                .add(Text::new(say("Waiting", "ממתין")).style(TextStyle::Heading))
+                .add(waiting)
+                .add(
+                    Text::new(say("Success and failure", "הצלחה וכישלון"))
+                        .style(TextStyle::Heading),
+                )
+                .add(marks)
                 .add(Text::new(say("Toasts", "הודעות")).style(TextStyle::Heading))
                 .add(toasts)
                 .show(ui);
         });
     d.value = level;
+    (d.day, d.name) = (day, name);
     if let Some(toast) = push {
         Toasts::push(ui.ctx(), toast);
     }

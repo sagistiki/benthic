@@ -41,6 +41,7 @@ Layout and its rules: `reference/layout.md`.
 - **Names**: every control has one (a visible label, or `IconButton::new(icon, label)`, or `.name(..)`).
 - **Right to left is automatic**: `Theme::direction(Direction::Auto | Ltr | Rtl)`. Never place things by hand from the left; use `Row`/`Column`, and "start"/"end" follow the language.
 - **Colour** from the theme (`photophore::look(ui).tokens`), never hard-coded; it must work in all 12 schemes, 3 finishes, night and day.
+- **Waiting and outcomes**: while content loads, show its shape with `Skeleton` (not a wheel in the middle of the page); after an action, `mark(ctx, response.id, Outcome::Good | Bad)` on its button and say it in words too (a field's `.note(..)` or a toast). The button's name does not change.
 - **Plain egui** goes inside a container through `Egui::new(|ui| ..)`; Photophore pieces go into plain egui with `ui.add(..)` or `Row::..show(ui)`.
 
 ## Check what you built

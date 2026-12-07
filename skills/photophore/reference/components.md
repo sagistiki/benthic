@@ -19,7 +19,7 @@ Made from `photophore::catalogue()`; do not edit by hand.
 
 - **`Text`**: Words in the text scale, Hebrew and mixed lines in reading order.
   `Text::new("Hello").style(TextStyle::Heading)`
-- **`TextField`**: A text field (the Well) that reads from the right where the text does.
+- **`TextField`**: A text field (the Well) that reads from the right where the text does; `.note(Outcome::Bad, "Too short")` puts a red edge and a note under it.
   `TextField::singleline(&mut name).label("Name").hint_text("Your name")`
 
 ## `photophore::icon`
@@ -62,5 +62,9 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Progress::fill(0.62).label("Uploading").detail("62%")`
 - **`Loader`**: The loading wheel: four bars in a wave.
   `Loader::new().size(20.0)`
+- **`Skeleton`**: A place that waits for its content (Wash): text lines, a circle, a block, in a soft grey crossed by one slow band.
+  `Skeleton::text(3)`
+- **`mark`**: Tells a button how what it started went (Mark): its label becomes a check, or a cross on red, for 1.2 s.
+  `mark(ctx, response.id, Outcome::Good)`
 - **`Toasts`**: Messages that come and go (Card): info, good, care, bad; an action; a job line.
   `Toasts::push(ctx, Toast::good("Show saved")); Toasts::show(ctx);`

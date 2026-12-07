@@ -12,6 +12,7 @@ use super::bidi::{steers, visual_map};
 use super::edit::{Edit, Pin, Stops, beside, nearest, stops, wrap};
 use super::runs::{draw_runs, paint_text};
 use super::style::{TextStyle, install_fonts};
+use crate::feedback::Outcome;
 use crate::shape::outline;
 use crate::surface::{Role, surface};
 
@@ -198,7 +199,11 @@ pub struct TextField<'a> {
     rows: usize,
     style: TextStyle,
     label: String,
+    note: Option<(Outcome, String)>,
 }
+
+/// The room a note takes under its field.
+const NOTE: f32 = 26.0;
 
 impl<'a> TextField<'a> {
     pub fn singleline(text: &'a mut String) -> Self {
@@ -211,6 +216,7 @@ impl<'a> TextField<'a> {
             rows: 1,
             style: TextStyle::Body,
             label: String::new(),
+            note: None,
         }
     }
 
@@ -258,6 +264,13 @@ impl<'a> TextField<'a> {
         self.label = label.into();
         self
     }
+
+    /// How what was typed went: an edge in green or red, and a note under the field
+    /// ("Saved", "Too short") that screen readers read.
+    pub fn note(mut self, outcome: Outcome, note: impl Into<String>) -> Self {
+        self.note = Some((outcome, note.into()));
+        self
+    }
 }
 
 /// Text typed or pasted, as the field takes it: every kind of line break is one
@@ -298,7 +311,8 @@ impl crate::layout::Piece for TextField<'_> {
         } else {
             ONE_LINE
         };
-        vec2(width, height)
+        let note = if self.note.is_some() { NOTE } else { 0.0 };
+        vec2(width, height + note)
     }
     fn show(&mut self, ui: &mut Ui, _id: egui::Id, rect: Rect) {
         let field = TextField {
@@ -310,6 +324,7 @@ impl crate::layout::Piece for TextField<'_> {
             rows: self.rows,
             style: self.style,
             label: self.label.clone(),
+            note: self.note.clone(),
         };
         ui.put(rect, field);
     }
@@ -329,6 +344,7 @@ impl egui::Widget for TextField<'_> {
             rows,
             style,
             label,
+            note,
         } = self;
         install_fonts(ui.ctx());
         let look = crate::look(ui);
@@ -403,7 +419,10 @@ impl egui::Widget for TextField<'_> {
         } else {
             ONE_LINE
         };
-        let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+        let below = if note.is_some() { NOTE } else { 0.0 };
+        let (whole, _) = ui.allocate_exact_size(vec2(width, height + below), Sense::hover());
+        // (The field as egui placed it, less the note's room under it.)
+        let rect = Rect::from_min_max(whole.min, pos2(whole.max.x, whole.max.y - below));
         let mut response = ui.interact(rect, id, Sense::click_and_drag());
         let inner = rect.shrink2(vec2(margin.x, (height - shown_rows as f32 * row_h) * 0.5));
 
@@ -691,11 +710,16 @@ impl egui::Widget for TextField<'_> {
         if ui.is_rect_visible(rect) {
             let radius = RADIUS.min(rect.height() / 2.0);
             surface(ui, &look, rect, radius, Role::Well, 0.0);
-            if focused {
-                // The chosen Well: a 1.5-point edge in the accent while the cursor is in it.
+            // The chosen Well: a 1.5-point edge in the accent while the cursor is in it;
+            // told how it went, the edge says that instead, in green or red.
+            let edge = match &note {
+                Some((outcome, _)) => Some(outcome.ink(&look)),
+                None => focused.then_some(look.tokens.accent),
+            };
+            if let Some(edge) = edge {
                 ui.painter().add(egui::Shape::closed_line(
                     outline(rect.shrink(0.75), (radius - 0.75).max(0.0), look.softness),
-                    Stroke::new(1.5, look.tokens.accent),
+                    Stroke::new(1.5, edge),
                 ));
             }
             let painter = ui
@@ -799,6 +823,9 @@ impl egui::Widget for TextField<'_> {
         if response.hovered() {
             ui.ctx().set_cursor_icon(egui::CursorIcon::Text);
         }
+        if let Some((outcome, note)) = &note {
+            show_note(ui, &look, rect, *outcome, note);
+        }
 
         (kept.cursor, kept.anchor) = (edit.cursor, edit.anchor);
         ui.ctx().data_mut(|d| d.insert_temp(id, kept));
@@ -816,6 +843,40 @@ impl egui::Widget for TextField<'_> {
         });
         response
     }
+}
+
+/// A field's note under it, at its reading side: the outcome's icon, then the words.
+fn show_note(ui: &mut Ui, look: &crate::theme::Look, field: Rect, outcome: Outcome, note: &str) {
+    const ICON: f32 = 14.0;
+    const GAP: f32 = 5.0;
+    let ink = outcome.ink(look);
+    let y = field.bottom() + NOTE / 2.0 + 2.0;
+    let (size, _) = super::runs::measure(ui.ctx(), note, TextStyle::Caption);
+    let room = (field.width() - ICON - GAP).max(0.0);
+    let size = vec2(size.x.min(room), size.y);
+    let (icon_x, text_left) = if look.rtl {
+        (
+            field.right() - ICON / 2.0,
+            field.right() - ICON - GAP - size.x,
+        )
+    } else {
+        (field.left() + ICON / 2.0, field.left() + ICON + GAP)
+    };
+    if ui.is_rect_visible(Rect::from_center_size(
+        pos2(field.center().x, y),
+        vec2(field.width(), NOTE),
+    )) {
+        crate::icon::Icon::new(outcome.icon()).paint(
+            ui,
+            Rect::from_center_size(pos2(icon_x, y), vec2(ICON, ICON)),
+            ink,
+        );
+    }
+    let at = Rect::from_min_size(pos2(text_left, y - size.y / 2.0), size);
+    ui.put(
+        at,
+        super::Text::new(note).style(TextStyle::Caption).colour(ink),
+    );
 }
 
 #[cfg(test)]

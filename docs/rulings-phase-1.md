@@ -36,6 +36,16 @@ Every call made during the build on the way to what the spec asks, as "what — 
 - Task 9: Ruling: the keyboard walk checks that 60 Tabs reach at least 30 distinct widgets (the bar's egui controls are in the same Tab order, so "all on this page" cannot be told apart) — none.
 - Final: Ruling: a disabled Secondary button stays grey as every disabled button (the notes of the boards say "a switched-off button is grey whatever its role"; the board's code kept the plate) — the reviewer read the code, I followed the notes — he may want the plate kept.
 
+### After phase 1: Wash and Mark (2026-12-07)
+
+- Ruling: the band's place comes from the whole window (`content_rect`), so every skeleton on screen is lit at the same place; from the right in a right-to-left look — skeletons in two side panels share one band, which is the point.
+- Ruling: with reduced motion the skeleton stands still (no glow either) — a still grey reads as waiting less clearly.
+- Ruling: a circle given less room one way stays round at the most that fits; in a row give it `Item::new().shrink(0.0)` to keep its size — a row that squeezes it shows a smaller avatar.
+- Ruling: `mark` is said once by the app and lasts 1.2 s on its own; the button's name for screen readers does not change, so the outcome must be said in words too (the skill says so) — a screen-reader user who gets no words hears nothing.
+- Ruling: a field's note takes 26 points under it while set, so what is below moves down — a form whose notes come and go shifts.
+- Ruling: while a field has a note its edge is the note's colour even with the cursor in it — the accent edge for focus is not shown then.
+- Ruling: notes use the board's colours (red deepened 0.25 by day, lightened 0.18 by night; green deepened 0.42 by day); toasts keep their own (their red by day read 4.38:1 on the page) — two reds by day, a shade apart.
+
 ### Minor findings left
 
 - tooltip text can reach AccessKit as the anchor's description through accesskit_node_builder (ruling of Task 8 was wrong on that premise)

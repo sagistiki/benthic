@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 24] = [
+static CATALOGUE: [Entry; 26] = [
     e(
         "Row",
         "layout",
@@ -68,7 +68,7 @@ static CATALOGUE: [Entry; 24] = [
     e(
         "TextField",
         "text",
-        "A text field (the Well) that reads from the right where the text does",
+        "A text field (the Well) that reads from the right where the text does; `.note(Outcome::Bad, \"Too short\")` puts a red edge and a note under it",
         "TextField::singleline(&mut name).label(\"Name\").hint_text(\"Your name\")",
     ),
     e(
@@ -166,6 +166,18 @@ static CATALOGUE: [Entry; 24] = [
         "feedback",
         "The loading wheel: four bars in a wave",
         "Loader::new().size(20.0)",
+    ),
+    e(
+        "Skeleton",
+        "feedback",
+        "A place that waits for its content (Wash): text lines, a circle, a block, in a soft grey crossed by one slow band",
+        "Skeleton::text(3)",
+    ),
+    e(
+        "mark",
+        "feedback",
+        "Tells a button how what it started went (Mark): its label becomes a check, or a cross on red, for 1.2 s",
+        "mark(ctx, response.id, Outcome::Good)",
     ),
     e(
         "Toasts",

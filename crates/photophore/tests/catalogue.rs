@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 52] = [
+const NOT_PIECES: [&str; 54] = [
     // layout
     "Justify",
     "Align",
@@ -56,6 +56,8 @@ const NOT_PIECES: [&str; 52] = [
     "ToggleSize",
     "paint_tooltip",
     // feedback
+    "Outcome",
+    "MARK_SECONDS",
     "paint_loader",
     "ProgressKind",
     "sheen",
@@ -221,6 +223,12 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     {
         Loader::new().size(20.0);
+    }
+    {
+        Skeleton::text(3);
+    }
+    {
+        mark(ctx, response.id, Outcome::Good);
     }
     {
         Toasts::push(ctx, Toast::good("Show saved"));

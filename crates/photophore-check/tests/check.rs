@@ -263,3 +263,36 @@ fn plain_text_beside_kit_text_is_unknown() {
         report.json()
     );
 }
+
+#[test]
+fn notes_and_the_skeleton_pass_by_night_and_by_day() {
+    use photophore::feedback::{Outcome, Skeleton};
+    use photophore::text::TextField;
+    use photophore::theme::{Mode, Theme};
+    for mode in [Mode::Dark, Mode::Light] {
+        let options = Options {
+            theme: Theme::default().mode(mode),
+            ..Options::default()
+        };
+        let report = check(options, |ui: &mut Ui| {
+            let (mut good, mut bad) = (String::from("Friday"), String::from("Fr"));
+            Column::new()
+                .gap(Space::S16)
+                .padding(Space::S24)
+                .add(
+                    TextField::singleline(&mut good)
+                        .label("Day")
+                        .note(Outcome::Good, "Saved"),
+                )
+                .add(
+                    TextField::singleline(&mut bad)
+                        .label("Name")
+                        .note(Outcome::Bad, "Too short"),
+                )
+                .add(Skeleton::text(3))
+                .show(ui);
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "{mode:?}: {}", report.json());
+    }
+}

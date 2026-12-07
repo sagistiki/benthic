@@ -7,6 +7,7 @@ use egui::{
 };
 
 use super::control::{ControlSize, State, control, focus_ring};
+use crate::feedback::Outcome;
 use crate::icon::Icon;
 use crate::layout::Piece;
 use crate::palette::{contrast, mix};
@@ -357,8 +358,30 @@ impl<'a> Button<'a> {
             } else {
                 state
             };
-            let (fill, ink) = plate(ui, &look, rect, self.role, shown);
-            self.content.paint(ui, &look, rect, ink, fill);
+            // (Told how it went, its label becomes a mark for a moment: a failure on red.)
+            let marked = crate::feedback::marked(ui.ctx(), id);
+            let role = match marked {
+                Some(Outcome::Bad) if self.role != ButtonRole::Quiet => ButtonRole::Danger,
+                _ => self.role,
+            };
+            let (fill, ink) = plate(ui, &look, rect, role, shown);
+            match marked {
+                Some(outcome) => {
+                    let ink = if role == ButtonRole::Quiet {
+                        outcome.ink(&look)
+                    } else {
+                        ink
+                    };
+                    let mark = Content {
+                        label: "",
+                        icon: Some(outcome.mark()),
+                        trailing: false,
+                        busy: false,
+                    };
+                    mark.paint(ui, &look, rect, ink, fill);
+                }
+                None => self.content.paint(ui, &look, rect, ink, fill),
+            }
             if !self.enabled && !self.content.label.is_empty() {
                 crate::record::last_inactive(ui.ctx());
             }
