@@ -254,3 +254,66 @@ fn title_bar_looks_like_this() {
     }
     results.unwrap();
 }
+
+fn bar_at(os: OperatingSystem, theme: Theme, at: Rect) -> Harness<'static, S> {
+    Harness::builder()
+        .with_size(vec2(W, 400.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(64)
+        .build_ui_state(
+            move |ui: &mut Ui, s: &mut S| {
+                ui.ctx().set_os(os);
+                photophore::install(ui.ctx(), theme);
+                Toolbar::new()
+                    .height(52.0)
+                    .title_bar(true)
+                    .caption_labels("מזעור", "הגדלה", "שחזור", "סגירה")
+                    .add(Spacer::grow())
+                    .add(ToolButton::new("share", "Share").clicked(&mut s.shared))
+                    .show(ui, at);
+            },
+            S::default(),
+        )
+}
+
+#[test]
+fn a_bar_below_the_top_does_not_move_the_window() {
+    let at = Rect::from_min_size(pos2(0.0, 120.0), vec2(W, 52.0));
+    let mut h = bar_at(OperatingSystem::Windows, Theme::default(), at);
+    h.run();
+    let seen = drag(&mut h, pos2(300.0, 146.0));
+    assert!(!seen.contains(&ViewportCommand::StartDrag), "{seen:?}");
+    assert!(
+        h.query_by_label("סגירה").is_none(),
+        "no window buttons mid-window"
+    );
+}
+
+#[test]
+fn a_margin_keeps_the_captions() {
+    let at = Rect::from_min_size(pos2(8.0, 8.0), vec2(W - 16.0, 52.0));
+    let mut h = bar_at(OperatingSystem::Windows, Theme::default(), at);
+    h.run();
+    let close = h.get_by_label("סגירה").rect();
+    assert!(
+        (close.right() - (W - 8.0)).abs() < 0.5,
+        "at the bar's far end: {close:?}"
+    );
+    let seen = drag(&mut h, pos2(300.0, 34.0));
+    assert!(seen.contains(&ViewportCommand::StartDrag), "{seen:?}");
+}
+
+#[test]
+fn caption_names_come_from_the_app() {
+    let at = Rect::from_min_size(pos2(0.0, 0.0), vec2(W, 52.0));
+    let mut h = bar_at(
+        OperatingSystem::Windows,
+        Theme::default().direction(Direction::Rtl),
+        at,
+    );
+    h.run();
+    for name in ["מזעור", "הגדלה", "סגירה"] {
+        assert!(h.query_by_label(name).is_some(), "{name}");
+    }
+    assert!(h.query_by_label("Close").is_none());
+}

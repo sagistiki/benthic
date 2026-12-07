@@ -48,9 +48,17 @@ pub fn unified(viewport: ViewportBuilder) -> ViewportBuilder {
 }
 
 /// How far from the window's left the Mac's buttons reach (0 elsewhere).
+/// (In egui's points: at another zoom, the system's 78 are more or fewer of them.)
 pub fn lights_room(ctx: &Context) -> f32 {
-    if is_mac(ctx) { LIGHTS } else { 0.0 }
+    if is_mac(ctx) {
+        LIGHTS / ctx.zoom_factor()
+    } else {
+        0.0
+    }
 }
+
+/// How far in from the window's edge a bar still counts as at it (an app's own margin).
+pub const CORNER_SLACK: f32 = 16.0;
 
 /// A place that moves the window: a drag on it drags the window; a double click maximises it
 /// (and restores it). Behind what is drawn after it, so the bar's own pieces keep their clicks.
@@ -58,6 +66,7 @@ pub fn drag_area(ui: &mut Ui, rect: Rect) -> Response {
     let id = ui.auto_id_with("photophore-window-drag");
     // (Clicks and drags, never the keyboard's focus.)
     let response = ui.interact(rect, id, Sense::CLICK | Sense::DRAG);
+    note_drag_area(ui.ctx(), id);
     let ctx = ui.ctx();
     if response.double_clicked() {
         let to = !maximized(ctx);
@@ -258,6 +267,29 @@ pub fn resize_edges(ctx: &Context) {
         ),
     ];
     let id = Id::unique("photophore-resize-edges");
+    // What the app put at the edge keeps its clicks: where something else would take a press
+    // (a click or a drag that is not a band's), the bands stand aside this frame.
+    let bands: Vec<Id> = (0..zones.len()).map(|k| id.with(k)).collect();
+    // (Read from the last frame's widgets on every layer: egui's own hit test hides a lower
+    // layer's widgets under the bands' layer. The window's own drag areas do not count: the
+    // top edge resizes over the title bar.)
+    let movers = drag_areas(ctx);
+    let taken = ctx.input(|i| i.pointer.hover_pos()).is_some_and(|p| {
+        ctx.viewport(|vp| {
+            let widgets = &vp.prev_pass.widgets;
+            widgets.layer_ids().any(|layer| {
+                widgets.get_layer(layer).any(|w| {
+                    w.interact_rect.contains(p)
+                        && !bands.contains(&w.id)
+                        && !movers.contains(&w.id)
+                        && (w.sense.senses_click() || w.sense.senses_drag())
+                })
+            })
+        })
+    });
+    if taken {
+        return;
+    }
     Area::new(id)
         .order(Order::Foreground)
         .fixed_pos(s.min)
@@ -274,4 +306,37 @@ pub fn resize_edges(ctx: &Context) {
                 }
             }
         });
+}
+
+/// The drag areas of this frame and the last: they move the window, so they do not keep the
+/// resize bands from the window's top edge.
+#[derive(Clone, Default)]
+struct Movers {
+    frame: u64,
+    now: Vec<Id>,
+    last: Vec<Id>,
+}
+
+fn movers_key() -> Id {
+    Id::unique("photophore-window-movers")
+}
+
+fn note_drag_area(ctx: &Context, id: Id) {
+    let frame = ctx.cumulative_frame_nr();
+    ctx.data_mut(|d| {
+        let m = d.get_temp_mut_or_default::<Movers>(movers_key());
+        if m.frame != frame {
+            m.last = std::mem::take(&mut m.now);
+            m.frame = frame;
+        }
+        m.now.push(id);
+    });
+}
+
+fn drag_areas(ctx: &Context) -> Vec<Id> {
+    ctx.data(|d| {
+        d.get_temp::<Movers>(movers_key())
+            .map(|m| m.now.iter().chain(&m.last).copied().collect())
+            .unwrap_or_default()
+    })
 }

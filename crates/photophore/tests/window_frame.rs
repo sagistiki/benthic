@@ -227,3 +227,63 @@ fn captions_look_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn content_at_the_edge_keeps_its_clicks() {
+    use photophore::widgets::Button;
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 300.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(64)
+        .build_ui_state(
+            |ui: &mut Ui, clicked: &mut usize| {
+                ui.ctx().set_os(OperatingSystem::Windows);
+                photophore::install(ui.ctx(), Theme::default());
+                resize_edges(ui.ctx());
+                // (The page reaches the window's edge, as an app's own page does.)
+                let whole = ui.ctx().content_rect();
+                let mut page = ui.new_child(egui::UiBuilder::new().max_rect(whole));
+                page.set_clip_rect(whole);
+                let at = Rect::from_min_max(pos2(500.0, 120.0), pos2(600.0, 160.0));
+                if page
+                    .put(at, Button::secondary("Edge").min_width(100.0))
+                    .clicked()
+                {
+                    *clicked += 1;
+                }
+            },
+            0,
+        );
+    h.run();
+    let at = pos2(597.0, 140.0);
+    // (A pointer rests over a button before it presses it.)
+    h.event(Event::PointerMoved(at));
+    h.step();
+    for pressed in [true, false] {
+        h.event(Event::PointerButton {
+            pos: at,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        });
+        h.step();
+    }
+    h.run();
+    assert_eq!(*h.state(), 1, "the button at the edge took its click");
+}
+
+#[test]
+fn the_lights_room_follows_the_zoom() {
+    let mut h = Harness::builder()
+        .with_size(vec2(400.0, 100.0))
+        .build_ui_state(
+            |ui: &mut Ui, room: &mut f32| {
+                ui.ctx().set_os(OperatingSystem::Mac);
+                ui.ctx().set_zoom_factor(0.5);
+                *room = lights_room(ui.ctx());
+            },
+            0.0,
+        );
+    h.run();
+    assert_eq!(*h.state(), 156.0, "78 system points at half the zoom");
+}

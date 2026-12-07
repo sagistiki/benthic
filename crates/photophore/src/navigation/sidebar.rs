@@ -167,7 +167,7 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
         let mut y = rect.top() + 16.0;
         if self.title_bar {
             let screen = ui.ctx().content_rect();
-            let at_top = rect.top() <= screen.top() + 0.5;
+            let at_top = rect.top() <= screen.top() + crate::window::CORNER_SLACK;
             let lights = crate::window::lights_room(ui.ctx());
             let under_lights = at_top && lights > 0.0 && rect.left() < screen.left() + lights;
             if at_top {

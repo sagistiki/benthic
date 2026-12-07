@@ -126,3 +126,23 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - the sheet's doc names open, not open_from.
 - the range's plate can stand over things outside its scroll area; the range sets no step for screen readers; the combobox search is silent to screen readers.
 
+## 2e: the window frame, Unified (7.12)
+
+- Task 1: Ruling: the drag area takes no keyboard focus; corners are sensed after the edges, so a corner resizes both ways — none.
+- Task 2: Ruling: a toolbar under the Mac's lights starts its row so its own inset ends at 78; a title-bar sidebar not under the lights drags by its top 16 — a narrow handle on Windows.
+- Task 3: Ruling: at the window's top the page bar runs over the settings column to the far edge and the settings start under it; inside the gallery the Window page is as before — the example's screen differs by that bar.
+- Task 3: Ruling: the catalogue reads a one-file module's own pub items; window's helpers are not pieces — none.
+- Final: five faults fixed with tests: resize bands no longer take clicks from what stands at the window's edge; only a bar at the window's top moves it; an app margin up to 16 keeps the window's buttons; the toolbar's buttons take the app's names; the Mac's room follows egui's zoom.
+- Final: Ruling: the bands stand aside a frame after the pointer reaches a widget at the edge (egui decides a press from the last frame) — a pointer that jumps and presses in one frame resizes; no real mouse does.
+- Open for Sagi: where the real Mac lights sit (the system's strip, about y 14) against the board's (the bar's middle line, y 26). Only a real window shows it: `cargo run -p photophore-gallery --example window`.
+
+### Minor findings left
+
+- full screen still has resize bands, and the Mac's room stays though its lights are hidden.
+- a press on a title-bar tool that moves 6 points drags the window.
+- title_bars_pass covers left to right only.
+- the restore icon's front square is filled with the page colour (a box on a Floating bar).
+- unified decides the platform at build time, the title bar at run time (two sets of buttons on a decorated Windows window with title_bar(true); wrong room on the web).
+- a modal dialog or sheet covers the title bar while it is open.
+- the folded rail (62) is narrower than the lights' 78; the caption buttons are three Tab stops.
+

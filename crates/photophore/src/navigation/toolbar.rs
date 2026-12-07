@@ -35,6 +35,7 @@ pub struct Toolbar<'a> {
     look: ToolbarLook,
     inset: f32,
     title_bar: bool,
+    captions: [&'a str; 4],
 }
 
 impl Default for Toolbar<'_> {
@@ -53,6 +54,7 @@ impl<'a> Toolbar<'a> {
             look: ToolbarLook::Plain,
             inset: 24.0,
             title_bar: false,
+            captions: ["Minimize", "Maximize", "Restore", "Close"],
         }
     }
     #[allow(clippy::should_implement_trait)]
@@ -80,6 +82,19 @@ impl<'a> Toolbar<'a> {
     /// corner elsewhere it holds the window's buttons.
     pub fn title_bar(self, title_bar: bool) -> Self {
         Self { title_bar, ..self }
+    }
+    /// The names of the window's buttons it holds ("Minimize", "Maximize", "Restore", "Close").
+    pub fn caption_labels(
+        self,
+        minimize: &'a str,
+        maximize: &'a str,
+        restore: &'a str,
+        close: &'a str,
+    ) -> Self {
+        Self {
+            captions: [minimize, maximize, restore, close],
+            ..self
+        }
     }
     /// Its height: 48 by default (52 for a plain bar of the page), 46 for a bar of tools.
     pub fn height(self, height: f32) -> Self {
@@ -119,10 +134,12 @@ impl Piece for Toolbar<'_> {
         // The title bar: the drag behind the pieces, and room for the window's buttons.
         let mut room = rect;
         let mut captions = false;
-        if self.title_bar {
+        let slack = crate::window::CORNER_SLACK;
+        let screen = ui.ctx().content_rect();
+        let at_top = rect.top() <= screen.top() + slack;
+        if self.title_bar && at_top {
+            // (Only a bar at the window's top moves it.)
             crate::window::drag_area(ui, rect);
-            let screen = ui.ctx().content_rect();
-            let at_top = rect.top() <= screen.top() + 0.5;
             let lights = crate::window::lights_room(ui.ctx());
             if at_top && lights > 0.0 && rect.left() < screen.left() + lights {
                 // (The lights at the window's left in any language; the row's own inset
@@ -130,9 +147,9 @@ impl Piece for Toolbar<'_> {
                 room.min.x = room.min.x.max(screen.left() + lights - self.inset);
             }
             let far = if look.rtl {
-                rect.left() <= screen.left() + 0.5
+                rect.left() <= screen.left() + slack
             } else {
-                rect.right() >= screen.right() - 0.5
+                rect.right() >= screen.right() - slack
             };
             if at_top && lights == 0.0 && far {
                 captions = true;
@@ -147,7 +164,10 @@ impl Piece for Toolbar<'_> {
         Piece::show(&mut self.row, ui, id.with("photophore-toolbar-row"), room);
         ui.ctx().data_mut(|d| d.remove::<Color32>(ground_key()));
         if captions {
-            crate::window::Captions::new().show(ui, rect);
+            let [a, b, c, d] = self.captions;
+            crate::window::Captions::new()
+                .labels(a, b, c, d)
+                .show(ui, rect);
         }
     }
 }
