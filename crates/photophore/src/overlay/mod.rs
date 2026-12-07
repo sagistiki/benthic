@@ -2,10 +2,12 @@
 //! them, opened and closed by id, drawn in egui's foreground with the theme's arrival, and
 //! modal when asked (the page dims and takes no clicks or focus).
 
+mod dialog;
 mod menu;
 mod place;
 mod select;
 
+pub use dialog::{Answer, Dialog};
 pub use menu::{Menu, MenuItem, context_menu, dropdown};
 pub(crate) use menu::{open_menu, show_menu};
 pub use place::{Side, place};
@@ -156,6 +158,15 @@ fn seen(ctx: &Context, id: Id) -> u64 {
     })
 }
 
+/// Which opening of `id` this is (0 when it is not open).
+pub(crate) fn generation(ctx: &Context, id: Id) -> u64 {
+    ctx.data(|d| {
+        d.get_temp::<Opened>(key())
+            .and_then(|o| o.list.iter().find(|e| e.id == id).map(|e| e.generation))
+    })
+    .unwrap_or(0)
+}
+
 /// Whether the pointer was pressed this frame somewhere in neither `rect` nor `anchor`.
 pub fn clicked_outside(ctx: &Context, rect: Rect, anchor: Rect) -> bool {
     ctx.input(|i| {
@@ -201,7 +212,8 @@ pub fn show_floating(
                     motion,
                 )
                 .clamp(0.0, 1.0);
-                let (rect, _) = ui.allocate_exact_size(screen.size(), Sense::click());
+                // (It takes clicks, so nothing under it does; it never takes the focus.)
+                let (rect, _) = ui.allocate_exact_size(screen.size(), Sense::CLICK);
                 ui.painter().rect_filled(
                     rect,
                     0.0,
