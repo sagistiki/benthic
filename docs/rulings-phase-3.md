@@ -68,3 +68,12 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - An equal row put in front of a held one took its key: rows are matched before and after a change by the longest run of hashes in order, the later of equal rows kept (`the_held_row_stays_itself_when_an_equal_one_comes_in`); past 250 000 row pairs they keep their keys as before.
 - A second move within two seconds only changed the alert's words: each move has its own alert (`each_move_is_said_anew`); grips are named "Move row 2 of 4" unless the app names them (`the_grip_has_a_name`).
 - No scrolling while dragging near the edge: within 28 of a scroll area's edge it scrolls on, up to 700 a second (`dragging_near_the_edge_scrolls`).
+
+## 3c: icons that change state (8.12)
+
+- Task 1: Ruling: matched parts are resampled to 64 points; a closed part is turned and set (both ways round) to the nearest match; a closed part meeting an open one is drawn open, round to its start — a closed shape bending into a line shows its seam at its start.
+- Task 1: Ruling: a morph goes at most a quarter past either end (Snappy's overshoot) — none.
+- Task 2: Ruling: play↔pause follows the board exactly (two halves folding corner to corner into the bars, corners eased at radius 2 every moment); in the fine style the split shows as a line through the triangle from the first moment, so the "starts near its icon" check runs solid for this pair — a fine-style play button shows a line flash through its triangle as it starts to change.
+- Task 2: Ruling: `morph_parts` is public (a moment's parts, for apps that draw icons themselves) and listed as not a piece — one more public name to keep.
+- Task 2: Ruling: each moment is its own texture (64 a change, in the icons' cache of 512) — a page with many morphing icons at once can push still icons out of the cache, which then are drawn again.
+- Task 3: Ruling: `IconButton::to_variant(..)` added (not in the plan) so a button can switch its icon off (the eye) — one more method.

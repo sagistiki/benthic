@@ -180,6 +180,14 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 - Follow: the top page (the leaving one going back, the arriving one going forward) moves the whole width with the fingers, on a sheet of the theme's background (`.backing(..)` for pages on a surface); the page under it waits 30 back and under black at 35%, both easing to nothing as it shows. Mirrored in Hebrew.
 - Letting go past half the width, or a throw faster than 800 points a second the same way, finishes on the travel spring from where and how fast the fingers left it (the app's page is set then); otherwise it springs back. Reduced motion: a crossfade, no move.
 
+## Icons that change state: Morph (row 63); built in 3c
+
+- `MorphIcon::new(from, to, t)`: at 0 the first icon itself, at 1 the second (the same textures as `Icon`); between, the moment in 64ths, rasterised like an icon (fine or solid) and kept in the icons' cache. Past 0 and 1 (a spring's overshoot) it goes on a little, at most a quarter.
+- The general rule: parts matched in order, each resampled to 64 points along its length (a closed part turned and set the way nearest the other; a closed part to an open one drawn open round to its start), every point going across; a part with no match shrinks to its middle.
+- The pairs drawn by hand, either way: play↔pause (the triangle in two halves folding corner to corner into the bars, as on the board; in the fine style the split shows as a line), menu↔close (the middle line to the centre), plus↔check (the check in two strokes), plus↔close, arrow-down↔arrow-up (the head folds through flat), eye↔eye slashed (the slash and its gap draw on from its start), volume↔volume-x, sun↔moon (the rays draw back into their inner ends).
+- An icon that points a way is turned over in Hebrew through the morph too.
+- `IconButton::morph(to, to_label, on)`: the icon bends on the travel spring and turns around from where it is; it is read as the label of the state it shows; `.to_variant(..)` for the other state's variant. Reduced motion: the icon swaps.
+
 ## Dragging to reorder: Lift (row 62); built in 3b
 
 - `Reorder::new(&mut items)`: each row a card 32 high at least (content plus 6 above and below), radius 8, fill the surface mixed 3% toward text, a 1-point line, 6 between rows; the grip icon (14) 16 from the start, the content from 34. Mirrored in Hebrew.

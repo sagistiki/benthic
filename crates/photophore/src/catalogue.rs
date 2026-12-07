@@ -104,7 +104,7 @@ static CATALOGUE: [Entry; 53] = [
     e(
         "IconButton",
         "widgets",
-        "A button with an icon alone; its label is read, not shown",
+        "A button with an icon alone; its label is read, not shown; with two states (`.morph`) its icon bends into the other's",
         "IconButton::new(\"settings\", \"Settings\")",
     ),
     e(

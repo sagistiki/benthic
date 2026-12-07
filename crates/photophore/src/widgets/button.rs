@@ -423,6 +423,8 @@ pub struct IconButton<'a> {
     enabled: bool,
     /// The other state: its icon, its label, and whether it is the one shown.
     morph: Option<(&'a str, &'a str, bool)>,
+    /// The variant of the other state's icon (an eye switched off).
+    to_variant: crate::icon::Variant,
 }
 
 impl<'a> IconButton<'a> {
@@ -434,6 +436,7 @@ impl<'a> IconButton<'a> {
             size: ControlSize::Regular,
             enabled: true,
             morph: None,
+            to_variant: crate::icon::Variant::Plain,
         }
     }
     pub fn role(self, role: ButtonRole) -> Self {
@@ -445,6 +448,13 @@ impl<'a> IconButton<'a> {
     pub fn morph(self, to: &'a str, to_label: &'a str, on: bool) -> Self {
         Self {
             morph: Some((to, to_label, on)),
+            ..self
+        }
+    }
+    /// The variant of the other state's icon: `Slashed` for the same icon switched off.
+    pub fn to_variant(self, variant: crate::icon::Variant) -> Self {
+        Self {
+            to_variant: variant,
             ..self
         }
     }
@@ -475,7 +485,9 @@ impl<'a> IconButton<'a> {
                             look.character.travel(),
                         )
                     };
-                    crate::icon::MorphIcon::new(self.icon, to, t).paint(ui, at, ink);
+                    crate::icon::MorphIcon::new(self.icon, to, t)
+                        .variants(crate::icon::Variant::Plain, self.to_variant)
+                        .paint(ui, at, ink);
                 }
                 None => Icon::new(self.icon).paint(ui, at, ink),
             }

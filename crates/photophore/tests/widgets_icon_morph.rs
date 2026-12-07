@@ -104,3 +104,40 @@ fn reduced_motion_swaps() {
     );
     assert!(h.query_by_role_and_label(Role::Button, "Pause").is_some());
 }
+
+#[test]
+fn a_button_can_switch_its_icon_off() {
+    let mut h = Harness::builder()
+        .with_size(vec2(200.0, 100.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, hidden: &mut bool| {
+                photophore::install(ui.ctx(), Theme::default());
+                ui.add(
+                    IconButton::new("eye", "Hide")
+                        .morph("eye", "Show", *hidden)
+                        .to_variant(photophore::icon::Variant::Slashed),
+                );
+            },
+            false,
+        );
+    h.run();
+    *h.state_mut() = true;
+    h.step();
+    h.step();
+    let manager = h.ctx.tex_manager();
+    let names: Vec<String> = manager
+        .read()
+        .allocated()
+        .map(|(_, meta)| meta.name.clone())
+        .collect();
+    assert!(
+        names
+            .iter()
+            .any(|n| n.starts_with("photophore-morph-eye-eye-")),
+        "the eye bends into the eye switched off: {names:?}"
+    );
+    h.run();
+    assert!(h.query_by_role_and_label(Role::Button, "Show").is_some());
+}

@@ -49,7 +49,7 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Surface::new(Role::Raised).padding(Space::S16).add(content)`
 - **`Button`**: A button: Primary (one per view), `Button::secondary`, Quiet, Danger; icon, busy, four sizes.
   `Button::new("Save").icon("check")`
-- **`IconButton`**: A button with an icon alone; its label is read, not shown.
+- **`IconButton`**: A button with an icon alone; its label is read, not shown; with two states (`.morph`) its icon bends into the other's.
   `IconButton::new("settings", "Settings")`
 - **`Toggle`**: A switch (Inset) for something on or off now.
   `Toggle::new(&mut on).label("Wi-Fi")`

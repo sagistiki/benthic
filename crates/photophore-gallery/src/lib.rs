@@ -447,6 +447,81 @@ fn motion_page(ui: &mut Ui, look: &Look) {
             });
     });
     ui.ctx().data_mut(|d| d.insert_temp(kept, cues));
+    // Icons that change state: each button bends its icon into the other (row 63).
+    ui.add_space(20.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+    caption(ui, rect.left_top(), "icons that change", t.muted);
+    let kept = Id::unique("gallery-morphs");
+    let mut on: [bool; 8] = ui.ctx().data(|d| d.get_temp(kept)).unwrap_or_default();
+    let pairs: [(&str, &str, &str, &str, photophore::icon::Variant); 8] = [
+        (
+            "play",
+            "Play",
+            "pause",
+            "Pause",
+            photophore::icon::Variant::Plain,
+        ),
+        (
+            "menu",
+            "Menu",
+            "close",
+            "Close",
+            photophore::icon::Variant::Plain,
+        ),
+        (
+            "plus",
+            "Add",
+            "check",
+            "Added",
+            photophore::icon::Variant::Plain,
+        ),
+        (
+            "plus",
+            "Open",
+            "close",
+            "Close",
+            photophore::icon::Variant::Plain,
+        ),
+        (
+            "arrow-down",
+            "Lower",
+            "arrow-up",
+            "Raise",
+            photophore::icon::Variant::Plain,
+        ),
+        (
+            "eye",
+            "Hide",
+            "eye",
+            "Show",
+            photophore::icon::Variant::Slashed,
+        ),
+        (
+            "volume",
+            "Mute",
+            "volume-x",
+            "Sound on",
+            photophore::icon::Variant::Plain,
+        ),
+        (
+            "sun",
+            "Night",
+            "moon",
+            "Day",
+            photophore::icon::Variant::Plain,
+        ),
+    ];
+    ui.horizontal(|ui| {
+        for (i, (icon, label, to, to_label, variant)) in pairs.iter().enumerate() {
+            let button = photophore::widgets::IconButton::new(icon, label)
+                .morph(to, to_label, on[i])
+                .to_variant(*variant);
+            if ui.add(button).clicked() {
+                on[i] = !on[i];
+            }
+        }
+    });
+    ui.ctx().data_mut(|d| d.insert_temp(kept, on));
 }
 
 /// The nine lines every text change is read against.

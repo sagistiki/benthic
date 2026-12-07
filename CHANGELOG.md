@@ -2,6 +2,15 @@
 
 Photophore UI, an open design and motion kit for Rust on egui. Local only so far; nothing published.
 
+## 0.3.0 (2026-12-08): motion
+
+Built from the five video boards Sagi picked (`docs/design-decisions.md`, rows 59–63); every sub-phase reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-3.md`).
+
+- **3a, moving between pages:** `photophore::motion::Pages` (Shared axis: the old page out and the new one in along the reading line, back the other way; reduced motion fades); `Tabs` slide their content the way the tab moved (Slide). The leaving page is drawn as it was and takes nothing.
+- **3b, swiping and reordering:** `Pages::with_history`: two fingers on the trackpad pull a page back or forward (Follow: the page with the fingers, the one under it 30 back and dimmed; past half or a throw finishes). `photophore::layout::Reorder`: rows dragged into a new order (Lift: the held row rises, grows 3% and casts a shadow; the others slide aside), Alt and the arrows from the keyboard, each move read aloud; it scrolls a scroll area at its edge.
+- **3c, icons that change state:** `photophore::icon::MorphIcon` bends one icon into another (Morph), eight pairs drawn by hand and any two by a general rule; `IconButton::morph` for a button with two states.
+- Buttons tell screen readers they are disabled when their area is.
+
 ## 0.2.0 (2026-12-07): the structure of an app
 
 Built from the looks Sagi picked (`docs/design-decisions.md`, rows 27–58); every sub-phase reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-2.md`).
