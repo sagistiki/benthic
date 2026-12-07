@@ -6,7 +6,8 @@
 use std::hash::Hash;
 
 use egui::{
-    Align, Align2, Color32, Id, Layout, Rect, Response, Sense, Stroke, Ui, UiBuilder, pos2, vec2,
+    Align, Align2, Color32, Id, Key, Layout, Modifiers, Rect, Response, Sense, Stroke, Ui,
+    UiBuilder, pos2, vec2,
 };
 
 use crate::palette::mix;
@@ -131,6 +132,8 @@ pub struct Cell<'u> {
     ui: &'u mut Ui,
     ground: Color32,
     rtl: bool,
+    /// The row's words for screen readers: its first column's text.
+    said: &'u mut Option<String>,
 }
 
 impl Cell<'_> {
@@ -167,6 +170,9 @@ impl Cell<'_> {
             look.tokens.text,
             Some(self.ground),
         );
+        if self.column == 0 {
+            *self.said = Some(words.to_owned());
+        }
         self.named(drawn, words)
     }
 
@@ -349,7 +355,19 @@ impl<'a> Table<'a> {
         (boxed, spans.into_iter().map(from_start).collect())
     }
 
-    pub fn show<R>(
+    pub fn show<R>(self, ui: &mut Ui, fill: impl FnMut(&mut Cell<'_>) -> R) -> TableResponse {
+        // In a Ui that screen readers know as a table, so its rows are the table's.
+        let salt = self.salt;
+        ui.scope_builder(
+            UiBuilder::new()
+                .id_salt(("photophore-table", salt))
+                .accessibility_role(egui::accesskit::Role::Table),
+            |ui| self.show_inside(ui, fill),
+        )
+        .inner
+    }
+
+    fn show_inside<R>(
         mut self,
         ui: &mut Ui,
         mut fill: impl FnMut(&mut Cell<'_>) -> R,
@@ -383,13 +401,83 @@ impl<'a> Table<'a> {
         let mut changed = false;
         let mut clicked_row = None;
 
+        // ---- The keyboard: the table takes the focus as one ----
+        let keys_id = id.with("photophore-keys");
+        ui.interact(rect, keys_id, Sense::focusable_noninteractive());
+        let mut keys: Keys = ui.ctx().data(|d| d.get_temp(keys_id)).unwrap_or_default();
+        let rows = self.rows;
+        keys.cursor = keys.cursor.filter(|_| rows > 0).map(|c| c.min(rows - 1));
+        keys.anchor = keys.anchor.filter(|_| rows > 0).map(|c| c.min(rows - 1));
+        let mut scroll_to = None;
+        // The arrows are the table's while it has the focus (egui would move the focus with them).
+        ui.ctx().memory_mut(|m| {
+            m.set_focus_lock_filter(
+                keys_id,
+                egui::EventFilter {
+                    vertical_arrows: true,
+                    ..Default::default()
+                },
+            )
+        });
+        if rows > 0 && ui.ctx().memory(|m| m.has_focus(keys_id)) {
+            let (shift_down, down, shift_up, up, space, all) = ui.input_mut(|i| {
+                (
+                    i.consume_key(Modifiers::SHIFT, Key::ArrowDown),
+                    i.consume_key(Modifiers::NONE, Key::ArrowDown),
+                    i.consume_key(Modifiers::SHIFT, Key::ArrowUp),
+                    i.consume_key(Modifiers::NONE, Key::ArrowUp),
+                    i.consume_key(Modifiers::NONE, Key::Space),
+                    i.consume_key(Modifiers::COMMAND, Key::A),
+                )
+            });
+            let at = keys.cursor.unwrap_or(0);
+            let moved = if down || shift_down {
+                Some((at + usize::from(keys.cursor.is_some())).min(rows - 1))
+            } else if up || shift_up {
+                Some(at.saturating_sub(1))
+            } else {
+                None
+            };
+            if let Some(to) = moved {
+                keys.cursor = Some(to);
+                scroll_to = Some(to);
+                if let Some(chosen) = self.chosen.as_deref_mut() {
+                    if shift_down || shift_up {
+                        let from = keys.anchor.unwrap_or(at);
+                        chosen.clear();
+                        chosen.extend(from.min(to)..=from.max(to));
+                    } else {
+                        chosen.clear();
+                        chosen.push(to);
+                        keys.anchor = Some(to);
+                    }
+                    changed = true;
+                }
+            }
+            if let Some(chosen) = self.chosen.as_deref_mut() {
+                if space && let Some(c) = keys.cursor {
+                    if chosen.contains(&c) {
+                        chosen.retain(|r| *r != c);
+                    } else {
+                        chosen.push(c);
+                    }
+                    changed = true;
+                }
+                if all {
+                    chosen.clear();
+                    chosen.extend(0..rows);
+                    changed = true;
+                }
+            }
+        }
+
         // ---- The header ----
         let head = Rect::from_min_size(
             pos2(inner.left(), rect.top() + inset),
             vec2(inner.width(), HEAD),
         );
         let painter = ui.painter().clone();
-        for (c, (a, b)) in self.columns.iter().zip(&spans) {
+        for (i, (c, (a, b))) in self.columns.iter().zip(&spans).enumerate() {
             if c.title.is_empty() {
                 continue;
             }
@@ -398,7 +486,7 @@ impl<'a> Table<'a> {
                 (false, false) | (true, true) => (*a, Align2::LEFT_CENTER),
                 (true, false) | (false, true) => (*b, Align2::RIGHT_CENTER),
             };
-            paint_line(
+            let words = paint_line(
                 &painter,
                 pos2(x, head.center().y),
                 anchor,
@@ -408,6 +496,42 @@ impl<'a> Table<'a> {
                 t.muted,
                 Some(ground),
             );
+            let span = Rect::from_x_y_ranges(*a..=*b, head.y_range());
+            let title = c.title.clone();
+            let hit = ui.interact(span, id.with(("photophore-title", i)), Sense::click());
+            hit.widget_info(|| {
+                egui::WidgetInfo::labeled(egui::Role::ColumnHeader, true, title.clone())
+            });
+            if let Some(sorted) = self.sorted.as_deref_mut() {
+                // Up, then down, then not sorted.
+                if hit.clicked() {
+                    *sorted = match *sorted {
+                        Some((j, Order::Up)) if j == i => Some((i, Order::Down)),
+                        Some((j, Order::Down)) if j == i => None,
+                        _ => Some((i, Order::Up)),
+                    };
+                    changed = true;
+                }
+                if let Some((j, order)) = *sorted
+                    && j == i
+                {
+                    // The mark after the title, on its reading side.
+                    let toward = if rtl { -1.0 } else { 1.0 };
+                    let after = if rtl { words.left() } else { words.right() };
+                    let mark = match order {
+                        Order::Up => "sort-up",
+                        Order::Down => "sort-down",
+                    };
+                    crate::icon::Icon::new(mark).paint(
+                        ui,
+                        Rect::from_center_size(
+                            pos2(after + toward * 12.0, head.center().y),
+                            vec2(13.0, 13.0),
+                        ),
+                        t.muted,
+                    );
+                }
+            }
         }
         if let (Some(chosen), Some((a, b))) = (self.chosen.as_deref_mut(), boxed) {
             let all = self.rows > 0 && chosen.len() >= self.rows;
@@ -458,7 +582,13 @@ impl<'a> Table<'a> {
             pos2(inner.left(), head.bottom() + AFTER_HEAD),
             vec2(inner.width(), view_height),
         );
-        let rows = self.rows;
+        let focused = ui.ctx().memory(|m| m.has_focus(keys_id));
+        let mut at = RowsAt {
+            keys: &mut keys,
+            keys_id,
+            focused,
+            scroll_to,
+        };
         if self.max_height.is_some() {
             let mut area = ui.new_child(UiBuilder::new().max_rect(rows_rect));
             egui::ScrollArea::vertical()
@@ -472,7 +602,8 @@ impl<'a> Table<'a> {
                     );
                     let first = ((viewport.top() / ROW).floor().max(0.0) as usize).min(rows);
                     let last = ((viewport.bottom() / ROW).ceil().max(0.0) as usize).min(rows);
-                    let (c, k) = self.draw_rows(ui, &frame, all.top(), first..last, &mut fill);
+                    let (c, k) =
+                        self.draw_rows(ui, &frame, &mut at, all.top(), first..last, &mut fill);
                     changed |= c;
                     clicked_row = clicked_row.or(k);
                 });
@@ -482,11 +613,12 @@ impl<'a> Table<'a> {
                 (((clip.top() - rows_rect.top()) / ROW).floor().max(0.0) as usize).min(rows);
             let last =
                 (((clip.bottom() - rows_rect.top()) / ROW).ceil().max(0.0) as usize).min(rows);
-            let (c, k) = self.draw_rows(ui, &frame, rows_rect.top(), first..last, &mut fill);
+            let (c, k) =
+                self.draw_rows(ui, &frame, &mut at, rows_rect.top(), first..last, &mut fill);
             changed |= c;
             clicked_row = clicked_row.or(k);
         }
-        let _ = &self.sorted;
+        ui.ctx().data_mut(|d| d.insert_temp(keys_id, keys));
         TableResponse {
             clicked_row,
             changed,
@@ -499,6 +631,7 @@ impl<'a> Table<'a> {
         &mut self,
         ui: &mut Ui,
         f: &RowsFrame,
+        at: &mut RowsAt<'_>,
         top: f32,
         range: std::ops::Range<usize>,
         fill: &mut impl FnMut(&mut Cell<'_>) -> R,
@@ -506,6 +639,11 @@ impl<'a> Table<'a> {
         let (t, rtl) = (f.look.tokens, f.look.rtl);
         let painter = ui.painter().clone();
         let (mut changed, mut clicked) = (false, None);
+        // The row moved to by the keyboard comes into sight (drawn or not).
+        if let Some(row) = at.scroll_to.take() {
+            let r = Rect::from_min_size(pos2(f.left, top + row as f32 * ROW), vec2(f.width, ROW));
+            ui.scroll_to_rect(r, None);
+        }
         for row in range {
             let r = Rect::from_min_size(pos2(f.left, top + row as f32 * ROW), vec2(f.width, ROW));
             let is_chosen = self.chosen.as_deref().is_some_and(|c| c.contains(&row));
@@ -541,6 +679,47 @@ impl<'a> Table<'a> {
             }
             if hit.clicked() {
                 clicked = Some(row);
+                // A click chooses the row alone; with Cmd (Ctrl) adds or lets it go; with Shift
+                // takes the run from the last one clicked.
+                let modifiers = ui.input(|i| {
+                    i.events
+                        .iter()
+                        .rev()
+                        .find_map(|e| match e {
+                            egui::Event::PointerButton { modifiers, .. } => Some(*modifiers),
+                            _ => None,
+                        })
+                        .unwrap_or(i.modifiers)
+                });
+                if let Some(chosen) = self.chosen.as_deref_mut() {
+                    if modifiers.shift {
+                        let from = at.keys.anchor.unwrap_or(row);
+                        chosen.clear();
+                        chosen.extend(from.min(row)..=from.max(row));
+                    } else if modifiers.command {
+                        if chosen.contains(&row) {
+                            chosen.retain(|r| *r != row);
+                        } else {
+                            chosen.push(row);
+                        }
+                        at.keys.anchor = Some(row);
+                    } else {
+                        chosen.clear();
+                        chosen.push(row);
+                        at.keys.anchor = Some(row);
+                    }
+                    changed = true;
+                }
+                at.keys.cursor = Some(row);
+                ui.ctx().memory_mut(|m| m.request_focus(at.keys_id));
+            }
+            if at.focused && at.keys.cursor == Some(row) {
+                crate::widgets::focus_ring(
+                    ui,
+                    &f.look,
+                    r.shrink(2.0),
+                    if f.hollow { 11.0 } else { 4.0 },
+                );
             }
             if let (Some(chosen), Some((a, b))) = (self.chosen.as_deref_mut(), f.boxed) {
                 let mut on = is_chosen;
@@ -565,6 +744,7 @@ impl<'a> Table<'a> {
                     changed = true;
                 }
             }
+            let mut said = None;
             for (column, (c, (a, b))) in self.columns.iter().zip(&f.spans).enumerate() {
                 let cell_rect = Rect::from_x_y_ranges(*a..=*b, r.y_range());
                 let layout = match (c.kind, rtl) {
@@ -588,9 +768,17 @@ impl<'a> Table<'a> {
                     ui: &mut inside,
                     ground: behind,
                     rtl,
+                    said: &mut said,
                 };
                 fill(&mut cell);
             }
+            // The row for screen readers: its first column's words, and whether it is chosen.
+            let name = said.unwrap_or_else(|| format!("{}", row + 1));
+            let is_chosen = self.chosen.as_deref().is_some_and(|c| c.contains(&row));
+            hit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Row, true, name.clone()));
+            // (Chosen as screen readers know rows: selected, not toggled as egui would have it.)
+            ui.ctx()
+                .accesskit_node_builder(hit.id, |node| node.set_selected(is_chosen));
         }
         (changed, clicked)
     }
@@ -608,4 +796,19 @@ struct RowsFrame {
     spans: Vec<Span>,
     left: f32,
     width: f32,
+}
+
+/// Where the keyboard is: the row it is on, and where a run with Shift starts.
+#[derive(Clone, Copy, Default)]
+struct Keys {
+    cursor: Option<usize>,
+    anchor: Option<usize>,
+}
+
+/// The keyboard's state while the rows are drawn.
+struct RowsAt<'k> {
+    keys: &'k mut Keys,
+    keys_id: Id,
+    focused: bool,
+    scroll_to: Option<usize>,
 }
