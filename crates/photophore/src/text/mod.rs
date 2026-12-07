@@ -8,6 +8,7 @@ mod label;
 mod number;
 mod runs;
 mod search;
+mod shortcut;
 mod style;
 mod tags;
 
@@ -19,5 +20,6 @@ pub use label::Text;
 pub use number::{NumberField, StepperLook};
 pub use runs::{DrawRun, SetLine, draw_runs, paint_text, set_line};
 pub use search::SearchField;
+pub use shortcut::ShortcutField;
 pub use style::{TextStyle, install_fonts};
 pub use tags::TagField;
