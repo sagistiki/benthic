@@ -40,3 +40,39 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Enter in a dialog's text field does not confirm it.
 - the gallery's Rename dialog writes the name as typed, so Cancel keeps the edit (a draft copy would teach better).
 - no exit animation (the spec says the exit is quicker); the arrival grows from the top middle even when a menu opened above its anchor; a dialog taller than the window does not scroll.
+
+## 2b: sidebar, toolbar, tabs, breadcrumbs, tree, the whole window (7.12)
+
+- Task 1: Ruling: deleted old copies of test programs in target/debug/deps with Sagi's yes (9.6 GB; CARGO_INCREMENTAL=0 had changed every hash) — none.
+- Task 1: Ruling: the sidebar has no search field in 2b; SearchField comes in 2c and the window page adds it then — the window page lacks search until 2c.
+- Task 1: Ruling: folded, the app's mark is the button that opens it again (the board's rail shows no other control); the fold and open buttons are named "Fold the sidebar" / "Open the sidebar" unless the app gives its own words (fold_labels) — two English strings in the kit.
+- Task 1: Ruling: Up and Down move between rows by the sidebar's own handling (egui's own arrow movement is cancelled for that frame) — none.
+- Task 2: Ruling: tool buttons are 32 × 32 hit areas that touch, drawn 30 wide (the board's 30 on a 32 step); a touching gap is on the check's scale (0), the board's 2-point gap would not be — none to the eye.
+- Task 2: Ruling: the toolbar's pieces are inset 8 at both ends (the board had 9 at the end, 14–16 before the breadcrumbs); the app adds Spacer::fixed(S8) where it wants more — a point off the board at the end.
+- Task 2: Ruling: a tool in use is told to screen readers as a pressed button (egui maps `selected` to AccessKit's toggled) — none.
+- Task 2: Ruling: the main button in the page bar is Medium (38), not the board's 34 — the kit has no 34 size — 4 points taller.
+- Task 3: Ruling: the arrows between tabs are Segmented's own (already mirrored in Hebrew); Tabs only switches the segments' role to Tab and names the panel — none.
+- Task 4: Ruling: steps are 24 apart with the chevron in the middle (the board's 8 + 18 = 26 is off the scale the check measures between links) — 2 points tighter than the board.
+- Task 4: Ruling: Breadcrumbs has show(ui) -> Option<usize> and is a Piece (with .picked(&mut slot) for a layout), not a Widget: a click index does not fit a Response — none.
+- Task 4: Ruling: the fold step is named "…" for screen readers (the kit has no words of its own); a hit area at least 24 wide for short steps — a screen reader says "ellipsis".
+- Task 5: Ruling: tree rows tell screen readers their choice (selected) but not whether they are open: egui 0.38's WidgetInfo has no expanded field — a screen reader does not hear "expanded"/"collapsed".
+- Task 5: Ruling: the chevron is part of the row's hit area (a click within 10 of its centre opens or closes; elsewhere it chooses), not a node of its own — none.
+- Task 6: Ruling: sidebar rows take the whole 38-point step to the pointer (they touch; drawn 36 high), and a section's space after its rows is 10, not 12, so rows are 32 apart across a section title: the check found the board's 2-point and 36-point gaps off the scale — 2 points tighter between sections.
+- Task 6: Ruling: the check measured spacing between any two lined-up controls, also with a third between them; it now measures neighbours only (only_neighbours_are_measured_for_spacing RED→GREEN) — a real off-scale gap hidden behind a control in between is no longer reported (it was never a gap).
+- Task 6: Ruling: the Window page shows the settings column only in windows at least 1000 wide (the work would be too narrow for the bars beside it); the check runs it at 800 and 1200 — narrow windows show no settings.
+- Task 6: Ruling: Plain toolbars inset their pieces 24 (the board's 26), 52 high for the page bar, 46 for tools, as the toolbar board's option 1 — 2 points.
+- Task 6: Ruling: tools take their tint from the ground of the toolbar they stand in (page by default, card when floating) through a value the toolbar sets while it draws them — a ToolButton outside a toolbar tints against the card colour.
+- Final: Ruling: the tab list has no AccessKit parent of its own (Role::TabList): Segmented has no node for the whole group to hang it on — a screen reader does not announce "tab list, 3 tabs".
+- Final: Ruling: the reviewer was right that egui can set expanded (my Task 5 ruling was wrong); fixed as above.
+- Final: Ruling: the fold menu step stays named "…" for now — the reviewer would prefer English words with an override; left for Sagi's word on kit strings.
+
+### Minor findings left
+
+- a toolbar inside a toolbar removes the outer one's ground; a panic between insert and remove leaves it; a ToolButton outside a toolbar tints against the card colour (no .ground()).
+- the judge's neighbour test runs for every pair (O(n³)); check it after the gap and scale tests.
+- the tree clones every node id into a set each frame and lays out rows out of sight.
+- dropping a removed tree choice does not raise changed().
+- ids that move: sidebar rows by entry index, Toolbar::show by auto id, duplicate TreeNode ids clash silently.
+- Tabs' 16-point gap comes out about 19 with egui's item spacing, and in a horizontal parent the panel stands beside the tabs.
+- sidebar and tree icons are painted unmirrored in Hebrew (directional icons do not flip).
+- the default Toolbar height (48) matches neither ruled bar (52 page, 46 tools); the long-label sidebar test has no Hebrew case.
