@@ -63,6 +63,7 @@ pub struct Segmented<'a, T: PartialEq + Clone> {
     size: SegmentedSize,
     width: Option<f32>,
     enabled: bool,
+    role: egui::Role,
 }
 
 const PAD: f32 = 3.0;
@@ -76,6 +77,15 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
             size: SegmentedSize::Regular,
             width: None,
             enabled: true,
+            role: egui::Role::RadioButton,
+        }
+    }
+
+    /// Its segments are tabs (for `navigation::Tabs`).
+    pub(crate) fn as_tabs(self) -> Self {
+        Self {
+            role: egui::Role::Tab,
+            ..self
         }
     }
     pub fn item(mut self, value: T, label: &'a str) -> Self {
@@ -250,15 +260,14 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
         if ui.is_rect_visible(rect) {
             self.paint(ui, &look, rect, &cell, &cells, chosen, marker);
         }
+        let role = self.role;
         for (i, (response, _)) in cells.iter().enumerate() {
             let (enabled, on, label) = (
                 self.enabled,
                 chosen == Some(i),
                 self.items[i].1.label.to_owned(),
             );
-            response.widget_info(|| {
-                WidgetInfo::selected(egui::Role::RadioButton, enabled, on, label.clone())
-            });
+            response.widget_info(|| WidgetInfo::selected(role, enabled, on, label.clone()));
         }
         if changed {
             group.mark_changed();
