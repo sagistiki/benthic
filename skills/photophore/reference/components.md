@@ -98,6 +98,11 @@ Made from `photophore::catalogue()`; do not edit by hand.
 - **`AvatarGroup`**: People one over the other from the reading start, and how many more.
   `AvatarGroup::new(&team).most(4)`
 
+## `photophore::data`
+
+- **`Table`**: Rows of data (Lines; Hollow for a short list in a card): columns the app defines, cells it fills, a header that sorts, rows chosen by click and keyboard, only the rows that show drawn.
+  `Table::new("shows", shows.len()).column(Column::text("Show").grow()).chosen(&mut chosen).show(ui, |cell| cell.text(shows[cell.row]))`
+
 ## `photophore::overlay`
 
 - **`Menu`**: A menu (Wash) under a button (`dropdown`) or at a right click (`context_menu`): icons, shortcuts, checks, submenus, red rows; keyboard and pointer.

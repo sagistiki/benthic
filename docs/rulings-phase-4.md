@@ -28,3 +28,7 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Task 1: Ruling: a number's digits each take the room of the widest, painted one by one (each recorded for the check as its own word) and read aloud as the whole number — the check sees a number as single digits.
 - Task 1: Ruling: a table narrower than its fixed columns shrinks them together, the growing ones to nothing — none.
 - Task 2: Ruling: rows are drawn only where they show: by the clip in a scroll area around the table, or in a scroll area of the table's own with `max_height`, under a fixed header — none.
+- Task 3: Ruling: a plain click chooses that row alone (as a file list does), Cmd adds or lets go, Shift takes the run from the last clicked; the arrows move and choose (Shift extends), Space chooses or lets go — an app wanting checkbox-only choosing has no switch for it.
+- Task 3: Ruling: rows are read by their first column's words, which therefore appear twice to a screen reader's tree (the row and its cell); chosen is AccessKit's "selected", not egui's "toggled".
+- Task 4: Ruling: the check no longer measures the gap up and down between controls inside a table (they repeat a row apart by design); side by side it still does — a table whose rows are spaced off the scale goes unflagged.
+- Task 4: Ruling: the header's quiet titles deepen toward the text where they would read under 4.5:1 (the Hollow well by day: 4.41) — a little darker than the board there.

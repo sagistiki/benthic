@@ -746,3 +746,35 @@ fn a_popover_is_not_judged() {
         report.json()
     );
 }
+
+#[test]
+fn a_tables_rows_are_checked_and_pass() {
+    // A table's controls repeat a row apart by design: their gaps up and down are the row's,
+    // not spacing to judge. Day and night, both directions.
+    use photophore::data::{Column, Table, TableLook};
+    use photophore::theme::{Mode, Theme};
+    for mode in [Mode::Dark, Mode::Light] {
+        for look in [TableLook::Lines, TableLook::Hollow] {
+            let options = Options {
+                theme: Theme::default().mode(mode),
+                ..Options::default()
+            };
+            let report = check(options, move |ui: &mut Ui| {
+                let mut chosen = vec![1];
+                Table::new("shows", 4)
+                    .look(look)
+                    .column(Column::text("Show").grow())
+                    .column(Column::number("BPM").width(70.0))
+                    .column(Column::action())
+                    .chosen(&mut chosen)
+                    .show(ui, |cell| match cell.column {
+                        0 => cell.text(["Friday night", "Sunrise", "Open air", "Encore"][cell.row]),
+                        1 => cell.number(["128", "122", "130", "96"][cell.row]),
+                        _ => cell.icon("more", "More"),
+                    });
+            })
+            .expect("checked");
+            assert!(report.is_clean(), "{mode:?} {look:?}: {}", report.json());
+        }
+    }
+}

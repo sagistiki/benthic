@@ -204,3 +204,10 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 ## Empty state (the board "What follows", row 39); built in 4a
 
 - On a raised card (radius 20, lift 0.3) unless `.card(false)`: a tile 52 (radius 15.6) tinted `mix(ground, accent, 0.15 by day … 0.26 by night)` with the icon at 26; the title 16 Strong at 96, one line 13 muted at 118, the primary button (Medium, at least 126 wide) with its middle 42 under the last line, 16 below it. All words from the app; one line each.
+
+## Table: Lines (row 34), Hollow as the option; built in 4b
+
+- Rows 44 high; the header 34, its titles 11.5 at weight 620 in muted ink, a line under it (Lines). Lines: a line `line × 0.7` between rows, the chosen row tinted `mix(ground, accent, 0.12 by day … 0.20 by night)`, the hovered row `mix(ground, text, 0.06)`, the chosen row's first words Strong. Hollow: the table a well (radius 18) inset 6, no lines, the chosen row raised (radius 11), the hovered one `mix(well, text, 0.07)`.
+- Columns: the checkbox column 42 (an Inset checkbox, small, 20 from the start), 12 between columns, 16 at an end without a box or an action, an action column 32 (a small quiet icon button). Text and badges from the start; numbers at the end, each digit in the room of the widest. All turned over in Hebrew. A table narrower than its fixed columns shrinks them together.
+- Sorting: a click on a title sorts by it (up, down, not sorted), the mark (`sort-up`/`sort-down`, 13) 12 after the title. Choosing: a click (with Cmd adds, with Shift a run), the header's box all or none (mixed when some), the keyboard as one focus (arrows, Shift, Space, Cmd+A), the focus ring round the row the keyboard is on.
+- Only the rows that show are drawn (by the clip, or in the table's own scroll area with `max_height`, under a fixed header). Screen readers: a table, column headers, rows read by their first words and chosen as selected.

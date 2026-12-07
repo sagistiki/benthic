@@ -54,6 +54,8 @@ pub(crate) struct Control {
     pub role: Role,
     pub name: String,
     pub enabled: bool,
+    /// Inside a table: its rows repeat a row apart by design.
+    pub in_table: bool,
 }
 
 const CONTROLS: [Role; 12] = [
@@ -118,6 +120,18 @@ pub fn check(
                     role: n.accesskit_node().role(),
                     name: n.accesskit_node().label().unwrap_or_default(),
                     enabled: !n.accesskit_node().is_disabled(),
+                    in_table: {
+                        let mut up = n.accesskit_node().parent();
+                        let mut found = false;
+                        while let Some(p) = up {
+                            if p.role() == Role::Table {
+                                found = true;
+                                break;
+                            }
+                            up = p.parent();
+                        }
+                        found
+                    },
                 })
                 .filter(|c| c.seen.is_positive())
                 .collect();

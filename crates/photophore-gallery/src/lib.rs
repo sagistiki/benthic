@@ -30,6 +30,7 @@ pub enum Page {
     Window,
     Input,
     People,
+    Data,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -72,6 +73,7 @@ impl Gallery {
                 (Page::Window, "Window"),
                 (Page::Input, "Input"),
                 (Page::People, "People"),
+                (Page::Data, "Data"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -97,6 +99,7 @@ impl Gallery {
             Page::Window => window_page(&mut page, &look),
             Page::Input => input_page(&mut page, &look),
             Page::People => people_page(&mut page, &look),
+            Page::Data => data_page(&mut page, &look),
         }
     }
 
@@ -2139,4 +2142,108 @@ fn people_page(ui: &mut Ui, look: &Look) {
                 .show(ui);
         });
     });
+}
+
+/// Data (row 34): the board's shows table (Lines), a short list in a card (Hollow), and a long
+/// list of ten thousand rows.
+fn data_page(ui: &mut Ui, look: &Look) {
+    use photophore::data::{Column, Order, Table, TableLook};
+    use photophore::widgets::Tone;
+    let t = &look.tokens;
+    const SHOWS: [(&str, &str, Tone, u32); 6] = [
+        ("Friday night", "Live", Tone::Good, 128),
+        ("Warehouse set", "Draft", Tone::Plain, 132),
+        ("Sunrise", "Live", Tone::Good, 122),
+        ("Rehearsal 3", "Paused", Tone::Care, 126),
+        ("Open air", "Failed", Tone::Bad, 130),
+        ("ליל שישי", "Beta", Tone::Accent, 128),
+    ];
+    #[derive(Clone, Default)]
+    struct Kept {
+        chosen: Vec<usize>,
+        sorted: Option<(usize, Order)>,
+        short: Vec<usize>,
+        long: Vec<usize>,
+    }
+    let kept_id = Id::unique("gallery-data");
+    let mut kept: Kept = ui.ctx().data(|d| d.get_temp(kept_id)).unwrap_or_default();
+    // The app sorts its own rows by the table's sort.
+    let mut order: Vec<usize> = (0..SHOWS.len()).collect();
+    if let Some((column, way)) = kept.sorted {
+        order.sort_by(|a, b| {
+            let (x, y) = (SHOWS[*a], SHOWS[*b]);
+            let o = match column {
+                0 => x.0.cmp(y.0),
+                1 => x.1.cmp(y.1),
+                _ => x.3.cmp(&y.3),
+            };
+            if way == Order::Down { o.reverse() } else { o }
+        });
+    }
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "lines", t.muted);
+        ui.allocate_ui(vec2(ui.available_width().min(640.0), 340.0), |ui| {
+            Table::new("gallery-shows", SHOWS.len())
+                .column(Column::text("Show").grow())
+                .column(Column::badge("Status").width(110.0))
+                .column(Column::number("BPM").width(70.0))
+                .column(Column::action())
+                .chosen(&mut kept.chosen)
+                .sorted(&mut kept.sorted)
+                .show(ui, |cell| {
+                    let (name, status, tone, bpm) = SHOWS[order[cell.row]];
+                    match cell.column {
+                        0 => cell.text(name),
+                        1 => cell.badge(status, tone),
+                        2 => cell.number(&bpm.to_string()),
+                        _ => cell.icon("more", "More"),
+                    }
+                });
+        });
+        ui.add_space(20.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "hollow, in a card", t.muted);
+        let width = ui.available_width().min(420.0);
+        let card = Rect::from_min_size(ui.cursor().min, vec2(width, 4.0 * 44.0 + 70.0));
+        photophore::surface::surface(ui, look, card, 20.0, Role::Raised, 0.3);
+        let mut inside = ui.new_child(UiBuilder::new().max_rect(card.shrink(12.0)));
+        Table::new("gallery-short", 4)
+            .look(TableLook::Hollow)
+            .column(Column::text("Cue").grow())
+            .column(Column::number("Bar").width(50.0))
+            .chosen(&mut kept.short)
+            .show(&mut inside, |cell| {
+                let cues = [
+                    ("Opening", "1"),
+                    ("Lights up", "9"),
+                    ("Drop", "33"),
+                    ("Encore", "97"),
+                ];
+                if cell.column == 0 {
+                    cell.text(cues[cell.row].0)
+                } else {
+                    cell.number(cues[cell.row].1)
+                }
+            });
+        ui.allocate_rect(card, Sense::hover());
+        ui.add_space(20.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "ten thousand rows", t.muted);
+        ui.allocate_ui(vec2(ui.available_width().min(640.0), 320.0), |ui| {
+            Table::new("gallery-long", 10_000)
+                .column(Column::text("Take").grow())
+                .column(Column::number("Length").width(90.0))
+                .chosen(&mut kept.long)
+                .max_height(300.0)
+                .show(ui, |cell| {
+                    if cell.column == 0 {
+                        cell.text(&format!("Take {}", cell.row + 1))
+                    } else {
+                        cell.number(&format!("{}:{:02}", 2 + cell.row % 5, cell.row * 7 % 60))
+                    }
+                });
+        });
+    });
+    ui.ctx().data_mut(|d| d.insert_temp(kept_id, kept));
 }

@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 90] = [
+const NOT_PIECES: [&str; 96] = [
     // layout
     "Justify",
     "Align",
@@ -44,6 +44,12 @@ const NOT_PIECES: [&str; 90] = [
     "textures_kept",
     "morph_parts",
     "morph_mask",
+    "Cell",
+    "Column",
+    "ColumnKind",
+    "Order",
+    "TableLook",
+    "TableResponse",
     "initials_of",
     "seed_of",
     "blob_rgba",
@@ -165,6 +171,7 @@ fn every_component_is_in_the_catalogue() {
         "widgets",
         "feedback",
         "people",
+        "data",
         "overlay",
         "navigation",
         "window",
@@ -214,6 +221,8 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     let place = Place::Shows;
     let mut cues = vec!["Opening", "Drop"];
     let team = vec![photophore::people::Avatar::of_name("Maya")];
+    let shows = ["Friday night"];
+    let mut chosen: Vec<usize> = Vec::new();
     let (mut on, mut checked, mut level, mut view) = (true, false, 0.5_f32, View::List);
     let mut name = String::new();
     #[derive(Clone, Copy, PartialEq)]
@@ -344,6 +353,13 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     {
         photophore::people::AvatarGroup::new(&team).most(4);
+    }
+    {
+        use photophore::data::{Column, Table};
+        Table::new("shows", shows.len())
+            .column(Column::text("Show").grow())
+            .chosen(&mut chosen)
+            .show(ui, |cell| cell.text(shows[cell.row]));
     }
     {
         dropdown(

@@ -477,6 +477,14 @@ impl<'a> Table<'a> {
             vec2(inner.width(), HEAD),
         );
         let painter = ui.painter().clone();
+        // The titles' quiet ink, deepened toward the text where it would not read at 4.5:1
+        // (muted on the well by day).
+        let mut quiet = t.muted;
+        let mut k = 0.0;
+        while crate::palette::contrast(quiet, ground) < 4.5 && k < 1.0 {
+            k += 0.05;
+            quiet = mix(t.muted, t.text, k);
+        }
         for (i, (c, (a, b))) in self.columns.iter().zip(&spans).enumerate() {
             if c.title.is_empty() {
                 continue;
@@ -493,7 +501,7 @@ impl<'a> Table<'a> {
                 &c.title,
                 TITLES,
                 620,
-                t.muted,
+                quiet,
                 Some(ground),
             );
             let span = Rect::from_x_y_ranges(*a..=*b, head.y_range());
@@ -528,7 +536,7 @@ impl<'a> Table<'a> {
                             pos2(after + toward * 12.0, head.center().y),
                             vec2(13.0, 13.0),
                         ),
-                        t.muted,
+                        quiet,
                     );
                 }
             }

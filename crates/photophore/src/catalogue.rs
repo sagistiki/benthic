@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 56] = [
+static CATALOGUE: [Entry; 57] = [
     e(
         "Row",
         "layout",
@@ -190,6 +190,12 @@ static CATALOGUE: [Entry; 56] = [
         "feedback",
         "What would be here, and the one thing to do about it, on a raised card: a tinted tile with an icon, a title, one line, a primary button",
         "if EmptyState::new(\"layers\", \"No shows yet\").detail(\"A show holds your cues.\").action(\"New show\", \"plus\").show(ui) { }",
+    ),
+    e(
+        "Table",
+        "data",
+        "Rows of data (Lines; Hollow for a short list in a card): columns the app defines, cells it fills, a header that sorts, rows chosen by click and keyboard, only the rows that show drawn",
+        "Table::new(\"shows\", shows.len()).column(Column::text(\"Show\").grow()).chosen(&mut chosen).show(ui, |cell| cell.text(shows[cell.row]))",
     ),
     e(
         "Avatar",
@@ -384,6 +390,7 @@ pub fn components_markdown() -> String {
         "widgets",
         "feedback",
         "people",
+        "data",
         "overlay",
         "navigation",
         "window",
