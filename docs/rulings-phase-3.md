@@ -37,7 +37,7 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Task 1: Ruling: the way of a move is decided by `.going`, then `.order`, then the history, then forward — an app that gives an order and a history gets the order's way on a "back".
 - Task 2: Ruling: a Follow move draws both pages in the page's own layer (the one under first); Shared axis and Slide keep the old page's layer over the page's — none seen.
 - Task 2: Ruling: the top page of a swipe gets a sheet of the theme's background so it covers the page under it (the board's pages were cards); `.backing(colour)` for pages on a surface — pages on a surface that do not set it show a background-coloured sheet while swiped.
-- Task 2: Ruling: a scroll whose source the system does not name (`Unknown`, outside macOS) counts as fingers — a sideways mouse wheel there can swipe pages.
+- Task 2: Ruling (reversed after the review): only a scroll the system names as fingers (`Trackpad`) swipes; `Unknown`, which every wheel is outside macOS, does not — where a system names no fingers there is no swipe.
 - Task 2: Ruling: a scroll that starts as something else (up and down, an inner area's, toward no page) stays something else for its whole length — scrolling an inner area to its end and going on does not swipe in the same gesture.
 - Task 2: Ruling: a throw is 800 points a second, from a speed smoothed by half each frame (a still frame halves it) — a throw that stops before letting go springs back.
 - Task 3: Ruling: `Reorder` draws each row as the board's card with its grip; the app draws only the row's content, laid in a row (from the reading side), centred by its height the frame before — content wanting a column needs its own `ui.vertical`.
@@ -46,3 +46,25 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Task 4: Ruling: the words of a move are said after a drag too, not only after Alt and the arrows — none.
 - Task 4: Ruling: the grip takes clicks (so it can take the focus); a click on it does nothing else — none.
 - Task 5: Ruling: no gallery test of the new Motion examples beyond the gallery's own render check — a fault only in the gallery's wiring would go unseen.
+- Final: Ruling: the pages' own rect is as tall as their content (the taller page while two are drawn): a swipe starts only over it, and the sheet and veil cover only it — a page shorter than its work area shows the veil and sheet stop at its content's end; such a page should fill its area.
+- Final: Ruling: pages with a history are marked as a scroll area in egui's Ui stack, so an inner scroll area at its edge lets the scroll through to them (egui's only way) — anything else that reads that mark would think it is in a scroll area (egui 0.38 reads it only there).
+- Final: Ruling: a row the kit moves past an equal one keeps its place, lift, height and focus (carried by place); what the app's own content keeps in egui's memory still goes by the row's key, so it changes hands between equal rows — equal rows with their own widget state swap it on a move.
+
+### Fixed after the review of 3b
+
+- The pages' rect was the rest of the parent's space: a swipe started from widgets under the pages, the veil and sheet ran past them, and far down a scroll area no swipe started (`a_swipe_over_what_is_below_the_pages_is_not_one`, `pages_in_a_scroll_area_swipe_and_cover`).
+- An inner sideways scroll area resting at its edge took (rubber-banded) every scroll, so no swipe ever started over it (`a_swipe_back_over_an_inner_area_at_its_start`).
+- A row dropped past an equal one flew back and the twin slid down; Alt and an arrow could not move a row past its twin (`a_drop_past_an_equal_row_stays_where_it_was_let_go`, `alt_arrows_carry_a_row_past_its_twin`).
+- `Reorder` glided and grew under reduced motion (`reduced_motion_reorders_without_gliding`).
+- A wheel of unknown source (Windows, Linux) could swipe pages (`a_wheel_of_unknown_source_is_not_a_swipe`).
+- Minors fixed too: Escape during a drag was left for a dialog around (`escape_puts_it_back`); a swipe's first frame left its up-and-down to a scroll area around (`a_swipe_takes_up_and_down_from_its_first_frame`); momentum after the app changed page mid-swipe leaked out (`momentum_after_a_page_change_mid_swipe_moves_nothing`); the README.
+
+### Deferred minors
+
+- An inert (leaving) page still sees the pointer, modifiers and zoom: page code reading `pointer.*_clicked()` fires for both pages, and a `Reorder` mid-drag in a page that leaves still drops on release.
+- In a leaving page, controls the app disabled itself look enabled while it leaves (the inert tag outranks them).
+- A swipe is decided on the gesture's first non-zero scroll: a jittery first event can make the whole gesture not a swipe.
+- A swipe started while a move still runs is lost for that whole gesture (two quick back-swipes: the second is lost).
+- An equal value inserted in front of a held row mid-drag takes the held row's key; the original row jumps in without a spring.
+- A second move within two seconds only changes the words of the same Alert, which some screen readers do not say again; the grips' default name "Move" does not tell rows apart.
+- No scrolling while dragging a row near the edge of a scroll area.

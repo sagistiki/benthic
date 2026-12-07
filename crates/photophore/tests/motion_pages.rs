@@ -668,6 +668,7 @@ use egui::{MouseWheelSource, MouseWheelUnit, ScrollArea, TouchPhase};
 struct W {
     page: usize,
     left_over: f32,
+    left_over_y: f32,
 }
 
 /// Pages with a history; page `wide` holds a horizontal scroll area, page `tall` a vertical
@@ -705,10 +706,12 @@ fn swiping(theme: Theme, wide: Option<usize>, tall: Option<usize>) -> Harness<'s
                     }
                 });
                 w.left_over = ui.input(|i| i.smooth_scroll_delta.x);
+                w.left_over_y = ui.input(|i| i.smooth_scroll_delta.y);
             },
             W {
                 page: 0,
                 left_over: 0.0,
+                left_over_y: 0.0,
             },
         )
 }
@@ -725,7 +728,8 @@ fn wheel(h: &Harness<'_, W>, delta: egui::Vec2, phase: TouchPhase, source: Mouse
 
 /// Fingers down over the pages, moving `dx` a frame for `frames` frames (still down).
 fn fingers(h: &mut Harness<'static, W>, dx: f32, frames: usize) {
-    fingers_at(h, AT.center(), dx, frames);
+    // On the page's content (its name and button, at the top of the area).
+    fingers_at(h, AT.min + vec2(40.0, 20.0), dx, frames);
 }
 
 fn fingers_at(h: &mut Harness<'static, W>, at: Pos2, dx: f32, frames: usize) {
@@ -1086,6 +1090,7 @@ fn pages_swipe_look_like_this() {
                 W {
                     page: 0,
                     left_over: 0.0,
+                    left_over_y: 0.0,
                 },
             );
         h.run();
@@ -1095,7 +1100,7 @@ fn pages_swipe_look_like_this() {
         } else {
             9.0
         };
-        h.event(Event::PointerMoved(pos2(180.0, 80.0)));
+        h.event(Event::PointerMoved(pos2(180.0, 30.0)));
         wheel(
             &h,
             egui::Vec2::ZERO,
@@ -1110,4 +1115,171 @@ fn pages_swipe_look_like_this() {
         results.extend_harness(&mut h);
     }
     results.unwrap();
+}
+
+// ---- After the review of 3b ----
+
+/// Pages with a history in `place` (a plain area, or a vertical scroll area), and a line of
+/// text under them.
+fn placed(in_scroll: bool) -> Harness<'static, W> {
+    Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            move |ui: &mut Ui, w: &mut W| {
+                photophore::install(ui.ctx(), Theme::default());
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AT));
+                let mut body = |ui: &mut Ui| {
+                    Pages::with_history(&mut w.page).show(ui, |ui, k| {
+                        ui.add(Text::new(&format!("Page {k}")));
+                    });
+                    ui.add(Text::new("Below"));
+                };
+                if in_scroll {
+                    // Far down a long page, scrolled to.
+                    ScrollArea::vertical()
+                        .vertical_scroll_offset(2000.0)
+                        .show(&mut child, |ui| {
+                            ui.add_space(2000.0);
+                            body(ui);
+                            ui.add_space(400.0);
+                        });
+                } else {
+                    body(&mut child);
+                }
+            },
+            W {
+                page: 0,
+                left_over: 0.0,
+                left_over_y: 0.0,
+            },
+        )
+}
+
+#[test]
+fn a_swipe_over_what_is_below_the_pages_is_not_one() {
+    let mut h = placed(false);
+    h.run();
+    on(&mut h, 1);
+    let rest = x_of(&h, "Page 1");
+    let below = h.get_by_label("Below").rect().center();
+    fingers_at(&mut h, below, 10.0, 12);
+    assert!((x_of(&h, "Page 1") - rest).abs() < 0.5, "the pages stay");
+    lift(&mut h);
+    h.run();
+    assert_eq!(h.state().page, 1);
+}
+
+#[test]
+fn pages_in_a_scroll_area_swipe_and_cover() {
+    let mut h = placed(true);
+    h.run();
+    on(&mut h, 1);
+    let rest = x_of(&h, "Page 1");
+    let over = h.get_by_label("Page 1").rect().center();
+    fingers_at(&mut h, over, 10.0, 12);
+    assert!(
+        (x_of(&h, "Page 1") - (rest + 120.0)).abs() < 1.0,
+        "the page goes with the fingers"
+    );
+    // The sheet behind the top page covers the page under it, as tall as the pages.
+    let page = h.get_by_label("Page 1").rect();
+    let mut sheet = false;
+    for clipped in &h.output().shapes {
+        if let Shape::Rect(r) = &clipped.shape {
+            sheet |= r.rect.height() >= page.height() && r.rect.left() > rest + 100.0;
+        }
+    }
+    assert!(sheet, "a sheet behind the top page");
+    lift(&mut h);
+    h.run();
+}
+
+#[test]
+fn a_swipe_back_over_an_inner_area_at_its_start() {
+    let mut h = swiping(Theme::default(), Some(1), None);
+    h.run();
+    on(&mut h, 1);
+    let over = h.get_by_label("Cell 2").rect().center();
+    // The cells rest at their start: back is not theirs to take.
+    fingers_at(&mut h, over, 10.0, 24);
+    lift(&mut h);
+    h.run();
+    assert_eq!(h.state().page, 0);
+}
+
+#[test]
+fn a_wheel_of_unknown_source_is_not_a_swipe() {
+    let mut h = swiping(Theme::default(), None, None);
+    h.run();
+    on(&mut h, 1);
+    let rest = x_of(&h, "Page 1");
+    h.event(Event::PointerMoved(AT.center()));
+    for _ in 0..12 {
+        wheel(
+            &h,
+            vec2(10.0, 0.0),
+            TouchPhase::Move,
+            MouseWheelSource::Unknown,
+        );
+        h.step();
+    }
+    assert!((x_of(&h, "Page 1") - rest).abs() < 0.5);
+    h.run();
+    assert_eq!(h.state().page, 1);
+}
+
+#[test]
+fn a_swipe_takes_up_and_down_from_its_first_frame() {
+    let mut h = swiping(Theme::default(), None, None);
+    h.run();
+    on(&mut h, 1);
+    h.event(Event::PointerMoved(AT.min + vec2(40.0, 20.0)));
+    wheel(
+        &h,
+        egui::Vec2::ZERO,
+        TouchPhase::Start,
+        MouseWheelSource::Trackpad,
+    );
+    h.step();
+    wheel(
+        &h,
+        vec2(12.0, 4.0),
+        TouchPhase::Move,
+        MouseWheelSource::Trackpad,
+    );
+    h.step();
+    assert_eq!(h.state().left_over, 0.0);
+    assert_eq!(
+        h.state().left_over_y,
+        0.0,
+        "nothing around scrolls up or down"
+    );
+    lift(&mut h);
+    h.run();
+}
+
+#[test]
+fn momentum_after_a_page_change_mid_swipe_moves_nothing() {
+    let mut h = swiping(Theme::default(), None, None);
+    h.run();
+    on(&mut h, 1);
+    fingers(&mut h, 10.0, 12);
+    h.state_mut().page = 2;
+    h.step();
+    lift(&mut h);
+    let mut left_over = 0.0_f32;
+    for _ in 0..20 {
+        wheel(
+            &h,
+            vec2(20.0, 0.0),
+            TouchPhase::Move,
+            MouseWheelSource::Momentum,
+        );
+        h.step();
+        left_over = left_over.max(h.state().left_over.abs());
+    }
+    assert_eq!(left_over, 0.0);
+    h.run();
 }

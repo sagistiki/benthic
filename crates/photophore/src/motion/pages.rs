@@ -68,6 +68,8 @@ struct Kept<K> {
     gesture: Gesture,
     /// A swipe was let go: the momentum that follows is its own.
     after_swipe: bool,
+    /// How tall the pages were last frame (the taller one while two are drawn).
+    tall: f32,
 }
 
 #[derive(Clone)]
@@ -215,6 +217,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             swipe: None,
             gesture: Gesture::Idle,
             after_swipe: false,
+            tall: 0.0,
         });
         let look = crate::look(ui);
         let reduced = crate::theme(&ctx).reduced_motion;
@@ -226,11 +229,13 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
         // ---- The fingers ----
         let (scrolling, source, before) =
             ctx.input(|i| (i.is_scrolling(), i.scroll_source(), i.smooth_scroll_delta));
-        let fingers = scrolling
-            && matches!(
-                source,
-                Some(MouseWheelSource::Trackpad | MouseWheelSource::Unknown)
-            );
+        // Only fingers the system names as such: elsewhere a wheel is "Unknown" too.
+        let fingers = scrolling && source == Some(MouseWheelSource::Trackpad);
+        if kept.gesture == Gesture::Ours && !fingers {
+            // The fingers lifted from a swipe (finished, or dropped by a page change): what
+            // momentum follows is the swipe's.
+            kept.after_swipe = true;
+        }
         if !scrolling {
             kept.gesture = Gesture::Idle;
         }
@@ -433,8 +438,18 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
         let backing = self.backing.unwrap_or(look.tokens.bg);
 
         // One container for the pages, so the page's content sits inside what this returns.
-        let inner = ui.scope_builder(UiBuilder::new().id_salt(id), |ui| {
+        let tall_before = kept.tall;
+        // With a history the pages are a scrolling parent, so an inner scroll area at its edge
+        // lets the rest of a scroll through (egui chains only to a scroll area's ancestors).
+        let mut scope = UiBuilder::new().id_salt(id);
+        if history {
+            scope = scope.ui_stack_info(egui::UiStackInfo::new(egui::UiKind::ScrollArea));
+        }
+        let inner = ui.scope_builder(scope, |ui| {
             let area = ui.available_rect_before_wrap();
+            // The pages' own rect: the room below them is not theirs.
+            let mut tall_now: f32 = 0.0;
+            let own = |tall: f32| Rect::from_min_size(area.min, vec2(area.width(), tall));
             let clip = ui.clip_rect().intersect(Rect::from_x_y_ranges(
                 area.x_range(),
                 area.top()..=ui.clip_rect().bottom(),
@@ -472,7 +487,9 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                 }
                 if d.sheet {
                     ui.painter().with_clip_rect(clip).rect_filled(
-                        area.translate(vec2(d.dx, 0.0)).intersect(clip),
+                        own(tall_before.max(tall_now))
+                            .translate(vec2(d.dx, 0.0))
+                            .intersect(clip),
                         0.0,
                         backing,
                     );
@@ -496,6 +513,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                         )
                     });
                     add(&mut page, d.page);
+                    tall_now = tall_now.max(page.min_rect().height());
                     ctx.input_mut(|i| {
                         i.events = events;
                         i.keys_down = keys;
@@ -504,6 +522,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                 } else {
                     page.multiply_opacity(alpha);
                     add(&mut page, d.page);
+                    tall_now = tall_now.max(page.min_rect().height());
                     // What the live page takes, where it rests (not the whole width: a page
                     // in a row leaves the rest of the row).
                     let rect = page.min_rect().translate(vec2(-d.dx, 0.0));
@@ -514,16 +533,17 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                 // The page under a swipe waits dimmed.
                 if i == 0 && veil > 0.0 && pages.len() == 2 {
                     ui.painter().with_clip_rect(clip).rect_filled(
-                        area,
+                        own(tall_before.max(tall_now)),
                         0.0,
                         Color32::BLACK.gamma_multiply(VEIL * veil),
                     );
                 }
             }
             ui.allocate_rect(used, Sense::hover());
-            ui.rect_contains_pointer(area)
+            (ui.rect_contains_pointer(own(tall_now)), tall_now)
         });
-        let pointer_over = inner.inner;
+        let (pointer_over, tall_now) = inner.inner;
+        kept.tall = tall_now;
 
         // ---- A swipe starting ----
         let after = ctx.input(|i| i.smooth_scroll_delta);
@@ -552,7 +572,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                         held: true,
                     });
                     kept.gesture = Gesture::Ours;
-                    ctx.input_mut(|i| i.smooth_scroll_delta.x = 0.0);
+                    ctx.input_mut(|i| i.smooth_scroll_delta = Vec2::ZERO);
                     ctx.request_repaint();
                 }
                 _ => kept.gesture = Gesture::NotOurs,

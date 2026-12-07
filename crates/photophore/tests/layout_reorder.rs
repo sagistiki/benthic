@@ -22,6 +22,8 @@ struct L {
     then: Option<fn(&mut Vec<&'static str>)>,
     /// The app's own words for the grips and the move.
     words: bool,
+    /// Escape was left for whatever comes after the list.
+    escape_left: bool,
 }
 
 fn list(theme: Theme, items: &[&'static str]) -> Harness<'static, L> {
@@ -46,6 +48,7 @@ fn list(theme: Theme, items: &[&'static str]) -> Harness<'static, L> {
                     ui.add(Text::new(item));
                 });
                 l.changed |= response.changed();
+                l.escape_left |= ui.input(|i| i.key_pressed(Key::Escape));
             },
             L {
                 items: items.to_vec(),
@@ -53,6 +56,7 @@ fn list(theme: Theme, items: &[&'static str]) -> Harness<'static, L> {
                 whole: false,
                 then: None,
                 words: false,
+                escape_left: false,
             },
         )
 }
@@ -208,6 +212,7 @@ fn escape_puts_it_back() {
     h.run();
     assert_eq!(h.state().items, CUES);
     assert!(!h.state().changed);
+    assert!(!h.state().escape_left, "the drag took the Escape");
     assert!((top(&h, "Opening") - rest).abs() < 0.5);
 }
 
@@ -451,4 +456,72 @@ fn the_grip_has_a_name() {
             .accesskit_node()
             .is_focused()
     );
+}
+
+// ---- After the review of 3b ----
+
+#[test]
+fn a_drop_past_an_equal_row_stays_where_it_was_let_go() {
+    let mut h = list(Theme::default(), &["Cue", "Cue", "Drop"]);
+    h.run();
+    let first = h
+        .query_all_by_label("Cue")
+        .map(|n| n.rect().top())
+        .fold(f32::MAX, f32::min);
+    let at = pos2(AREA.left() + 16.0, first + 8.0);
+    press(&mut h, at);
+    let at = carry(&mut h, at, 4.0, 12);
+    h.run();
+    release(&mut h, at);
+    // The row let go settles from where it was; its twin stays at the top.
+    for _ in 0..6 {
+        h.step();
+        let tops: Vec<f32> = h
+            .query_all_by_label("Cue")
+            .map(|n| n.rect().top())
+            .collect();
+        assert!(
+            tops.iter().any(|t| (t - first).abs() < 0.5),
+            "one stays at the top: {tops:?}"
+        );
+        assert!(
+            tops.iter()
+                .all(|t| (t - first).abs() < 0.5 || *t > first + 30.0),
+            "the other comes down to its place, not up past it: {tops:?}"
+        );
+    }
+    h.run();
+}
+
+#[test]
+fn alt_arrows_carry_a_row_past_its_twin() {
+    let mut h = list(Theme::default(), &["Cue", "Cue", "Drop"]);
+    h.run();
+    key(&mut h, Key::Tab, Modifiers::NONE);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    assert_eq!(h.state().items, ["Cue", "Drop", "Cue"]);
+    h.run();
+}
+
+#[test]
+fn reduced_motion_reorders_without_gliding() {
+    let mut h = list(Theme::default().reduced_motion(true), &CUES);
+    h.run();
+    let before = top(&h, "Lights up");
+    let at = grip(&h, "Opening");
+    press(&mut h, at);
+    let at = carry(&mut h, at, 6.0, 5);
+    let at = carry(&mut h, at + vec2(0.0, 30.0), 0.0, 1);
+    assert!(
+        (top(&h, "Lights up") - (before - 38.0)).abs() < 0.5,
+        "at its new place at once"
+    );
+    h.run();
+    assert!(
+        held_card(&h).is_none_or(|r| r.width() < AREA.width() + 5.0),
+        "the held row does not grow (only its shadow shows)"
+    );
+    release(&mut h, at);
+    h.run();
 }

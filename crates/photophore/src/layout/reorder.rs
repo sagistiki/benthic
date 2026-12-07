@@ -140,13 +140,11 @@ impl<'a, T: Hash> Reorder<'a, T> {
         if kept.drag.is_some_and(|d| !keys.contains(&d.key)) {
             kept.drag = None;
         }
-        let (down, pointer, escape) = ctx.input(|i| {
-            (
-                i.pointer.primary_down(),
-                i.pointer.interact_pos(),
-                i.key_pressed(Key::Escape),
-            )
-        });
+        let (down, pointer) = ctx.input(|i| (i.pointer.primary_down(), i.pointer.interact_pos()));
+        // Escape puts a held row back, and is the drag's: a dialog around stays open.
+        let escape =
+            kept.drag.is_some() && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        let reduced = crate::theme(&ctx).reduced_motion;
         if !down {
             kept.cancelled = false;
         }
@@ -174,7 +172,10 @@ impl<'a, T: Hash> Reorder<'a, T> {
             };
             if let Some(to) = to {
                 items.swap(from, to);
-                keys = row_keys(items);
+                let old = std::mem::replace(&mut keys, row_keys(items));
+                carry_over(&mut kept, &old, &keys, from, to);
+                // The focus goes with the row (an equal neighbour's key is now its own).
+                ctx.memory_mut(|m| m.request_focus(grip_id(&keys[to])));
                 changed = true;
                 moved_to = Some(to);
             }
@@ -191,16 +192,19 @@ impl<'a, T: Hash> Reorder<'a, T> {
                 let order = shown(&keys, &kept.heights, Some(d));
                 let to = order.iter().position(|&i| keys[i] == d.key);
                 let from = keys.iter().position(|k| *k == d.key);
+                let mut landed = d.key;
                 if let (Some(from), Some(to)) = (from, to)
                     && from != to
                 {
                     let item = items.remove(from);
                     items.insert(to, item);
-                    keys = row_keys(items);
+                    let old = std::mem::replace(&mut keys, row_keys(items));
+                    carry_over(&mut kept, &old, &keys, from, to);
+                    landed = keys[to];
                     changed = true;
                     moved_to = Some(to);
                 }
-                kept.tops.insert(d.key, Spring { x: d.y, v: d.v });
+                kept.tops.insert(landed, Spring { x: d.y, v: d.v });
             } else if let Some(p) = pointer {
                 let y = p.y - origin.y - d.grab;
                 d.v = 0.5 * d.v + 0.5 * (y - d.y) / dt;
@@ -227,7 +231,12 @@ impl<'a, T: Hash> Reorder<'a, T> {
             } else {
                 let to = target.get(k).copied().unwrap_or(0.0);
                 let s = kept.tops.entry(*k).or_insert(Spring::at(to));
-                moving |= !s.step(to, dt, travel);
+                if reduced {
+                    // Reduced motion: each row is at its place at once.
+                    *s = Spring::at(to);
+                } else {
+                    moving |= !s.step(to, dt, travel);
+                }
             }
             let up = if held == Some(*k) { 1.0 } else { 0.0 };
             let s = kept.lift.entry(*k).or_insert(Spring::at(0.0));
@@ -287,14 +296,16 @@ impl<'a, T: Hash> Reorder<'a, T> {
         }
         // The lifted rows, each in a layer of its own over the list, a touch larger.
         for (i, k, rect, lift) in lifted {
-            let rect = rect.translate(vec2(0.0, -4.0 * lift));
+            // Reduced motion: no rise and no growing; the shadow and the fill still show it.
+            let grow = if reduced { 0.0 } else { lift };
+            let rect = rect.translate(vec2(0.0, -4.0 * grow));
             let layer = LayerId::new(ui.layer_id().order, id.with(("photophore-reorder-held", k)));
             ctx.set_sublayer(ui.layer_id(), layer);
             let c = rect.center().to_vec2();
             ctx.set_transform_layer(
                 layer,
                 TSTransform::from_translation(c)
-                    * TSTransform::from_scaling(1.0 + 0.03 * lift)
+                    * TSTransform::from_scaling(1.0 + 0.03 * grow)
                     * TSTransform::from_translation(-c),
             );
             let mut over = ui.new_child(UiBuilder::new().layer_id(layer).max_rect(rect));
@@ -343,6 +354,35 @@ impl<'a, T: Hash> Reorder<'a, T> {
         }
         response
     }
+}
+
+/// A row the kit moved from `from` to `to` keeps its place, lift and height (by place, so an
+/// equal neighbour's key, which it now has, carries them).
+fn carry_over(kept: &mut Kept, old: &[RowKey], new: &[RowKey], from: usize, to: usize) {
+    let moved = |i: usize| {
+        if i == from {
+            to
+        } else if from < to && i > from && i <= to {
+            i - 1
+        } else if to < from && i >= to && i < from {
+            i + 1
+        } else {
+            i
+        }
+    };
+    let remap = |map: &HashMap<RowKey, Spring>| {
+        old.iter()
+            .enumerate()
+            .filter_map(|(i, k)| Some((new[moved(i)], *map.get(k)?)))
+            .collect::<HashMap<_, _>>()
+    };
+    kept.tops = remap(&kept.tops);
+    kept.lift = remap(&kept.lift);
+    kept.heights = old
+        .iter()
+        .enumerate()
+        .filter_map(|(i, k)| Some((new[moved(i)], *kept.heights.get(k)?)))
+        .collect();
 }
 
 /// Each row's key: its hash, and which of the equal ones it is.
