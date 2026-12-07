@@ -167,7 +167,7 @@ impl<'a> RangeSlider<'a> {
             let which = *held.which.get_or_insert_with(|| {
                 let v = v_of(p.x);
                 // The nearer one; past the high one it is the high one.
-                if (v - a).abs() < (v - b).abs() || (v < a) || (a == b && v < a) {
+                if (v - a).abs() < (v - b).abs() || v < a {
                     0
                 } else {
                     1
