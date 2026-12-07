@@ -59,12 +59,12 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - A wheel of unknown source (Windows, Linux) could swipe pages (`a_wheel_of_unknown_source_is_not_a_swipe`).
 - Minors fixed too: Escape during a drag was left for a dialog around (`escape_puts_it_back`); a swipe's first frame left its up-and-down to a scroll area around (`a_swipe_takes_up_and_down_from_its_first_frame`); momentum after the app changed page mid-swipe leaked out (`momentum_after_a_page_change_mid_swipe_moves_nothing`); the README.
 
-### Deferred minors
+### Deferred minors (all fixed at the start of 3c)
 
-- An inert (leaving) page still sees the pointer, modifiers and zoom: page code reading `pointer.*_clicked()` fires for both pages, and a `Reorder` mid-drag in a page that leaves still drops on release.
-- In a leaving page, controls the app disabled itself look enabled while it leaves (the inert tag outranks them).
-- A swipe is decided on the gesture's first non-zero scroll: a jittery first event can make the whole gesture not a swipe.
-- A swipe started while a move still runs is lost for that whole gesture (two quick back-swipes: the second is lost).
-- An equal value inserted in front of a held row mid-drag takes the held row's key; the original row jumps in without a spring.
-- A second move within two seconds only changes the words of the same Alert, which some screen readers do not say again; the grips' default name "Move" does not tell rows apart.
-- No scrolling while dragging a row near the edge of a scroll area.
+- An inert page saw the pointer and modifiers: it no longer does (`the_old_page_hears_no_clicks`), and a `Reorder` in it takes nothing (`a_list_in_a_leaving_page_takes_nothing`; it passes without that guard too, as the leaving copy starts with no drag — the guard is a second lock).
+- Controls the app disabled in a leaving page looked enabled: told apart by egui's further `disabled_alpha` fade (`what_the_app_disabled_stays_disabled_as_its_page_leaves`). Ruling: an app's own fade of a part of a page to half or less reads as disabled while that page leaves — such a part greys for the move. The kit's `Button` and `IconButton` now tell screen readers they are disabled when their Ui is (they said their own flag only).
+- A swipe was decided on its first shaky event: now on the first 4 points of the fingers' way (`a_shaky_first_touch_still_swipes`); a scroll's first 4 points can reach a scroll area around the pages.
+- A swipe during a running move was lost: it now waits for the move to end (`a_second_swipe_right_after_the_first`); while it waits its scroll is not taken.
+- An equal row put in front of a held one took its key: rows are matched before and after a change by the longest run of hashes in order, the later of equal rows kept (`the_held_row_stays_itself_when_an_equal_one_comes_in`); past 250 000 row pairs they keep their keys as before.
+- A second move within two seconds only changed the alert's words: each move has its own alert (`each_move_is_said_anew`); grips are named "Move row 2 of 4" unless the app names them (`the_grip_has_a_name`).
+- No scrolling while dragging near the edge: within 28 of a scroll area's edge it scrolls on, up to 700 a second (`dragging_near_the_edge_scrolls`).

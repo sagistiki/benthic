@@ -441,10 +441,13 @@ fn the_move_is_read_aloud() {
 fn the_grip_has_a_name() {
     let mut h = list(Theme::default(), &CUES);
     h.run();
-    assert_eq!(
-        h.query_all_by_role_and_label(Role::Button, "Move").count(),
-        4
-    );
+    // By default each grip says which row it moves.
+    for place in 1..=4 {
+        assert!(
+            h.query_by_role_and_label(Role::Button, &format!("Move row {place} of 4"))
+                .is_some()
+        );
+    }
     let mut h = list(Theme::default(), &CUES);
     h.state_mut().words = true;
     h.run();
@@ -524,4 +527,241 @@ fn reduced_motion_reorders_without_gliding() {
     );
     release(&mut h, at);
     h.run();
+}
+
+// ---- The 3b leftovers ----
+
+#[test]
+fn each_move_is_said_anew() {
+    let mut h = list(Theme::default(), &CUES);
+    h.run();
+    key(&mut h, Key::Tab, Modifiers::NONE);
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    let first = h
+        .get_by_role_and_label(Role::Alert, "Moved to place 2 of 4")
+        .accesskit_node()
+        .id();
+    key(&mut h, Key::ArrowDown, Modifiers::ALT);
+    let second = h
+        .get_by_role_and_label(Role::Alert, "Moved to place 3 of 4")
+        .accesskit_node()
+        .id();
+    assert_ne!(
+        first, second,
+        "a new alert, not the old one's words changed"
+    );
+    h.run();
+}
+
+/// A cue told apart by its name only (its hash), as an app may.
+#[derive(Clone, Debug, PartialEq)]
+struct Cue {
+    name: &'static str,
+    take: u32,
+}
+
+impl std::hash::Hash for Cue {
+    fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
+        self.name.hash(state);
+    }
+}
+
+#[test]
+fn the_held_row_stays_itself_when_an_equal_one_comes_in() {
+    let mut h = Harness::builder()
+        .with_size(vec2(500.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, cues: &mut (Vec<Cue>, bool)| {
+                photophore::install(ui.ctx(), Theme::default());
+                if std::mem::take(&mut cues.1) {
+                    cues.0.insert(
+                        0,
+                        Cue {
+                            name: "Cue",
+                            take: 9,
+                        },
+                    );
+                }
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+                Reorder::new(&mut cues.0).show(&mut child, |ui, cue| {
+                    ui.add(Text::new(&format!("{} {}", cue.name, cue.take)));
+                });
+            },
+            (
+                vec![
+                    Cue {
+                        name: "Cue",
+                        take: 1,
+                    },
+                    Cue {
+                        name: "Drop",
+                        take: 1,
+                    },
+                    Cue {
+                        name: "End",
+                        take: 1,
+                    },
+                ],
+                false,
+            ),
+        );
+    h.run();
+    let at = pos2(
+        AREA.left() + 16.0,
+        h.get_by_label("Cue 1").rect().center().y,
+    );
+    h.event(Event::PointerMoved(at));
+    h.step();
+    h.event(Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed: true,
+        modifiers: Modifiers::NONE,
+    });
+    h.step();
+    let mut p = at;
+    for _ in 0..10 {
+        p.y += 6.0;
+        h.event(Event::PointerMoved(p));
+        h.step();
+    }
+    let held = h.get_by_label("Cue 1").rect().center().y;
+    h.state_mut().1 = true;
+    h.step();
+    h.step();
+    let still = h.get_by_label("Cue 1").rect().center().y;
+    assert!(
+        (still - held).abs() < 2.0,
+        "the row in hand is still the one held: {still} vs {held}"
+    );
+    h.event(Event::PointerButton {
+        pos: p,
+        button: PointerButton::Primary,
+        pressed: false,
+        modifiers: Modifiers::NONE,
+    });
+    h.run();
+    let takes: Vec<u32> = h.state().0.iter().map(|c| c.take).collect();
+    assert_eq!(takes[0], 9, "the new one stays where it came in: {takes:?}");
+}
+
+#[test]
+fn dragging_near_the_edge_scrolls() {
+    const ROWS: [&str; 10] = [
+        "Row 0", "Row 1", "Row 2", "Row 3", "Row 4", "Row 5", "Row 6", "Row 7", "Row 8", "Row 9",
+    ];
+    let mut h = Harness::builder()
+        .with_size(vec2(500.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(200)
+        .build_ui_state(
+            |ui: &mut Ui, rows: &mut Vec<&'static str>| {
+                photophore::install(ui.ctx(), Theme::default());
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+                egui::ScrollArea::vertical()
+                    .max_height(120.0)
+                    .show(&mut child, |ui| {
+                        Reorder::new(rows).show(ui, |ui, row| {
+                            ui.add(Text::new(row));
+                        });
+                    });
+            },
+            ROWS.to_vec(),
+        );
+    h.run();
+    let at = pos2(
+        AREA.left() + 16.0,
+        h.get_by_label("Row 0").rect().center().y,
+    );
+    h.event(Event::PointerMoved(at));
+    h.step();
+    h.event(Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed: true,
+        modifiers: Modifiers::NONE,
+    });
+    h.step();
+    // Down to the bottom edge of what shows, and held there.
+    let mut p = at;
+    while p.y < AREA.top() + 114.0 {
+        p.y += 6.0;
+        h.event(Event::PointerMoved(p));
+        h.step();
+    }
+    for _ in 0..90 {
+        h.step();
+    }
+    h.event(Event::PointerButton {
+        pos: p,
+        button: PointerButton::Primary,
+        pressed: false,
+        modifiers: Modifiers::NONE,
+    });
+    h.run();
+    let place = h.state().iter().position(|r| *r == "Row 0").unwrap();
+    assert!(place >= 5, "carried down past what showed: place {place}");
+}
+
+#[test]
+fn a_list_in_a_leaving_page_takes_nothing() {
+    // (page, the list on page 0)
+    let mut h = Harness::builder()
+        .with_size(vec2(500.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, s: &mut (usize, Vec<&'static str>)| {
+                photophore::install(ui.ctx(), Theme::default());
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+                let (page, items) = (s.0, &mut s.1);
+                photophore::motion::Pages::new(&page)
+                    .look(photophore::motion::PagesLook::Slide)
+                    .show(&mut child, |ui, k| {
+                        if *k == 0 {
+                            Reorder::new(items).show(ui, |ui, item| {
+                                ui.add(Text::new(item));
+                            });
+                        } else {
+                            ui.add(Text::new("Elsewhere"));
+                        }
+                    });
+            },
+            (0usize, CUES.to_vec()),
+        );
+    h.run();
+    let at = pos2(
+        AREA.left() + 16.0,
+        h.get_by_label("Opening").rect().center().y,
+    );
+    h.event(Event::PointerMoved(at));
+    h.step();
+    h.event(Event::PointerButton {
+        pos: at,
+        button: PointerButton::Primary,
+        pressed: true,
+        modifiers: Modifiers::NONE,
+    });
+    h.step();
+    let mut p = at;
+    for _ in 0..20 {
+        p.y += 3.5;
+        h.event(Event::PointerMoved(p));
+        h.step();
+    }
+    // The page changes with the row in hand, and the hand lets go as the list leaves.
+    h.state_mut().0 = 1;
+    h.step();
+    h.event(Event::PointerButton {
+        pos: p,
+        button: PointerButton::Primary,
+        pressed: false,
+        modifiers: Modifiers::NONE,
+    });
+    h.step();
+    assert!(h.query_by_label("Opening").is_some(), "still leaving");
+    h.run();
+    assert_eq!(h.state().1, CUES, "a leaving list changes nothing");
 }

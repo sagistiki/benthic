@@ -51,7 +51,7 @@ fn left(h: &Harness<'_, S>, name: &str) -> f32 {
     h.get_by_label(name).rect().left()
 }
 
-fn click_at(h: &Harness<'_, S>, at: Pos2) {
+fn click_at(h: &Harness<'_, impl Sized>, at: Pos2) {
     h.event(Event::PointerMoved(at));
     for pressed in [true, false] {
         h.event(Event::PointerButton {
@@ -1282,4 +1282,133 @@ fn momentum_after_a_page_change_mid_swipe_moves_nothing() {
     }
     assert_eq!(left_over, 0.0);
     h.run();
+}
+
+// ---- The 3b leftovers ----
+
+#[test]
+fn the_old_page_hears_no_clicks() {
+    // (page, pages that heard a click or Shift, pages drawn this frame)
+    type Heard = (usize, Vec<usize>, Vec<usize>);
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, s: &mut Heard| {
+                photophore::install(ui.ctx(), Theme::default());
+                s.2.clear();
+                let (page, heard, drawn) = (s.0, &mut s.1, &mut s.2);
+                Pages::new(&page).show(ui, |ui, k| {
+                    drawn.push(*k);
+                    ui.add(Text::new(NAMES[*k]));
+                    if ui.input(|i| i.pointer.primary_clicked() || i.modifiers.shift) {
+                        heard.push(*k);
+                    }
+                });
+            },
+            (0usize, Vec::new(), Vec::new()),
+        );
+    h.run();
+    h.state_mut().0 = 1;
+    click_at(&h, pos2(500.0, 450.0));
+    h.step();
+    assert_eq!(
+        h.state().2,
+        vec![1, 0],
+        "both pages drawn as the click comes"
+    );
+    assert_eq!(h.state().1, vec![1], "only the new page hears the click");
+}
+
+#[test]
+fn what_the_app_disabled_stays_disabled_as_its_page_leaves() {
+    // (page, each control's page, name and whether it looks enabled, last frame)
+    type Seen = (usize, Vec<(usize, &'static str, bool)>);
+    let mut h = Harness::builder()
+        .with_size(vec2(600.0, 500.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, s: &mut Seen| {
+                photophore::install(ui.ctx(), Theme::default());
+                s.1.clear();
+                let (k, seen) = (s.0, &mut s.1);
+                Pages::new(&k).show(ui, |ui, k| {
+                    let mut look = |ui: &mut Ui, name: &'static str| {
+                        let id = ui.scope_id().with(name);
+                        let rect = ui.allocate_space(vec2(80.0, 30.0)).1;
+                        let (_, state) = photophore::widgets::control(ui, id, rect, true);
+                        seen.push((*k, name, state.enabled));
+                    };
+                    look(ui, "on");
+                    ui.add_enabled_ui(false, |ui| look(ui, "off"));
+                });
+            },
+            (0usize, Vec::new()),
+        );
+    h.run();
+    h.state_mut().0 = 1;
+    h.step();
+    let leaving: Vec<_> = h.state().1.iter().filter(|(k, ..)| *k == 0).collect();
+    assert_eq!(
+        leaving.len(),
+        2,
+        "the leaving page drawn: {:?}",
+        h.state().1
+    );
+    assert!(
+        leaving.iter().any(|(_, n, enabled)| *n == "on" && *enabled),
+        "the leaving page keeps its look"
+    );
+    assert!(
+        leaving
+            .iter()
+            .any(|(_, n, enabled)| *n == "off" && !*enabled),
+        "what the app disabled stays so"
+    );
+}
+
+#[test]
+fn a_shaky_first_touch_still_swipes() {
+    let mut h = swiping(Theme::default(), None, None);
+    h.run();
+    on(&mut h, 1);
+    let rest = x_of(&h, "Page 1");
+    h.event(Event::PointerMoved(AT.min + vec2(40.0, 20.0)));
+    wheel(
+        &h,
+        egui::Vec2::ZERO,
+        TouchPhase::Start,
+        MouseWheelSource::Trackpad,
+    );
+    h.step();
+    wheel(
+        &h,
+        vec2(0.4, 0.5),
+        TouchPhase::Move,
+        MouseWheelSource::Trackpad,
+    );
+    h.step();
+    more(&mut h, 10.0, 12);
+    let x = x_of(&h, "Page 1");
+    assert!((x - (rest + 120.4)).abs() < 1.5, "with the fingers: {x}");
+    lift(&mut h);
+    h.run();
+}
+
+#[test]
+fn a_second_swipe_right_after_the_first() {
+    let mut h = swiping(Theme::default(), None, None);
+    h.run();
+    on(&mut h, 1);
+    on(&mut h, 2);
+    fingers(&mut h, 10.0, 24);
+    lift(&mut h);
+    assert_eq!(h.state().page, 1);
+    // At once, while the first move still runs.
+    fingers(&mut h, 10.0, 60);
+    lift(&mut h);
+    h.run();
+    assert_eq!(h.state().page, 0, "the second swipe is not lost");
 }

@@ -44,8 +44,16 @@ struct Kept {
     /// A drag put back with Escape: nothing until the pointer is let go.
     cancelled: bool,
     /// What a screen reader is told of the last move, and when.
-    said: Option<(String, f64)>,
+    said: Option<(String, f64, u64)>,
+    /// How many moves have been said: each its own alert, so readers say it anew.
+    said_nr: u64,
+    /// The rows' keys last frame, to follow each row when the app changes the list.
+    keys: Vec<RowKey>,
 }
+
+/// Rows held still near a scroll area's edge scroll it: within this far, up to this fast.
+const EDGE: f32 = 28.0;
+const EDGE_SPEED: f32 = 700.0;
 
 /// How long the words of a move stay for screen readers (seconds).
 const SAID_FOR: f64 = 2.0;
@@ -134,6 +142,14 @@ impl<'a, T: Hash> Reorder<'a, T> {
         let mut changed = false;
 
         let mut keys = row_keys(items);
+        if !kept.keys.is_empty() && kept.keys != keys {
+            // The app changed the list: each row keeps its place, lift and height (and the
+            // held row stays held), matched by its order among the rows, not its key alone.
+            let old = std::mem::take(&mut kept.keys);
+            realign(&mut kept, &old, &keys);
+        }
+        // A page leaving draws the list as it was and takes nothing.
+        let inert = crate::motion::pages::is_inert(ui);
         kept.heights.retain(|k, _| keys.contains(k));
         kept.tops.retain(|k, _| keys.contains(k));
         kept.lift.retain(|k, _| keys.contains(k));
@@ -142,8 +158,9 @@ impl<'a, T: Hash> Reorder<'a, T> {
         }
         let (down, pointer) = ctx.input(|i| (i.pointer.primary_down(), i.pointer.interact_pos()));
         // Escape puts a held row back, and is the drag's: a dialog around stays open.
-        let escape =
-            kept.drag.is_some() && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
+        let escape = !inert
+            && kept.drag.is_some()
+            && ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
         let reduced = crate::theme(&ctx).reduced_motion;
         if !down {
             kept.cancelled = false;
@@ -152,7 +169,8 @@ impl<'a, T: Hash> Reorder<'a, T> {
         let mut moved_to = None;
 
         // ---- Alt+Up and Alt+Down move the row whose grip has the focus ----
-        if kept.drag.is_none()
+        if !inert
+            && kept.drag.is_none()
             && let Some(from) = keys
                 .iter()
                 .position(|k| ctx.memory(|m| m.has_focus(grip_id(k))))
@@ -182,7 +200,7 @@ impl<'a, T: Hash> Reorder<'a, T> {
         }
 
         // ---- The held row: let go, put back, or following the pointer ----
-        if let Some(mut d) = kept.drag {
+        if let Some(mut d) = kept.drag.filter(|_| !inert) {
             if escape {
                 kept.drag = None;
                 kept.cancelled = true;
@@ -210,6 +228,22 @@ impl<'a, T: Hash> Reorder<'a, T> {
                 d.v = 0.5 * d.v + 0.5 * (y - d.y) / dt;
                 d.y = y;
                 kept.drag = Some(d);
+                // Held near the edge of what shows: a scroll area around scrolls on.
+                let clip = ui.clip_rect();
+                let near = if p.y > clip.bottom() - EDGE {
+                    -((p.y - (clip.bottom() - EDGE)) / EDGE).min(1.0)
+                } else if p.y < clip.top() + EDGE {
+                    ((clip.top() + EDGE - p.y) / EDGE).min(1.0)
+                } else {
+                    0.0
+                };
+                if near != 0.0 {
+                    ui.scroll_with_delta_animation(
+                        vec2(0.0, near * EDGE_SPEED * dt),
+                        egui::style::ScrollAnimation::none(),
+                    );
+                    ctx.request_repaint();
+                }
             }
         }
 
@@ -262,15 +296,16 @@ impl<'a, T: Hash> Reorder<'a, T> {
                 Rect::from_x_y_ranges(rect.left()..=rect.left() + GRIP_ROOM, rect.y_range())
             };
             let grip = ui.interact(handle, grip_id(k), Sense::click_and_drag());
-            let name = self
-                .grip_label
-                .as_ref()
-                .map_or_else(|| "Move".to_owned(), |label| label(&items[i]));
+            let name = self.grip_label.as_ref().map_or_else(
+                || format!("Move row {} of {}", i + 1, items.len()),
+                |label| label(&items[i]),
+            );
             grip.widget_info(|| WidgetInfo::labeled(Role::Button, true, name.clone()));
             if grip.has_focus() {
                 focus_ring(ui, &look, rect, 8.0);
             }
             if grip.drag_started()
+                && !inert
                 && kept.drag.is_none()
                 && !kept.cancelled
                 && let Some(pressed) = ctx.input(|i| i.pointer.press_origin())
@@ -325,13 +360,14 @@ impl<'a, T: Hash> Reorder<'a, T> {
                 Some(words) => words(to + 1, items.len()),
                 None => format!("Moved to place {} of {}", to + 1, items.len()),
             };
-            kept.said = Some((words, now));
+            kept.said_nr += 1;
+            kept.said = Some((words, now, kept.said_nr));
         }
-        if let Some((words, at)) = kept.said.clone() {
+        if let Some((words, at, nr)) = kept.said.clone() {
             if now - at < SAID_FOR {
                 let alert = ui.interact(
                     Rect::from_min_size(origin, Vec2::ZERO),
-                    id.with("photophore-reorder-said"),
+                    id.with(("photophore-reorder-said", nr)),
                     Sense::hover(),
                 );
                 alert.widget_info(|| WidgetInfo::labeled(Role::Alert, true, words.clone()));
@@ -344,6 +380,7 @@ impl<'a, T: Hash> Reorder<'a, T> {
         if moving {
             ctx.request_repaint();
         }
+        kept.keys = keys;
         ctx.data_mut(|d| d.insert_temp(id, kept));
         let mut response = ui.allocate_rect(
             Rect::from_min_size(origin, vec2(width, total)),
@@ -383,6 +420,68 @@ fn carry_over(kept: &mut Kept, old: &[RowKey], new: &[RowKey], from: usize, to: 
         .enumerate()
         .filter_map(|(i, k)| Some((new[moved(i)], *kept.heights.get(k)?)))
         .collect();
+}
+
+/// The app changed the list: matches the rows before and after by the longest run of hashes in
+/// order (from the end, so a row put in front of its twin is the new one) and carries each
+/// matched row's place, lift and height, and the drag, to its new key.
+fn realign(kept: &mut Kept, old: &[RowKey], new: &[RowKey]) {
+    let (n, m) = (old.len(), new.len());
+    let mut to_new: HashMap<RowKey, RowKey> = HashMap::new();
+    if n * m <= 250_000 {
+        // lcs[i][j]: the longest common run of old[i..] and new[j..].
+        let mut lcs = vec![vec![0u32; m + 1]; n + 1];
+        for i in (0..n).rev() {
+            for j in (0..m).rev() {
+                lcs[i][j] = if old[i].0 == new[j].0 {
+                    lcs[i + 1][j + 1] + 1
+                } else {
+                    lcs[i + 1][j].max(lcs[i][j + 1])
+                };
+            }
+        }
+        // Walk it, preferring to match a row with the later of equal rows.
+        let (mut i, mut j) = (0, 0);
+        while i < n && j < m {
+            if old[i].0 == new[j].0
+                && lcs[i][j] == lcs[i + 1][j + 1] + 1
+                && lcs[i][j + 1] < lcs[i][j]
+            {
+                to_new.insert(old[i], new[j]);
+                i += 1;
+                j += 1;
+            } else if lcs[i][j + 1] >= lcs[i + 1][j] {
+                j += 1;
+            } else {
+                i += 1;
+            }
+        }
+    } else {
+        // Too long to match: rows keep their keys.
+        for k in old {
+            if new.contains(k) {
+                to_new.insert(*k, *k);
+            }
+        }
+    }
+    let carry = |map: &HashMap<RowKey, Spring>| {
+        map.iter()
+            .filter_map(|(k, v)| Some((*to_new.get(k)?, *v)))
+            .collect::<HashMap<_, _>>()
+    };
+    kept.tops = carry(&kept.tops);
+    kept.lift = carry(&kept.lift);
+    kept.heights = kept
+        .heights
+        .iter()
+        .filter_map(|(k, v)| Some((*to_new.get(k)?, *v)))
+        .collect();
+    kept.drag = kept.drag.and_then(|d| {
+        Some(Drag {
+            key: *to_new.get(&d.key)?,
+            ..d
+        })
+    });
 }
 
 /// Each row's key: its hash, and which of the equal ones it is.

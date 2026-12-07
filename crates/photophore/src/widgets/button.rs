@@ -389,7 +389,8 @@ impl<'a> Button<'a> {
                 focus_ring(ui, &look, rect, rect.height() * 0.30);
             }
         }
-        let (enabled, label) = (self.enabled, self.content.label.to_owned());
+        // As it is: disabled by itself or by the Ui it is in.
+        let (enabled, label) = (state.enabled, self.content.label.to_owned());
         response.widget_info(|| WidgetInfo::labeled(egui::Role::Button, enabled, label.clone()));
         response
     }
@@ -457,7 +458,7 @@ impl<'a> IconButton<'a> {
                 focus_ring(ui, &look, rect, rect.height() * 0.30);
             }
         }
-        let (enabled, label) = (self.enabled, self.label.to_owned());
+        let (enabled, label) = (state.enabled, self.label.to_owned());
         response.widget_info(|| WidgetInfo::labeled(egui::Role::Button, enabled, label.clone()));
         response
     }

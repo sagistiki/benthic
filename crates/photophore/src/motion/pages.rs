@@ -70,7 +70,13 @@ struct Kept<K> {
     after_swipe: bool,
     /// How tall the pages were last frame (the taller one while two are drawn).
     tall: f32,
+    /// A scroll not yet decided: the fingers' way so far, and what nothing under them used.
+    pending: Vec2,
+    pending_x: f32,
 }
+
+/// How far the fingers go (points) before a scroll is decided to be a swipe or not.
+const DECIDE: f32 = 4.0;
 
 #[derive(Clone)]
 struct Swipe<K> {
@@ -218,6 +224,8 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             gesture: Gesture::Idle,
             after_swipe: false,
             tall: 0.0,
+            pending: Vec2::ZERO,
+            pending_x: 0.0,
         });
         let look = crate::look(ui);
         let reduced = crate::theme(&ctx).reduced_motion;
@@ -238,6 +246,8 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
         }
         if !scrolling {
             kept.gesture = Gesture::Idle;
+            kept.pending = Vec2::ZERO;
+            kept.pending_x = 0.0;
         }
         let momentum = scrolling && source == Some(MouseWheelSource::Momentum);
         if fingers {
@@ -483,7 +493,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                     builder = builder.layer_id(layer);
                 }
                 if d.inert {
-                    builder = builder.ui_stack_info(inert());
+                    builder = builder.ui_stack_info(inert(ui.opacity() * alpha));
                 }
                 if d.sheet {
                     ui.painter().with_clip_rect(clip).rect_filled(
@@ -505,11 +515,13 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                     page.disable();
                     page.set_opacity(opacity);
                     ctx.accesskit_node_builder(page.unique_id(), |node| node.set_hidden());
-                    let (events, keys, scroll) = ctx.input_mut(|i| {
+                    let (events, keys, scroll, pointer, modifiers) = ctx.input_mut(|i| {
                         (
                             std::mem::take(&mut i.events),
                             std::mem::take(&mut i.keys_down),
                             std::mem::take(&mut i.smooth_scroll_delta),
+                            std::mem::take(&mut i.pointer),
+                            std::mem::take(&mut i.modifiers),
                         )
                     });
                     add(&mut page, d.page);
@@ -518,6 +530,8 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                         i.events = events;
                         i.keys_down = keys;
                         i.smooth_scroll_delta = scroll;
+                        i.pointer = pointer;
+                        i.modifiers = modifiers;
                     });
                 } else {
                     page.multiply_opacity(alpha);
@@ -547,21 +561,36 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
 
         // ---- A swipe starting ----
         let after = ctx.input(|i| i.smooth_scroll_delta);
+        let quiet = kept.swipe.is_none() && kept.from.is_none();
         if history && kept.gesture == Gesture::Idle && scrolling && before != Vec2::ZERO {
-            let quiet = kept.swipe.is_none() && kept.from.is_none();
-            let mostly_across = before.x.abs() >= ACROSS * before.y.abs();
+            if !fingers || (before.x != 0.0 && after.x == 0.0) {
+                // A wheel or momentum, or something under the fingers used the scroll.
+                kept.gesture = Gesture::NotOurs;
+            } else if !quiet {
+                // A move still runs: the swipe waits for it (what was gathered is forgotten).
+                kept.pending = Vec2::ZERO;
+                kept.pending_x = 0.0;
+            } else {
+                kept.pending += before;
+                kept.pending_x += after.x;
+            }
+        }
+        if history && kept.gesture == Gesture::Idle && quiet && kept.pending.length() >= DECIDE {
+            // Decided on the fingers' way so far, not on a first shaky event.
+            let (way, x) = (kept.pending, kept.pending_x);
+            kept.pending = Vec2::ZERO;
+            kept.pending_x = 0.0;
+            let mostly_across = way.x.abs() >= ACROSS * way.y.abs();
             // Toward the reading end is back, the other way forward (if there is a page).
-            let back = after.x * end > 0.0;
+            let back = x * end > 0.0;
             let peek = if back {
                 kept.back.last()
             } else {
                 kept.ahead.last()
             };
             match peek {
-                Some(peek)
-                    if fingers && quiet && mostly_across && after.x != 0.0 && pointer_over =>
-                {
-                    let along = after.x.abs() / width;
+                Some(peek) if mostly_across && x != 0.0 && pointer_over => {
+                    let along = x.abs() / width;
                     kept.swipe = Some(Swipe {
                         peek: peek.clone(),
                         back,
@@ -627,15 +656,29 @@ fn follow<'k, K>(
 /// The tag of an inert page: disabled only so that it takes nothing, not to look disabled.
 pub(crate) const INERT: &str = "photophore-inert";
 
-fn inert() -> egui::UiStackInfo {
+fn inert(opacity: f32) -> egui::UiStackInfo {
     let mut info = egui::UiStackInfo::default();
-    info.tags.insert(INERT, None);
+    info.tags.insert(INERT, Some(std::sync::Arc::new(opacity)));
     info
 }
 
 /// In an inert page: drawn as it was, taking nothing.
 pub(crate) fn is_inert(ui: &Ui) -> bool {
     ui.stack().iter().any(|frame| frame.tags().contains(INERT))
+}
+
+/// In an inert page, and not disabled by the app inside it: egui's `disable` fades a Ui by
+/// `disabled_alpha`, and the inert page's own fade is set back, so a further fade that deep
+/// is the app's.
+pub(crate) fn inert_but_enabled(ui: &Ui) -> bool {
+    let Some(page) = ui
+        .stack()
+        .iter()
+        .find_map(|frame| frame.tags().get_downcast::<f32>(INERT).copied())
+    else {
+        return false;
+    };
+    ui.opacity() > page * ui.visuals().disabled_alpha() * 1.001
 }
 
 fn hashed<T: Hash + ?Sized>(v: &T) -> u64 {
