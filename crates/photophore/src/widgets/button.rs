@@ -421,6 +421,8 @@ pub struct IconButton<'a> {
     role: ButtonRole,
     size: ControlSize,
     enabled: bool,
+    /// The other state: its icon, its label, and whether it is the one shown.
+    morph: Option<(&'a str, &'a str, bool)>,
 }
 
 impl<'a> IconButton<'a> {
@@ -431,10 +433,20 @@ impl<'a> IconButton<'a> {
             role: ButtonRole::Secondary,
             size: ControlSize::Regular,
             enabled: true,
+            morph: None,
         }
     }
     pub fn role(self, role: ButtonRole) -> Self {
         Self { role, ..self }
+    }
+    /// A button with two states (play and pause): when `on` it shows `to` and is read as
+    /// `to_label`; its icon bends between the two on the theme's spring (Morph), and swaps
+    /// with reduced motion.
+    pub fn morph(self, to: &'a str, to_label: &'a str, on: bool) -> Self {
+        Self {
+            morph: Some((to, to_label, on)),
+            ..self
+        }
     }
     pub fn size(self, size: ControlSize) -> Self {
         Self { size, ..self }
@@ -449,16 +461,33 @@ impl<'a> IconButton<'a> {
             let look = crate::look(ui);
             let (_, ink) = plate(ui, &look, rect, self.role, state);
             let mark = (rect.height() * 0.46).round();
-            Icon::new(self.icon).paint(
-                ui,
-                Rect::from_center_size(rect.center(), Vec2::splat(mark)),
-                ink,
-            );
+            let at = Rect::from_center_size(rect.center(), Vec2::splat(mark));
+            match self.morph {
+                Some((to, _, on)) => {
+                    let target = if on { 1.0 } else { 0.0 };
+                    let t = if crate::theme(ui.ctx()).reduced_motion {
+                        target
+                    } else {
+                        crate::motion::spring(
+                            ui,
+                            id.with("photophore-icon-morph"),
+                            target,
+                            look.character.travel(),
+                        )
+                    };
+                    crate::icon::MorphIcon::new(self.icon, to, t).paint(ui, at, ink);
+                }
+                None => Icon::new(self.icon).paint(ui, at, ink),
+            }
             if state.focus {
                 focus_ring(ui, &look, rect, rect.height() * 0.30);
             }
         }
-        let (enabled, label) = (state.enabled, self.label.to_owned());
+        let label = match self.morph {
+            Some((_, to_label, true)) => to_label,
+            _ => self.label,
+        };
+        let (enabled, label) = (state.enabled, label.to_owned());
         response.widget_info(|| WidgetInfo::labeled(egui::Role::Button, enabled, label.clone()));
         response
     }
