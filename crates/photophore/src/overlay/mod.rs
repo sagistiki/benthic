@@ -3,7 +3,7 @@
 //! modal when asked (the page dims and takes no clicks or focus).
 
 mod dialog;
-mod menu;
+pub(crate) mod menu;
 mod palette;
 mod place;
 mod popover;

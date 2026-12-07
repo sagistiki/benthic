@@ -258,7 +258,7 @@ fn next(menu: &Menu, from: Option<usize>, step: isize) -> Option<usize> {
     None
 }
 
-fn first(menu: &Menu) -> Option<usize> {
+pub(crate) fn first(menu: &Menu) -> Option<usize> {
     next(menu, None, 1)
 }
 
@@ -296,7 +296,8 @@ fn keys(ctx: &Context, menu: &Menu, st: &mut State, depth: usize, rtl: bool) -> 
     }
     let has_sub = |i: usize| menu.items[i].submenu.is_some();
     if let Some(i) = st.active.filter(|i| menu.pickable(*i)) {
-        if pressed(forward) && has_sub(i) {
+        // (Forward is taken only by a row with a submenu: a menu bar moves on with it.)
+        if has_sub(i) && pressed(forward) {
             return Some(Act::OpenSub(i));
         }
         if pressed(Key::Enter) || pressed(Key::Space) {

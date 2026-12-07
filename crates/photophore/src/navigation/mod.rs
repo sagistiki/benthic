@@ -2,12 +2,14 @@
 //! Each starts from the reading side and is driven by the keyboard.
 
 mod breadcrumbs;
+mod menubar;
 mod sidebar;
 mod tabs;
 mod toolbar;
 mod tree;
 
 pub use breadcrumbs::Breadcrumbs;
+pub use menubar::MenuBar;
 pub use sidebar::Sidebar;
 pub use tabs::Tabs;
 pub use toolbar::{ToolButton, ToolSeparator, Toolbar, ToolbarLook};
