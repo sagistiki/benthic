@@ -2,8 +2,11 @@
 //! them, opened and closed by id, drawn in egui's foreground with the theme's arrival, and
 //! modal when asked (the page dims and takes no clicks or focus).
 
+mod menu;
 mod place;
 
+pub(crate) use menu::show_menu;
+pub use menu::{Menu, MenuItem, context_menu, dropdown};
 pub use place::{Side, place};
 
 use egui::emath::TSTransform;

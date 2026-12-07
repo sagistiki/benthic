@@ -49,6 +49,30 @@ pub fn floating(ui: &Ui, look: &Look, rect: Rect, radius: f32, role: Role, lift:
     )
 }
 
+/// As `floating`, with a fill and ink of the caller's own (a menu's panel by night).
+#[allow(clippy::too_many_arguments)]
+pub fn floating_in(
+    ui: &Ui,
+    look: &Look,
+    rect: Rect,
+    radius: f32,
+    role: Role,
+    lift: f32,
+    fill: Color32,
+    ink: Color32,
+) -> Painted {
+    draw_with(
+        ui.painter(),
+        look,
+        look.floating_finish,
+        rect,
+        radius,
+        role,
+        lift,
+        Some(Painted { fill, ink }),
+    )
+}
+
 /// As `surface`, with a fill and ink of the caller's own: a control whose plate
 /// changes with hover and press, drawn in the theme's finish all the same.
 #[allow(clippy::too_many_arguments)]

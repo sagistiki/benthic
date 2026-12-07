@@ -105,3 +105,13 @@ Radio:
 ## Text field: Well (row 20, built in 1b)
 
 - Focus edge 1.5 accent (night `mix(accent, white, 0.28)`), radius h·0.30, padding 14, label above 12 Strong muted 21 above the field. Rest edge 1 px `mix(line, muted, 0.45 night / 0.3 day)` and a top hairline black α110 / α30. Disabled fill `mix(bg, text, 0.05)`, no edge.
+
+## Menus: Wash (row 28, built in 2a)
+
+- Panel: padding 5, radius 14, a floating surface at lift 0.9; fill `mix(surface, raised, 0.5)` by night, `surface` by day. Width: the widest row (10 + 26 with an icon + label 13.5 Body + 24 + trail + 10) + 10, at least 180, at most the window less 16.
+- Rows 34, radius 9.5; a separator adds 9 with a 1-point line in `line` at 80 %, inset 12.
+- The active row (pointer or keyboard): `mix(fill, text, 0.08)`.
+- Icon 17 from the start side 10 in, label 26 after it; icon `muted`, or the row's ink when danger or active.
+- End side, 10 in: shortcut = command icon 12.5 + letter 12 Body in `muted`, left to right in any language; check 16 in accent text (night `mix(accent, white, 0.48)`, day `mix(accent, black, 0.25)`); submenu chevron 14 `muted` (`chevron-left` in RTL).
+- Disabled ink `mix(muted, fill, 0.5)`; danger ink night `mix(red, white, 0.18)`, day `mix(red, black, 0.25)`.
+- A submenu opens toward the reading end, its first row level with its row, 4 away.
