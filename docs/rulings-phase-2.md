@@ -76,3 +76,29 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Tabs' 16-point gap comes out about 19 with egui's item spacing, and in a horizontal parent the panel stands beside the tabs.
 - sidebar and tree icons are painted unmirrored in Hebrew (directional icons do not flip).
 - the default Toolbar height (48) matches neither ruled bar (52 page, 46 tools); the long-label sidebar test has no Hebrew case.
+
+## 2c: search field, number field and stepper, command palette, date and time (7.12)
+
+- Task 4: Ruling: the month panel holds the keyboard while open (as menus do); its days are buttons named by their full date — none.
+- Task 5: Ruling: AM/PM stands 12 after the minute (the board had 20), the hour and minute Wells 12 apart — 8 points closer than the board.
+- Task 5: Ruling: hour and minute are SpinButtons named "Hour"/"Minute" unless the app names them — two English words.
+- Task 6: Ruling: a button wholly inside a field (TextInput, MultilineTextInput, SpinButton, ComboBox) is not an overlap for the check — a real overlap inside a field would go unseen.
+- Task 6: Ruling: SpinButton joins the check's controls — none.
+- Task 6: Ruling: palette section titles 32 high (was 28), the shortcut chip's key ink mix(muted, text, 0.3) — the palette sits 4 lower than the board.
+- Task 6: Ruling: `muted` on the Well is deepened by day only (0.15 toward text) for the number field's letter and the field hint (4.41:1 → 4.5) — a shade darker than the boards by day.
+- Task 6: Ruling: Sagi moved the stepper to Stack (row 58); Ends kept as StepperLook::Ends; Stack 48 high (board 44) so each half is 36 × 24 — 4 points taller than his mock.
+- Task 6: Ruling: sidebar search 24 above its rows (was 18), each row's 38 hit area from the row's own top — the search sits 6 lower.
+- Final: six faults fixed with tests: a click puts the focus in a number or time field; the Enter that opens the palette from a button picks nothing; typed hours keep AM/PM; a fresh palette closes what floats under it (not a dialog); screen readers hear the palette's query and active row; a half step moves by halves.
+- Final: Ruling: the palette leaves a dialog under it open — closing a question being answered would lose it — none seen.
+- Final: Ruling: a focused NumberField gives up the focus on Enter without consuming it — an app's own Enter handler may also fire.
+
+### Minor findings left
+
+- a reversed or NaN range, or a Date built with month 0, panics.
+- a half-typed number can commit later if its field disappears mid-edit.
+- the palette lays the query out by the window's direction, not the text's.
+- TimeField: Escape commits a half-typed digit, no Backspace, Enter waits for leaving; its value reads 0–23 while it shows 1–12.
+- choosing a range cannot be cancelled once the first day is clicked.
+- the DatePicker's field does not report expanded; NumberField has no min/max/step for screen readers.
+- a stepper end that turns disabled while focused drops the focus; clicking the clear mark cannot be undone; long number text is not clipped.
+

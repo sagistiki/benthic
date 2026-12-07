@@ -36,6 +36,8 @@ struct Entry {
     generation: u64,
     /// The last frame it was drawn in (or opened in).
     seen: u64,
+    /// Whether it was last drawn modal.
+    modal: bool,
 }
 
 #[derive(Clone, Default)]
@@ -65,6 +67,7 @@ pub(crate) fn open_as(ctx: &Context, id: Id, opener: Option<Id>, kind: Kind) {
                 kind,
                 generation,
                 seen: now,
+                modal: false,
             });
         }
         d.insert_temp(key(), opened);
@@ -146,17 +149,33 @@ pub(crate) fn open_of(ctx: &Context, kind: Kind) -> Vec<Id> {
     })
 }
 
-fn seen(ctx: &Context, id: Id) -> u64 {
+fn seen(ctx: &Context, id: Id, modal: bool) -> u64 {
     let now = frame(ctx);
     ctx.data_mut(|d| {
         let mut opened = d.get_temp::<Opened>(key()).unwrap_or_default();
         let mut generation = 0;
         for e in opened.list.iter_mut().filter(|e| e.id == id) {
             e.seen = now;
+            e.modal = modal;
             generation = e.generation;
         }
         d.insert_temp(key(), opened);
         generation
+    })
+}
+
+/// The open things that are not modal (menus, lists, months, popovers), but `id`.
+pub(crate) fn open_floating_but(ctx: &Context, id: Id) -> Vec<Id> {
+    ctx.data(|d| {
+        d.get_temp::<Opened>(key())
+            .map(|o| {
+                o.list
+                    .iter()
+                    .filter(|e| e.id != id && !e.modal)
+                    .map(|e| e.id)
+                    .collect()
+            })
+            .unwrap_or_default()
     })
 }
 
@@ -195,7 +214,7 @@ pub fn show_floating(
     modal: bool,
     add: impl FnOnce(&mut Ui),
 ) -> Response {
-    let generation = seen(ctx, id);
+    let generation = seen(ctx, id, modal);
     let look = crate::theme::look_of(ctx);
     let motion = look.character.arrive();
     if modal {

@@ -1,7 +1,7 @@
 //! Dates, the calendar's words, and the date picker (Block).
 
 use egui::accesskit::Role;
-use egui::{Key, Ui, vec2};
+use egui::{Event, Key, Ui, vec2};
 use egui_kittest::kittest::Queryable;
 use egui_kittest::{Harness, SnapshotResults};
 use photophore::text::{Calendar, Date, DatePicker};
@@ -288,4 +288,39 @@ fn time_looks_like_this() {
         results.extend_harness(&mut h);
     }
     results.unwrap();
+}
+
+#[test]
+fn a_click_on_the_hour_lets_it_be_typed() {
+    let mut h = time_page(Calendar::hebrew, 10, 30);
+    h.run();
+    h.get_by_label("Hour").click();
+    h.run();
+    h.event(Event::Text("07".into()));
+    h.run();
+    assert_eq!(*h.state(), (7, 30));
+}
+
+#[test]
+fn typed_hours_keep_am_and_pm() {
+    // 10 PM: typing 11 is 11 PM.
+    let mut h = time_page(Calendar::english, 22, 30);
+    h.run();
+    h.get_by_label("Hour").focus();
+    h.run();
+    h.event(Event::Text("11".into()));
+    h.run();
+    assert_eq!(*h.state(), (23, 30));
+    // 12 AM: typing 12 stays at midnight.
+    let mut h = time_page(Calendar::english, 0, 30);
+    h.run();
+    h.get_by_label("Hour").focus();
+    h.run();
+    h.event(Event::Text("12".into()));
+    h.run();
+    assert_eq!(*h.state(), (0, 30));
+    // 13 is no hour on a 12-hour clock.
+    h.event(Event::Text("13".into()));
+    h.run();
+    assert_eq!(*h.state(), (0, 30));
 }

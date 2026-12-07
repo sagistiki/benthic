@@ -136,14 +136,25 @@ impl<'a> NumberField<'a> {
         }
     }
 
+    /// The places it shows and keeps: its decimals, or more when the step is finer.
+    fn places(&self) -> usize {
+        let finer = (0..=6)
+            .find(|&d| {
+                let s = self.step * 10f64.powi(d);
+                (s - s.round()).abs() < 1e-9
+            })
+            .unwrap_or(6) as usize;
+        self.decimals.max(finer)
+    }
+
     fn hold(&self, v: f64) -> f64 {
-        let p = 10f64.powi(self.decimals as i32);
+        let p = 10f64.powi(self.places() as i32);
         let v = (v * p).round() / p;
         v.clamp(*self.range.start(), *self.range.end())
     }
 
     fn shown(&self, v: f64) -> String {
-        let n = format!("{:.*}", self.decimals, v);
+        let n = format!("{:.*}", self.places(), v);
         if self.unit.is_empty() {
             n
         } else {
@@ -159,6 +170,10 @@ impl<'a> NumberField<'a> {
         let key = id.with("photophore-number");
         let mut kept: Kept = ui.ctx().data(|d| d.get_temp(key)).unwrap_or_default();
         let mut response = ui.interact(rect, id, Sense::click_and_drag());
+        // (egui gives no focus on a click; a click puts it in, for typing.)
+        if response.clicked() {
+            response.request_focus();
+        }
         let focused = response.has_focus();
         let before = *self.value;
         let mut value = before;
@@ -209,7 +224,7 @@ impl<'a> NumberField<'a> {
             }
             if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Backspace)) {
                 kept.buffer
-                    .get_or_insert_with(|| format!("{:.*}", self.decimals, value))
+                    .get_or_insert_with(|| format!("{:.*}", self.places(), value))
                     .pop();
             }
             if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {

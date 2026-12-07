@@ -743,6 +743,7 @@ impl<'a> TimeField<'a> {
         };
         let cy = rect.center().y;
         let (h0, m0) = (*self.hour, *self.minute);
+        let twelve = !self.calendar.hours_24;
         for (k, name) in [self.names.0, self.names.1].into_iter().enumerate() {
             let well = Rect::from_min_size(
                 pos2(left + k as f32 * (WELL.x + 12.0), cy - WELL.y / 2.0),
@@ -750,6 +751,9 @@ impl<'a> TimeField<'a> {
             );
             let wid = id.with(("photophore-time", k));
             let r = ui.interact(well, wid, Sense::click());
+            if r.clicked() {
+                r.request_focus();
+            }
             let key = wid.with("buffer");
             let mut buffer: Option<String> = ui.ctx().data(|d| d.get_temp(key));
             let (most, value): (u8, &mut u8) = if k == 0 {
@@ -799,17 +803,14 @@ impl<'a> TimeField<'a> {
                     let b = buffer.get_or_insert_with(String::new);
                     b.push(c);
                     if b.len() == 2 {
-                        if let Ok(v) = b.parse::<u8>()
-                            && v < most
-                        {
+                        if let Some(v) = typed_value(b, *value, most, twelve && k == 0) {
                             *value = v;
                         }
                         buffer = None;
                     }
                 }
             } else if let Some(b) = buffer.take()
-                && let Ok(v) = b.parse::<u8>()
-                && v < most
+                && let Some(v) = typed_value(&b, *value, most, twelve && k == 0)
             {
                 *value = v;
             }
@@ -901,5 +902,18 @@ impl Piece for TimeField<'_> {
     }
     fn show(&mut self, ui: &mut Ui, id: Id, rect: Rect) {
         let _ = self.draw(ui, id, rect);
+    }
+}
+
+/// What a typed number means: on a 12-hour clock the hour is 1 to 12 in the half of the day
+/// already shown (12 is the half's first hour); otherwise any number under `most`.
+fn typed_value(typed: &str, current: u8, most: u8, twelve: bool) -> Option<u8> {
+    let v: u8 = typed.parse().ok()?;
+    if twelve {
+        (1..=12)
+            .contains(&v)
+            .then(|| v % 12 + if current >= 12 { 12 } else { 0 })
+    } else {
+        (v < most).then_some(v)
     }
 }

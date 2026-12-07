@@ -233,3 +233,40 @@ fn number_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn a_click_puts_the_focus_in_for_typing() {
+    let mut h = page(Theme::default(), 10.0, false);
+    h.run();
+    h.get_by_label("X").click();
+    h.run();
+    h.event(Event::Text("42".into()));
+    h.run();
+    h.key_press(Key::Enter);
+    h.run();
+    assert_eq!(h.state().0, 42.0);
+}
+
+#[test]
+fn a_half_step_moves_by_halves() {
+    let mut h = Harness::builder()
+        .with_size(vec2(400.0, 160.0))
+        .build_ui_state(
+            |ui: &mut Ui, v: &mut f64| {
+                photophore::install(ui.ctx(), Theme::default());
+                ui.add(NumberField::new(v).label("X").step(0.5));
+            },
+            2.0,
+        );
+    h.run();
+    h.get_by_label("X").focus();
+    h.run();
+    h.key_press(Key::ArrowDown);
+    h.run();
+    assert_eq!(*h.state(), 1.5);
+    h.key_press(Key::ArrowUp);
+    h.run();
+    h.key_press(Key::ArrowUp);
+    h.run();
+    assert_eq!(*h.state(), 2.5);
+}

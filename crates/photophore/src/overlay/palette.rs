@@ -7,7 +7,7 @@ use egui::{
     WidgetInfo, pos2, vec2,
 };
 
-use super::{Kind, close, generation, is_open, open, open_of, show_floating};
+use super::{close, generation, is_open, open, open_floating_but, show_floating};
 use crate::icon::Icon;
 use crate::palette::mix;
 use crate::shape::outline;
@@ -152,9 +152,6 @@ impl<'a> CommandPalette<'a> {
                 close(ctx, id);
                 return None;
             }
-            for menu in open_of(ctx, Kind::Menu) {
-                close(ctx, menu);
-            }
             open(ctx, id);
         }
         if !is_open(ctx, id) {
@@ -167,11 +164,17 @@ impl<'a> CommandPalette<'a> {
         let key = id.with("photophore-palette");
         let mut st: State = ctx.data(|d| d.get_temp(key)).unwrap_or_default();
         let fresh = generation(ctx, id);
-        if st.generation != fresh {
+        // A fresh opening (by Cmd+K or by the app): what floats under it closes, and the keys
+        // of this frame (the Enter on a button that opened it) are not its own.
+        let opening = st.generation != fresh;
+        if opening {
             st = State {
                 generation: fresh,
                 ..State::default()
             };
+            for other in open_floating_but(ctx, id) {
+                close(ctx, other);
+            }
         }
         // Typing.
         let typed: String = ctx.input(|i| {
@@ -183,7 +186,11 @@ impl<'a> CommandPalette<'a> {
                 })
                 .collect()
         });
-        let typed: String = typed.chars().filter(|c| !c.is_control()).collect();
+        let typed: String = if opening {
+            String::new()
+        } else {
+            typed.chars().filter(|c| !c.is_control()).collect()
+        };
         if !typed.is_empty() {
             st.query.push_str(&typed);
             st.active = 0;
@@ -233,7 +240,9 @@ impl<'a> CommandPalette<'a> {
         }
         // The keyboard.
         let mut pick: Option<usize> = None;
-        if !order.is_empty() {
+        if opening {
+            // (Left for the frame after.)
+        } else if !order.is_empty() {
             st.active = st.active.min(order.len() - 1);
             if ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::ArrowDown)) {
                 st.active = (st.active + 1) % order.len();
@@ -305,8 +314,19 @@ impl<'a> CommandPalette<'a> {
             let name = self.label.to_owned();
             ui.interact(panel, id.with("photophore-palette-panel"), Sense::hover())
                 .widget_info(|| WidgetInfo::labeled(egui::Role::Dialog, true, name.clone()));
-            // Where you type.
+            // Where you type: a search for screen readers, holding what was typed.
             let cy = panel.top() + HEAD / 2.0;
+            let (heard, typed) = (self.label.to_owned(), st.query.clone());
+            ui.interact(
+                Rect::from_x_y_ranges(panel.x_range(), panel.top()..=panel.top() + HEAD),
+                id.with("photophore-palette-query"),
+                Sense::hover(),
+            )
+            .widget_info(|| {
+                let mut info = WidgetInfo::labeled(egui::Role::SearchInput, true, heard.clone());
+                info.current_text_value = Some(typed.clone());
+                info
+            });
             Icon::new("search").paint_on(
                 ui.painter(),
                 Rect::from_center_size(pos2(start + dir * 28.0, cy), Vec2::splat(18.0)),
@@ -495,6 +515,11 @@ impl<'a> CommandPalette<'a> {
                         resp.widget_info(|| {
                             WidgetInfo::labeled(egui::Role::Button, true, label.clone())
                         });
+                        // (The active row is heard as the selected one.)
+                        if k == st.active {
+                            ui.ctx()
+                                .accesskit_node_builder(resp.id, |n| n.set_selected(true));
+                        }
                         k += 1;
                     }
                 }
