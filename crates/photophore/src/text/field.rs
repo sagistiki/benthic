@@ -200,6 +200,9 @@ pub struct TextField<'a> {
     style: TextStyle,
     label: String,
     note: Option<(Outcome, String)>,
+    height: Option<f32>,
+    leading: Option<&'static str>,
+    clearable: bool,
 }
 
 /// The room a note takes under its field.
@@ -217,6 +220,9 @@ impl<'a> TextField<'a> {
             style: TextStyle::Body,
             label: String::new(),
             note: None,
+            height: None,
+            leading: None,
+            clearable: false,
         }
     }
 
@@ -265,6 +271,24 @@ impl<'a> TextField<'a> {
         self
     }
 
+    /// The height of a field of one line (44 by default; 34 for a search field).
+    pub fn height(mut self, height: f32) -> Self {
+        self.height = Some(height.max(24.0));
+        self
+    }
+
+    /// An icon at its start (a search mark); the text stands 31 in.
+    pub fn leading_icon(mut self, icon: &'static str) -> Self {
+        self.leading = Some(icon);
+        self
+    }
+
+    /// A clear mark at its end while it holds text; Escape clears it too.
+    pub fn clearable(mut self, clearable: bool) -> Self {
+        self.clearable = clearable;
+        self
+    }
+
     /// How what was typed went: an edge in green or red, and a note under the field
     /// ("Saved", "Too short") that screen readers read.
     pub fn note(mut self, outcome: Outcome, note: impl Into<String>) -> Self {
@@ -309,7 +333,7 @@ impl crate::layout::Piece for TextField<'_> {
                 .max(8.0);
             self.rows as f32 * row_h + 2.0 * PAD_Y
         } else {
-            ONE_LINE
+            self.height.unwrap_or(ONE_LINE)
         };
         let note = if self.note.is_some() { NOTE } else { 0.0 };
         vec2(width, height + note)
@@ -325,6 +349,9 @@ impl crate::layout::Piece for TextField<'_> {
             style: self.style,
             label: self.label.clone(),
             note: self.note.clone(),
+            height: self.height,
+            leading: self.leading,
+            clearable: self.clearable,
         };
         ui.put(rect, field);
     }
@@ -345,12 +372,20 @@ impl egui::Widget for TextField<'_> {
             style,
             label,
             note,
+            height: one_line,
+            leading,
+            clearable,
         } = self;
         install_fonts(ui.ctx());
         let look = crate::look(ui);
         let font = style.font_id();
         let row_h = ui.fonts_mut(|f| f.row_height(&font)).max(8.0);
         let margin = vec2(PAD_X, if multiline { PAD_Y } else { 0.0 });
+        let one_line = one_line.unwrap_or(ONE_LINE);
+        // The text's room from each side: 31 in after a leading icon or before a clear mark.
+        let start_pad = if leading.is_some() { 31.0 } else { PAD_X };
+        let clear_shown = clearable && !text.is_empty();
+        let end_pad = if clear_shown { 31.0 } else { PAD_X };
         let was = text.clone();
         let id = match salt {
             Some(salt) => ui.make_persistent_id(("photophore field", salt)),
@@ -417,14 +452,23 @@ impl egui::Widget for TextField<'_> {
         let height = if multiline {
             shown_rows as f32 * row_h + 2.0 * margin.y
         } else {
-            ONE_LINE
+            one_line
         };
         let below = if note.is_some() { NOTE } else { 0.0 };
         let (whole, _) = ui.allocate_exact_size(vec2(width, height + below), Sense::hover());
         // (The field as egui placed it, less the note's room under it.)
         let rect = Rect::from_min_max(whole.min, pos2(whole.max.x, whole.max.y - below));
         let mut response = ui.interact(rect, id, Sense::click_and_drag());
-        let inner = rect.shrink2(vec2(margin.x, (height - shown_rows as f32 * row_h) * 0.5));
+        let (pad_left, pad_right) = if look.rtl {
+            (end_pad, start_pad)
+        } else {
+            (start_pad, end_pad)
+        };
+        let inner = Rect::from_min_max(
+            pos2(rect.left() + pad_left, rect.top()),
+            pos2(rect.right() - pad_right, rect.bottom()),
+        )
+        .shrink2(vec2(0.0, (height - shown_rows as f32 * row_h) * 0.5));
 
         // Where a row's left end is: a Hebrew row stands at the field's right, a Latin one at its left.
         let left_of = |row: &Laid, shift: f32| {
@@ -488,7 +532,8 @@ impl egui::Widget for TextField<'_> {
                         tab: false,
                         horizontal_arrows: true,
                         vertical_arrows: true,
-                        escape: false,
+                        // (A search field with text keeps Escape: it clears instead of leaving.)
+                        escape: clear_shown,
                     },
                 )
             });
@@ -575,6 +620,11 @@ impl egui::Widget for TextField<'_> {
                             }
                             egui::Key::A if modifiers.command => edit.select_all(),
                             egui::Key::Enter if multiline => touched |= edit.insert("\n"),
+                            egui::Key::Escape if clearable && !edit.text.is_empty() => {
+                                // (A search field: Escape clears it first, and keeps the focus.)
+                                edit = Edit::new("", 0, None);
+                                touched = true;
+                            }
                             egui::Key::Enter | egui::Key::Escape => {
                                 ui.memory_mut(|m| m.surrender_focus(id))
                             }
@@ -708,8 +758,25 @@ impl egui::Widget for TextField<'_> {
 
         // Drawing.
         if ui.is_rect_visible(rect) {
-            let radius = RADIUS.min(rect.height() / 2.0);
+            let radius = if multiline {
+                RADIUS.min(rect.height() / 2.0)
+            } else {
+                (rect.height() * 0.30).min(RADIUS)
+            };
             surface(ui, &look, rect, radius, Role::Well, 0.0);
+            if let Some(icon) = leading {
+                let x = if look.rtl {
+                    rect.right() - 17.0
+                } else {
+                    rect.left() + 17.0
+                };
+                crate::icon::Icon::new(icon).paint_on(
+                    ui.painter(),
+                    Rect::from_center_size(pos2(x, rect.center().y), egui::Vec2::splat(15.0)),
+                    look.tokens.muted,
+                    false,
+                );
+            }
             // The chosen Well: a 1.5-point edge in the accent while the cursor is in it;
             // told how it went, the edge says that instead, in green or red.
             let edge = match &note {
@@ -827,6 +894,33 @@ impl egui::Widget for TextField<'_> {
             show_note(ui, &look, rect, *outcome, note);
         }
 
+        // The clear mark, while there is text to clear.
+        if clear_shown {
+            let x = if look.rtl {
+                rect.left() + 17.0
+            } else {
+                rect.right() - 17.0
+            };
+            let mark = Rect::from_center_size(pos2(x, rect.center().y), egui::Vec2::splat(24.0));
+            let clear = ui.interact(mark, id.with("photophore-clear"), Sense::click());
+            let ink = if clear.hovered() {
+                look.tokens.text
+            } else {
+                look.tokens.muted
+            };
+            crate::icon::Icon::new("close").paint_on(
+                ui.painter(),
+                Rect::from_center_size(mark.center(), egui::Vec2::splat(14.0)),
+                ink,
+                false,
+            );
+            clear.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, "Clear"));
+            if clear.clicked() {
+                edit = Edit::new("", 0, None);
+                changed = true;
+                ui.memory_mut(|m| m.request_focus(id));
+            }
+        }
         (kept.cursor, kept.anchor) = (edit.cursor, edit.anchor);
         ui.ctx().data_mut(|d| d.insert_temp(id, kept));
         if changed {

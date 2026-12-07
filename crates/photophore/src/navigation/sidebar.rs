@@ -40,6 +40,7 @@ pub struct Sidebar<'a, T: PartialEq + Clone> {
     folded: Option<&'a mut bool>,
     footer: Option<Box<dyn Piece + 'a>>,
     labels: (&'a str, &'a str),
+    search: Option<(&'a mut String, &'a str)>,
 }
 
 fn font(size: f32, strong: bool) -> FontId {
@@ -60,6 +61,7 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
             folded: None,
             footer: None,
             labels: ("Fold the sidebar", "Open the sidebar"),
+            search: None,
         }
     }
     /// The app's mark (an icon on the accent) and its name, at the top.
@@ -101,6 +103,14 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
     pub fn fold_labels(self, fold: &'a str, open: &'a str) -> Self {
         Self {
             labels: (fold, open),
+            ..self
+        }
+    }
+    /// A search field under the app's name (`hint` is its words and its name). Folded, it is a
+    /// search mark that opens the sidebar.
+    pub fn search(self, query: &'a mut String, hint: &'a str) -> Self {
+        Self {
+            search: Some((query, hint)),
             ..self
         }
     }
@@ -263,6 +273,44 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                 *folded = !*folded;
             }
             y += 30.0 + 16.0;
+        }
+        // The search, a small Well (folded: a mark that opens the sidebar).
+        if let Some((query, hint)) = self.search.as_mut() {
+            if folded {
+                let mark =
+                    Rect::from_center_size(pos2(rect.center().x, y + 17.0), Vec2::splat(34.0));
+                let resp = ui.interact(mark, id.with("photophore-sidebar-search"), Sense::click());
+                if resp.hovered() {
+                    ui.painter().add(egui::Shape::convex_polygon(
+                        outline(mark, 10.2, look.softness),
+                        mix(t.bg, t.text, 0.07),
+                        Stroke::NONE,
+                    ));
+                }
+                Icon::new("search").paint_on(
+                    ui.painter(),
+                    Rect::from_center_size(mark.center(), Vec2::splat(18.0)),
+                    t.muted,
+                    false,
+                );
+                let name = hint.to_string();
+                resp.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
+                tooltip(&resp, hint, None);
+                if resp.clicked()
+                    && let Some(f) = self.folded.as_deref_mut()
+                {
+                    *f = false;
+                }
+            } else {
+                let mut field = crate::text::SearchField::new(query).hint(hint).width(r - l);
+                Piece::show(
+                    &mut field,
+                    ui,
+                    id.with("photophore-sidebar-search"),
+                    Rect::from_min_size(pos2(l, y), vec2(r - l, 34.0)),
+                );
+            }
+            y += 34.0 + 18.0;
         }
         // Where the rows may stand: above the footer; a list longer than that scrolls.
         let footer_size = self.footer.as_mut().map(|f| {
