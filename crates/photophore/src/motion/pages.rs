@@ -1,13 +1,18 @@
-//! Moving between pages (Shared axis, row 59) and between tabs (Slide, row 60): while a move
-//! runs, the old page is drawn in a layer of its own just over the page's (same order, takes
-//! no input of any kind) and the new one in its place, each shifted and faded; then only the new one. Forward runs along the reading direction
-//! (from the right in English, from the left in Hebrew); back the other way.
+//! Moving between pages (Shared axis, row 59), between tabs (Slide, row 60), and swiping back
+//! and forward with two fingers (Follow, row 61). While a move runs the old page is drawn as it
+//! was but takes nothing (in Shared axis and Slide, in a layer of its own just over the page's),
+//! and the new one in its place, each shifted and faded; then only the new one. Forward runs
+//! along the reading direction (from the right in English, from the left in Hebrew); back the
+//! other way.
 
 use std::hash::Hash;
 
-use egui::{Align2, AreaState, LayerId, Rect, Response, Sense, Ui, UiBuilder, Vec2, vec2};
+use egui::{
+    Align2, AreaState, Color32, LayerId, MouseWheelSource, Rect, Response, Sense, Ui, UiBuilder,
+    Vec2, vec2,
+};
 
-use super::spring_from;
+use super::{Spring, as_set, spring_from};
 
 /// How a page gives way to the next.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -29,8 +34,16 @@ pub enum Going {
 /// A page's place, which decides the way of a move.
 type Order<'a, K> = Box<dyn Fn(&K) -> i64 + 'a>;
 
-/// How far a Shared axis move shifts each page.
+/// How far a Shared axis move shifts each page, and how far back the page under a swipe waits.
 const SHIFT: f32 = 30.0;
+/// How dark the page under a swipe waits (black over it).
+const VEIL: f32 = 0.35;
+/// A throw this fast (points a second) the way of a swipe finishes it before half.
+const THROW: f32 = 800.0;
+/// A swipe starts on a scroll at least this much more across than up or down.
+const ACROSS: f32 = 1.5;
+/// How many pages a history keeps each way.
+const HISTORY: usize = 16;
 
 /// What a container of pages keeps between frames.
 #[derive(Clone)]
@@ -44,13 +57,40 @@ struct Kept<K> {
     move_nr: u64,
     /// How far the last frame had come (0 to 1); a new move's start.
     q: f32,
+    /// A move a swipe let go of: drawn as Follow, on its own spring (it keeps the throw).
+    follow: Option<Spring>,
     /// With a history: the pages behind (the last is the one before) and ahead.
     back: Vec<K>,
     ahead: Vec<K>,
+    /// Fingers pulling a page, or a page springing back after them.
+    swipe: Option<Swipe<K>>,
+    /// What this container makes of the scroll under way.
+    gesture: Gesture,
+    /// A swipe was let go: the momentum that follows is its own.
+    after_swipe: bool,
 }
 
-/// How many pages a history keeps each way.
-const HISTORY: usize = 16;
+#[derive(Clone)]
+struct Swipe<K> {
+    /// The page pulled in: the one before (back) or after it.
+    peek: K,
+    back: bool,
+    /// How far along (0 to 1 of the width) and how fast (widths a second).
+    at: Spring,
+    /// The fingers are down.
+    held: bool,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum Gesture {
+    /// No scroll under way, or none decided yet.
+    #[default]
+    Idle,
+    /// This scroll is a swipe of these pages (and its momentum is theirs too).
+    Ours,
+    /// This scroll is something else's (up and down, an inner area's, a wheel's).
+    NotOurs,
+}
 
 fn push_kept<K>(list: &mut Vec<K>, page: K) {
     list.push(page);
@@ -72,6 +112,20 @@ pub struct Pages<'a, K> {
     order: Option<Order<'a, K>>,
     going: Option<Going>,
     salt: Option<u64>,
+    backing: Option<Color32>,
+}
+
+/// One page to draw this frame.
+struct Drawn<'k, K> {
+    page: &'k K,
+    dx: f32,
+    alpha: f32,
+    /// Drawn as it is but taking nothing (a page leaving, or under a swipe).
+    inert: bool,
+    /// In a layer of its own over the page's (the old page of a Shared axis or Slide move).
+    over: bool,
+    /// A sheet behind it, so it covers the page under it (the top page of a swipe).
+    sheet: bool,
 }
 
 impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
@@ -82,10 +136,12 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             order: None,
             going: None,
             salt: None,
+            backing: None,
         }
     }
     /// The same, keeping a short history: going to the page before is a move back (and to
-    /// the one after it again, forward).
+    /// the one after it again, forward), and two fingers on the trackpad pull the page back
+    /// (or the one after it in), setting `current` when they let go past half.
     pub fn with_history(current: &'a mut K) -> Self {
         Self {
             current: Current::Kept(current),
@@ -93,6 +149,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             order: None,
             going: None,
             salt: None,
+            backing: None,
         }
     }
     /// Shared axis (pages, the default) or Slide (tabs).
@@ -113,6 +170,14 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             ..self
         }
     }
+    /// The colour behind a page pulled by a swipe, which covers the page under it: the
+    /// theme's background unless set (pages on a surface give the surface's colour).
+    pub fn backing(self, colour: Color32) -> Self {
+        Self {
+            backing: Some(colour),
+            ..self
+        }
+    }
     /// A lasting name, for pages whose place among their neighbours changes (without it,
     /// each container of pages is told apart by its place in the Ui).
     pub fn id_salt(self, salt: impl Hash) -> Self {
@@ -123,7 +188,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
         }
     }
 
-    pub fn show(self, ui: &mut Ui, mut add: impl FnMut(&mut Ui, &K)) -> Response {
+    pub fn show(mut self, ui: &mut Ui, mut add: impl FnMut(&mut Ui, &K)) -> Response {
         let id = match self.salt {
             Some(salt) => ui.make_persistent_id(salt),
             None => {
@@ -134,7 +199,7 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
         };
         let ctx = ui.ctx().clone();
         let history = matches!(self.current, Current::Kept(_));
-        let now: K = match &self.current {
+        let mut now: K = match &self.current {
             Current::Shown(k) => (*k).clone(),
             Current::Kept(k) => (**k).clone(),
         };
@@ -144,10 +209,79 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             forward: true,
             move_nr: 0,
             q: 1.0,
+            follow: None,
             back: Vec::new(),
             ahead: Vec::new(),
+            swipe: None,
+            gesture: Gesture::Idle,
+            after_swipe: false,
         });
+        let look = crate::look(ui);
+        let reduced = crate::theme(&ctx).reduced_motion;
+        // The reading end of the page: + in English, - in Hebrew.
+        let end = if look.rtl { -1.0 } else { 1.0 };
+        let width = ui.available_rect_before_wrap().width().max(1.0);
+        let dt = ctx.input(|i| i.stable_dt).clamp(1e-3, 0.05);
+
+        // ---- The fingers ----
+        let (scrolling, source, before) =
+            ctx.input(|i| (i.is_scrolling(), i.scroll_source(), i.smooth_scroll_delta));
+        let fingers = scrolling
+            && matches!(
+                source,
+                Some(MouseWheelSource::Trackpad | MouseWheelSource::Unknown)
+            );
+        if !scrolling {
+            kept.gesture = Gesture::Idle;
+        }
+        let momentum = scrolling && source == Some(MouseWheelSource::Momentum);
+        if fingers {
+            kept.after_swipe = false;
+        }
+        if history && (kept.gesture == Gesture::Ours || (kept.after_swipe && momentum)) {
+            // A swipe (or its momentum) takes the whole scroll before the page sees it.
+            ctx.input_mut(|i| i.smooth_scroll_delta = Vec2::ZERO);
+        }
+        let mut let_go = None;
+        if let Some(s) = kept.swipe.as_mut().filter(|s| s.held) {
+            if fingers {
+                let along = before.x * end * if s.back { 1.0 } else { -1.0 } / width;
+                s.at.x = (s.at.x + along).clamp(0.0, 1.0);
+                s.at.v = 0.5 * s.at.v + 0.5 * along / dt;
+            } else {
+                s.held = false;
+                kept.after_swipe = true;
+                let_go = Some(s.at.x > 0.5 || s.at.v * width > THROW);
+            }
+        }
+        if let_go == Some(true)
+            && let Some(s) = kept.swipe.take()
+        {
+            // Past half (or thrown): the page pulled in is the page now, and the move goes on
+            // from where the fingers left it.
+            if let Current::Kept(k) = &mut self.current {
+                **k = s.peek.clone();
+            }
+            if s.back {
+                kept.back.pop();
+                push_kept(&mut kept.ahead, now.clone());
+            } else {
+                kept.ahead.pop();
+                push_kept(&mut kept.back, now.clone());
+            }
+            kept.from = Some(now.clone());
+            kept.to = s.peek.clone();
+            kept.forward = !s.back;
+            kept.move_nr += 1;
+            kept.q = s.at.x;
+            kept.follow = Some(s.at);
+            now = s.peek;
+        }
+
+        // ---- The app changing the page ----
         if kept.to != now {
+            kept.swipe = None;
+            kept.follow = None;
             // With a history: back to the page before, on to the one after it, or a new page.
             let mut by_history = None;
             if history {
@@ -186,35 +320,72 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
             kept.move_nr += 1;
             kept.q = start;
         }
-        let look = crate::look(ui);
-        let reduced = crate::theme(&ctx).reduced_motion;
-        let q = if kept.from.is_some() {
-            spring_from(
+
+        // ---- Where things are ----
+        let travel = as_set(ui, look.character.travel());
+        let q = match (&mut kept.follow, kept.from.is_some()) {
+            (_, false) => 1.0,
+            (Some(spring), true) => {
+                if !spring.step(1.0, dt, travel) {
+                    ctx.request_repaint();
+                }
+                spring.x
+            }
+            (None, true) => spring_from(
                 ui,
                 id.with(("photophore-pages-move", kept.move_nr)),
                 kept.q,
                 1.0,
                 look.character.travel(),
-            )
-        } else {
-            1.0
+            ),
         };
         kept.q = q;
         if (q - 1.0).abs() < 1e-3 {
             kept.from = None;
+            kept.follow = None;
         }
-        let current = &now;
-        let page_look = self.look;
-        // One container for both pages, so the page's content sits inside what this returns.
-        let inner = ui.scope_builder(UiBuilder::new().id_salt(id), |ui| {
-            let area = ui.available_rect_before_wrap();
-            let width = area.width();
+        if let Some(s) = kept.swipe.as_mut().filter(|s| !s.held) {
+            // Let go before half: back where it was.
+            if s.at.step(0.0, dt, travel) {
+                kept.swipe = None;
+            } else {
+                ctx.request_repaint();
+            }
+        }
+
+        // ---- What is drawn ----
+        let (pages, veil): (Vec<Drawn<K>>, f32) = if let Some(s) = &kept.swipe {
+            let pages = if s.back {
+                follow(&now, false, &s.peek, true, s.at.x, reduced, end, width)
+            } else {
+                follow(
+                    &s.peek,
+                    true,
+                    &now,
+                    false,
+                    1.0 - s.at.x,
+                    reduced,
+                    end,
+                    width,
+                )
+            };
+            let veil = 1.0 - if s.back { s.at.x } else { 1.0 - s.at.x };
+            (pages.into(), veil)
+        } else if let (Some(from), Some(_)) = (&kept.from, &kept.follow) {
+            let pages = if kept.forward {
+                follow(&now, false, from, true, 1.0 - q, reduced, end, width)
+            } else {
+                follow(from, true, &now, false, q, reduced, end, width)
+            };
+            let veil = 1.0 - if kept.forward { 1.0 - q } else { q };
+            (pages.into(), veil)
+        } else if let Some(from) = &kept.from {
             // Along the way: + is where a forward page comes from.
-            let way = if kept.forward { 1.0 } else { -1.0 } * if look.rtl { -1.0 } else { 1.0 };
+            let way = if kept.forward { 1.0 } else { -1.0 } * end;
             let (old_dx, old_alpha, new_dx, new_alpha) = if reduced {
                 (0.0, 1.0 - q, 0.0, q)
             } else {
-                match page_look {
+                match self.look {
                     PagesLook::SharedAxis => (
                         -way * SHIFT * q,
                         1.0 - 2.0 * q,
@@ -224,15 +395,62 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                     PagesLook::Slide => (-way * width * q, 1.0, way * width * (1.0 - q), 1.0),
                 }
             };
+            (
+                vec![
+                    Drawn {
+                        page: &now,
+                        dx: new_dx,
+                        alpha: new_alpha,
+                        inert: false,
+                        over: false,
+                        sheet: false,
+                    },
+                    Drawn {
+                        page: from,
+                        dx: old_dx,
+                        alpha: old_alpha,
+                        inert: true,
+                        over: true,
+                        sheet: false,
+                    },
+                ],
+                0.0,
+            )
+        } else {
+            (
+                vec![Drawn {
+                    page: &now,
+                    dx: 0.0,
+                    alpha: 1.0,
+                    inert: false,
+                    over: false,
+                    sheet: false,
+                }],
+                0.0,
+            )
+        };
+        let veil = if reduced { 0.0 } else { veil.clamp(0.0, 1.0) };
+        let backing = self.backing.unwrap_or(look.tokens.bg);
+
+        // One container for the pages, so the page's content sits inside what this returns.
+        let inner = ui.scope_builder(UiBuilder::new().id_salt(id), |ui| {
+            let area = ui.available_rect_before_wrap();
             let clip = ui.clip_rect().intersect(Rect::from_x_y_ranges(
                 area.x_range(),
                 area.top()..=ui.clip_rect().bottom(),
             ));
-            // The old page: as it was (its ids, the page's layout, style and opacity), in a
-            // layer just over the page's that clicks go through.
-            if let Some(from) = kept.from.clone() {
-                let alpha = old_alpha.clamp(0.0, 1.0);
-                if alpha > 0.0 {
+            let mut used = Rect::from_min_size(area.min, Vec2::ZERO);
+            for (i, d) in pages.iter().enumerate() {
+                let alpha = d.alpha.clamp(0.0, 1.0);
+                if d.inert && alpha <= 0.0 {
+                    continue;
+                }
+                let mut builder = UiBuilder::new()
+                    .id_salt(page_salt(d.page))
+                    .max_rect(area.translate(vec2(d.dx, 0.0)))
+                    .layout(*ui.layout());
+                if d.over {
+                    // A layer just over the page's, that clicks go through.
                     let layer = LayerId::new(ui.layer_id().order, id.with("photophore-pages-old"));
                     ctx.set_sublayer(ui.layer_id(), layer);
                     ctx.memory_mut(|m| {
@@ -247,61 +465,146 @@ impl<'a, K: Clone + PartialEq + Hash + Send + Sync + 'static> Pages<'a, K> {
                             },
                         )
                     });
-                    let mut old = ui.new_child(
-                        UiBuilder::new()
-                            .layer_id(layer)
-                            .id_salt(page_salt(&from))
-                            .max_rect(area.translate(vec2(old_dx, 0.0)))
-                            .layout(*ui.layout())
-                            .ui_stack_info(inert()),
+                    builder = builder.layer_id(layer);
+                }
+                if d.inert {
+                    builder = builder.ui_stack_info(inert());
+                }
+                if d.sheet {
+                    ui.painter().with_clip_rect(clip).rect_filled(
+                        area.translate(vec2(d.dx, 0.0)).intersect(clip),
+                        0.0,
+                        backing,
                     );
-                    old.set_clip_rect(clip);
-                    // Inert: no clicks (nor blocking the new page's), no keyboard focus, no
-                    // keys, hidden from screen readers; it keeps its look (the kit's controls
-                    // read the tag and do not grey themselves, and the opacity is set back).
-                    let opacity = old.opacity() * alpha;
-                    old.disable();
-                    old.set_opacity(opacity);
-                    ctx.accesskit_node_builder(old.unique_id(), |node| node.set_hidden());
-                    let (events, keys) = ctx.input_mut(|i| {
+                }
+                let mut page = ui.new_child(builder);
+                page.set_clip_rect(clip);
+                if d.inert {
+                    // Inert: no clicks (nor blocking the live page's), no keyboard focus, no
+                    // keys or scrolls, hidden from screen readers; it keeps its look (the kit's
+                    // controls read the tag and do not grey themselves, and the opacity is
+                    // set back).
+                    let opacity = page.opacity() * alpha;
+                    page.disable();
+                    page.set_opacity(opacity);
+                    ctx.accesskit_node_builder(page.unique_id(), |node| node.set_hidden());
+                    let (events, keys, scroll) = ctx.input_mut(|i| {
                         (
                             std::mem::take(&mut i.events),
                             std::mem::take(&mut i.keys_down),
+                            std::mem::take(&mut i.smooth_scroll_delta),
                         )
                     });
-                    add(&mut old, &from);
+                    add(&mut page, d.page);
                     ctx.input_mut(|i| {
                         i.events = events;
                         i.keys_down = keys;
+                        i.smooth_scroll_delta = scroll;
                     });
+                } else {
+                    page.multiply_opacity(alpha);
+                    add(&mut page, d.page);
+                    // What the live page takes, where it rests (not the whole width: a page
+                    // in a row leaves the rest of the row).
+                    let rect = page.min_rect().translate(vec2(-d.dx, 0.0));
+                    if rect.is_positive() {
+                        used = rect;
+                    }
+                }
+                // The page under a swipe waits dimmed.
+                if i == 0 && veil > 0.0 && pages.len() == 2 {
+                    ui.painter().with_clip_rect(clip).rect_filled(
+                        area,
+                        0.0,
+                        Color32::BLACK.gamma_multiply(VEIL * veil),
+                    );
                 }
             }
-            // The new page, in its place (shifted while it arrives).
-            let mut child = ui.new_child(
-                UiBuilder::new()
-                    .id_salt(page_salt(current))
-                    .max_rect(area.translate(vec2(new_dx, 0.0)))
-                    .layout(*ui.layout()),
-            );
-            child.set_clip_rect(clip);
-            child.multiply_opacity(new_alpha.clamp(0.0, 1.0));
-            add(&mut child, current);
-            // What the new page takes, where it rests (not the whole width: a page in a row
-            // leaves the rest of the row).
-            let used = child.min_rect().translate(vec2(-new_dx, 0.0));
-            let used = if used.is_positive() {
-                used
-            } else {
-                Rect::from_min_size(area.min, Vec2::ZERO)
-            };
             ui.allocate_rect(used, Sense::hover());
+            ui.rect_contains_pointer(area)
         });
+        let pointer_over = inner.inner;
+
+        // ---- A swipe starting ----
+        let after = ctx.input(|i| i.smooth_scroll_delta);
+        if history && kept.gesture == Gesture::Idle && scrolling && before != Vec2::ZERO {
+            let quiet = kept.swipe.is_none() && kept.from.is_none();
+            let mostly_across = before.x.abs() >= ACROSS * before.y.abs();
+            // Toward the reading end is back, the other way forward (if there is a page).
+            let back = after.x * end > 0.0;
+            let peek = if back {
+                kept.back.last()
+            } else {
+                kept.ahead.last()
+            };
+            match peek {
+                Some(peek)
+                    if fingers && quiet && mostly_across && after.x != 0.0 && pointer_over =>
+                {
+                    let along = after.x.abs() / width;
+                    kept.swipe = Some(Swipe {
+                        peek: peek.clone(),
+                        back,
+                        at: Spring {
+                            x: along.min(1.0),
+                            v: along / dt,
+                        },
+                        held: true,
+                    });
+                    kept.gesture = Gesture::Ours;
+                    ctx.input_mut(|i| i.smooth_scroll_delta.x = 0.0);
+                    ctx.request_repaint();
+                }
+                _ => kept.gesture = Gesture::NotOurs,
+            }
+        }
         ctx.data_mut(|d| d.insert_temp(id, kept));
         inner.response
     }
 }
 
-/// The tag of a leaving page: disabled only so that it takes nothing, not to look disabled.
+/// Follow (row 61): the top page `p` of the way off toward the reading end (0 covering, 1
+/// gone), the page under it 30 back and coming forward as it shows; with reduced motion only
+/// a cross-fade. The page under first: it is drawn first, under the other.
+#[allow(clippy::too_many_arguments)]
+fn follow<'k, K>(
+    top: &'k K,
+    top_inert: bool,
+    under: &'k K,
+    under_inert: bool,
+    p: f32,
+    reduced: bool,
+    end: f32,
+    width: f32,
+) -> [Drawn<'k, K>; 2] {
+    let p = p.max(0.0);
+    let shown = p.min(1.0);
+    let (under_dx, under_alpha, top_dx, top_alpha) = if reduced {
+        (0.0, shown, 0.0, 1.0 - shown)
+    } else {
+        (-end * SHIFT * (1.0 - shown), 1.0, end * width * p, 1.0)
+    };
+    [
+        Drawn {
+            page: under,
+            dx: under_dx,
+            alpha: under_alpha,
+            inert: under_inert,
+            over: false,
+            sheet: false,
+        },
+        Drawn {
+            page: top,
+            dx: top_dx,
+            alpha: top_alpha,
+            inert: top_inert,
+            over: false,
+            sheet: !reduced,
+        },
+    ]
+}
+
+/// The tag of an inert page: disabled only so that it takes nothing, not to look disabled.
 pub(crate) const INERT: &str = "photophore-inert";
 
 fn inert() -> egui::UiStackInfo {
@@ -310,7 +613,7 @@ fn inert() -> egui::UiStackInfo {
     info
 }
 
-/// In a leaving page: drawn as it was, taking nothing.
+/// In an inert page: drawn as it was, taking nothing.
 pub(crate) fn is_inert(ui: &Ui) -> bool {
     ui.stack().iter().any(|frame| frame.tags().contains(INERT))
 }

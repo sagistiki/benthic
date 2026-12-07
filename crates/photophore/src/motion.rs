@@ -229,6 +229,15 @@ pub fn spring(ui: &Ui, id: Id, target: f32, motion: Motion) -> f32 {
     spring_from(ui, id, target, target, motion)
 }
 
+/// The motion a spring moves with here: `motion`, or a short glide with reduced motion.
+pub(crate) fn as_set(ui: &Ui, motion: Motion) -> Motion {
+    if crate::theme(ui.ctx()).reduced_motion {
+        REDUCED
+    } else {
+        motion
+    }
+}
+
 /// The same, starting at `start`.
 pub fn spring_from(ui: &Ui, id: Id, start: f32, target: f32, motion: Motion) -> f32 {
     // With reduced motion every spring is a short glide with no bounce.
