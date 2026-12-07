@@ -3,6 +3,9 @@
 //! Everything that moves is a weight on a spring: it starts at once, settles by itself,
 //! and can be sent somewhere else at any moment. Colours and fades never bounce.
 
+mod pages;
+pub use pages::{Going, Pages, PagesLook};
+
 use egui::{Id, Ui};
 
 /// How a spring moves: how hard it pulls, and how much it holds back (1 settles without
