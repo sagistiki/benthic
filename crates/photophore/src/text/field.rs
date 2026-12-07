@@ -873,6 +873,7 @@ impl egui::Widget for TextField<'_> {
                             .take(laid_row.len)
                             .collect(),
                         inactive: false,
+                        clip: ui.clip_rect(),
                     },
                 );
             }

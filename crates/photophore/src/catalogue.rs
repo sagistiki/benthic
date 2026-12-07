@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 40] = [
+static CATALOGUE: [Entry; 48] = [
     e(
         "Row",
         "layout",
@@ -268,6 +268,54 @@ static CATALOGUE: [Entry; 40] = [
         "overlay",
         "Commands found by typing (Bare), on Cmd+K, over a dimmed page; groups, shortcuts, key hints",
         "CommandPalette::new(id).command(Command::new(\"save\", \"Save show\")).show(ctx)",
+    ),
+    e(
+        "Popover",
+        "overlay",
+        "A few controls on a raised card beside what opened it, with a small point toward it (Card with a point)",
+        "Popover::new().label(\"Share link\").show(&response, |ui| { ui.add(Toggle::new(&mut on)); })",
+    ),
+    e(
+        "Sheet",
+        "overlay",
+        "A longer set of controls on a card from the reading end, over the dimmed page (Inset); closes as a dialog",
+        "Sheet::new(id).title(\"Filters\").confirm(\"Apply\").show(ctx, |ui| { ui.add(Toggle::new(&mut on)); })",
+    ),
+    e(
+        "Combobox",
+        "overlay",
+        "One of many: a select whose open list has a search at its top (Search in the list)",
+        "Combobox::new(&mut font).option(Font::Inter, \"Inter\").label(\"Font\")",
+    ),
+    e(
+        "MenuBar",
+        "navigation",
+        "The menus' titles over a fine line (Plain); Left and Right cross the bar",
+        "MenuBar::new().menu(\"File\", file).menu(\"Edit\", edit).show(ui)",
+    ),
+    e(
+        "RangeSlider",
+        "widgets",
+        "Two values on the Bar, the fill between them; a held handle shows its value in Ink (Bar with values)",
+        "RangeSlider::new(&mut from, &mut to, 0.0..=200.0).label(\"Price\")",
+    ),
+    e(
+        "TagField",
+        "text",
+        "A short free list: Solid chips in a Well, the typing after them; Enter or a comma adds",
+        "TagField::new(&mut genres).label(\"Genres\")",
+    ),
+    e(
+        "ShortcutField",
+        "text",
+        "Records a key combination, shown as raised keycaps in a Well (Keycaps)",
+        "ShortcutField::new(&mut play).label(\"Play and pause\").listening(\"Press keys…\")",
+    ),
+    e(
+        "FileDrop",
+        "widgets",
+        "A dashed zone for dropped files; a file over the window lights it (Dashed)",
+        "FileDrop::new(\"Drop files here\", \"Drop to add\").choose(\"or choose files\").show(ui)",
     ),
 ];
 

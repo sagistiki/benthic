@@ -250,7 +250,8 @@ impl<'a> ShortcutField<'a> {
         };
         let label = self.label.to_owned();
         response.widget_info(|| {
-            let mut info = WidgetInfo::labeled(egui::Role::Button, true, label.clone());
+            // (A field, as a system's shortcut recorders are, holding the keys as its value.)
+            let mut info = WidgetInfo::labeled(egui::Role::TextInput, true, label.clone());
             info.current_text_value = Some(value.clone());
             info
         });

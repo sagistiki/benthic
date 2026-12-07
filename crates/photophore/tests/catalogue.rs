@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 70] = [
+const NOT_PIECES: [&str; 72] = [
     // layout
     "Justify",
     "Align",
@@ -73,6 +73,8 @@ const NOT_PIECES: [&str; 70] = [
     "context_menu",
     "dropdown",
     "menu_id",
+    "popover_id",
+    "Dropped",
     "Side",
     "place",
     // navigation
@@ -337,6 +339,55 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     {
         Toasts::push(ctx, Toast::good("Show saved"));
         Toasts::show(ctx);
+    }
+    #[derive(Clone, Copy, PartialEq)]
+    enum Font {
+        Inter,
+    }
+    let mut font = Font::Inter;
+    let (mut from, mut to) = (40.0_f32, 120.0_f32);
+    let mut genres = vec![String::from("Techno")];
+    let mut play: Option<egui::KeyboardShortcut> = None;
+    let (file, edit) = (Menu::new(), Menu::new());
+    {
+        Popover::new().label("Share link").show(&response, |ui| {
+            ui.add(Toggle::new(&mut on));
+        });
+    }
+    {
+        Sheet::new(id)
+            .title("Filters")
+            .confirm("Apply")
+            .show(ctx, |ui| {
+                ui.add(Toggle::new(&mut on));
+            });
+    }
+    {
+        Combobox::new(&mut font)
+            .option(Font::Inter, "Inter")
+            .label("Font");
+    }
+    {
+        MenuBar::new()
+            .menu("File", file)
+            .menu("Edit", edit)
+            .show(ui);
+    }
+    {
+        RangeSlider::new(&mut from, &mut to, 0.0..=200.0).label("Price");
+    }
+    {
+        TagField::new(&mut genres).label("Genres");
+    }
+    {
+        ShortcutField::new(&mut play)
+            .label("Play and pause")
+            .listening("Press keys…");
+    }
+    {
+        FileDrop::new("Drop files here", "Drop to add")
+            .choose("or choose files")
+            .show(ui);
     }
 }
 

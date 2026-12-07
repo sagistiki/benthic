@@ -29,6 +29,10 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `DatePicker::new(&mut date).calendar(Calendar::hebrew())`
 - **`TimeField`**: A time: two small Wells, and AM/PM where the calendar counts 12 hours.
   `TimeField::new(&mut hour, &mut minute)`
+- **`TagField`**: A short free list: Solid chips in a Well, the typing after them; Enter or a comma adds.
+  `TagField::new(&mut genres).label("Genres")`
+- **`ShortcutField`**: Records a key combination, shown as raised keycaps in a Well (Keycaps).
+  `ShortcutField::new(&mut play).label("Play and pause").listening("Press keys…")`
 
 ## `photophore::icon`
 
@@ -63,6 +67,10 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Divider::new().inset(Space::S16)`
 - **`tooltip`**: A short explanation (Ink) under something hovered or focused.
   `tooltip(&response, "Duplicate the show", Some("D"))`
+- **`RangeSlider`**: Two values on the Bar, the fill between them; a held handle shows its value in Ink (Bar with values).
+  `RangeSlider::new(&mut from, &mut to, 0.0..=200.0).label("Price")`
+- **`FileDrop`**: A dashed zone for dropped files; a file over the window lights it (Dashed).
+  `FileDrop::new("Drop files here", "Drop to add").choose("or choose files").show(ui)`
 
 ## `photophore::feedback`
 
@@ -87,6 +95,12 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Dialog::new(id).icon("trash").title("Delete this show?").danger(true).confirm("Delete").cancel("Cancel").show(ctx)`
 - **`CommandPalette`**: Commands found by typing (Bare), on Cmd+K, over a dimmed page; groups, shortcuts, key hints.
   `CommandPalette::new(id).command(Command::new("save", "Save show")).show(ctx)`
+- **`Popover`**: A few controls on a raised card beside what opened it, with a small point toward it (Card with a point).
+  `Popover::new().label("Share link").show(&response, |ui| { ui.add(Toggle::new(&mut on)); })`
+- **`Sheet`**: A longer set of controls on a card from the reading end, over the dimmed page (Inset); closes as a dialog.
+  `Sheet::new(id).title("Filters").confirm("Apply").show(ctx, |ui| { ui.add(Toggle::new(&mut on)); })`
+- **`Combobox`**: One of many: a select whose open list has a search at its top (Search in the list).
+  `Combobox::new(&mut font).option(Font::Inter, "Inter").label("Font")`
 
 ## `photophore::navigation`
 
@@ -102,3 +116,5 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Breadcrumbs::new(&["Shows", "Friday night"]).show(ui)`
 - **`Tree`**: Folders that open, indented from the reading side; the chosen row raised; the keyboard walks it.
   `Tree::new(&mut tree, &roots)`
+- **`MenuBar`**: The menus' titles over a fine line (Plain); Left and Right cross the bar.
+  `MenuBar::new().menu("File", file).menu("Edit", edit).show(ui)`

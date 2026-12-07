@@ -143,3 +143,18 @@ Radio:
 
 - Breadcrumbs: each step 13.5; earlier ones Body `muted` (under the pointer `text`), links; the last Strong `text`. A chevron 13 `muted` between, in a 24-point gap (the board's 26, on the scale). Hit areas at least 24 wide, 28 high. Too many: the first, "…" (a menu of the folded ones), and as many of the last as fit.
 - Tree: rows 32 high, 34 apart, radius 9.6; 10 + 18 a level in from the start side: the chevron 12 `muted` at +5, the icon 16 at +24 (`text` when chosen), the label 13.5 at +38 (Strong when chosen). Chosen: `mix(surface, bg, 0.6)` by day, `raised` by night; under the pointer `mix(surface, text, 0.07)`. Meant to stand on a surface.
+
+## The picked pieces of phase 2d (rows 47–55, 58; built in 2d)
+
+Read from the picked option of each board (`crates/photophore-gallery/tests/options_2.rs`) and built to them; the differences are rulings in `docs/rulings-phase-2.md`.
+
+- **Popover (Card with a point):** a `Surface` card, radius 18, lift 0.9, 12 under the opener from its start, 290 wide; inside 16 from the sides and 14 from top and bottom; the point 14 wide, its tip 6.5 out, on the opener's middle, at least 18 from a corner. No room under: 12 above, the point under it.
+- **Sheet (Inset):** a `Surface` card, radius 22, lift 1.2, 12 off the top, the bottom and the reading end, 400 wide; inside 18, 16 from the top, 14 from the bottom; the title in Heading (18, 620), its middle 10 under the inner top; the close mark 18 `muted` centred 9 in from the inner end (a 30 × 30 button); the content from 38 down; `.confirm` a Medium button ≥ 96 wide at the bottom end. Slides in from its width + 12 beyond the reading end.
+- **Menu bar (Plain):** 36 high, a 1-point `line` under it; titles in Label (13, 620), each its words + 22 wide and 26 high, 4 apart, the first 8 from the start; the open (or hovered) one washed (`mix(bg, text, 0.08)`, radius 8). Its menu 6 under the bar, at least 210 wide.
+- **Combobox (Search in the list):** closed, the select's Well (44, chevrons 18 at 23 from the end); open, the Wash list 8 under it, as wide, a search Well at its top: 32 high, 7 in from the sides and 6 from the top, radius 10, the search icon 15 at 18 in, the typing (Label) 32 in.
+- **Range slider (Bar with values):** the track 32 high, radius 10; the fill 4 in, radius 7, `accent`; handles 3 × 14, `on_accent`, 7 in from the fill's ends; the plate in Ink (`text`, words `bg`, 13/620), 26 high, ≥ 52 wide, radius 8, its middle 22 over the track.
+- **Tag field (Solid):** a Well, 8 inside on every side; the kit's `Chip` (28, Accent); chips and lines 8 apart; the typing (Body) 4 after the last chip, to a new line under 80 of room; 44 high for one line.
+- **File drop (Dashed):** a hollow Well, radius 18; dashes 1.5 wide along the outline shrunk by 3 (radius 15), 7 long with gaps of 5, `muted` (the accent ink with a file over the window, the Well then `mix(well, accent, 0.08)`); the upload icon 28, 26 over the middle; the words (Body) 12 under it; the choose words (Label, accent ink) 36 under.
+- **Shortcut recorder (Keycaps):** a Well 44 high; keycaps 26 high, radius 7, `Raised` lift 0.15, 6 apart, from 12 in at the reading start, read left to right (on a Mac the command sign first, in a 26-wide cap); words + 14 wide, at least 26; the clear mark 14 `muted` at 20 from the end (a 24 × 24 button); listening: the accent edge and the app's words (Body) 14 in.
+- **Stepper (Stack, row 58):** chevrons 13 `muted` at 18 from the far end, 9 over and under the middle, behind a 1-point `line` 36 in, from 8 to 8 off the top and bottom; the number at the start, 14 in; 48 high (each half 36 × 24). Ends stays as `StepperLook::Ends`.
+

@@ -2,3 +2,5 @@ target/
 *.diff.png
 *.new.png
 *.old.png
+# The promo track (Suno; not part of the kit)
+assets/promo/*.mp3

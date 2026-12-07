@@ -23,6 +23,8 @@ pub struct TextRecord {
     pub text: String,
     /// The words of something switched off: exempt from contrast, as WCAG has it.
     pub inactive: bool,
+    /// What of the screen they were painted within: only there is what lies around them seen.
+    pub clip: Rect,
 }
 
 #[derive(Default)]
@@ -121,6 +123,7 @@ pub(crate) fn line(
         cut: (line.width - room).max(0.0),
         text,
         inactive: false,
+        clip: Rect::EVERYTHING,
     };
     if let Ok(mut r) = recorder(ctx).lock() {
         r.texts.push(record);

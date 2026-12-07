@@ -70,6 +70,7 @@ impl Widget for Text<'_> {
                     cut: (rect.width() - seen.width().max(0.0)).max(0.0),
                     text: self.text.to_owned(),
                     inactive: false,
+                    clip: ui.clip_rect(),
                 },
             );
         }

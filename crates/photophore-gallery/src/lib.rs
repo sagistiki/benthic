@@ -1059,13 +1059,17 @@ struct OverlaysDemo {
     gradient: usize,
     name: String,
     said: String,
+    anyone: bool,
+    lights_only: bool,
+    drafts: bool,
 }
 
 fn overlays_page(ui: &mut Ui, look: &Look) {
+    use photophore::navigation::MenuBar;
     use photophore::overlay::{
-        Answer, Dialog, Menu, MenuItem, Select, context_menu, dropdown, open_from,
+        Answer, Dialog, Menu, MenuItem, Popover, Select, Sheet, context_menu, dropdown, open_from,
     };
-    use photophore::widgets::Button;
+    use photophore::widgets::{Button, Toggle};
     let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
     let id = Id::unique("photophore-gallery-overlays");
     let mut d = ui.ctx().data_mut(|data| {
@@ -1116,6 +1120,67 @@ fn overlays_page(ui: &mut Ui, look: &Look) {
         d.said.clone()
     };
     let mut gradient = d.gradient;
+    // The menu bar, across the top of the page.
+    if let Some(picked) = MenuBar::new()
+        .menu(
+            say("File", "קובץ"),
+            Menu::new()
+                .item(
+                    MenuItem::new(say("New show", "מופע חדש"))
+                        .icon("plus")
+                        .shortcut("N"),
+                )
+                .item(
+                    MenuItem::new(say("Open…", "פתיחה…"))
+                        .icon("folder")
+                        .shortcut("O"),
+                ),
+        )
+        .menu(
+            say("Edit", "עריכה"),
+            Menu::new()
+                .item(
+                    MenuItem::new(say("Undo", "ביטול"))
+                        .icon("undo")
+                        .shortcut("Z"),
+                )
+                .item(MenuItem::new(say("Redo", "חזרה")).icon("redo"))
+                .separator()
+                .item(
+                    MenuItem::new(say("Copy", "העתקה"))
+                        .icon("copy")
+                        .shortcut("C"),
+                ),
+        )
+        .menu(
+            say("View", "תצוגה"),
+            Menu::new().item(MenuItem::new(say("Zoom in", "הגדלה")).icon("plus")),
+        )
+        .show(ui)
+    {
+        said = picked;
+    }
+    ui.add_space(16.0);
+    let (mut anyone, mut lights_only, mut drafts) = (d.anyone, d.lights_only, d.drafts);
+    let sheet_id = id.with("sheet");
+    let mut open_sheet = None;
+    let floating = Egui::new(|ui| {
+        ui.horizontal_wrapped(|ui| {
+            let r = ui.add(Button::secondary(say("Share", "שיתוף")).icon("share"));
+            Popover::new()
+                .label(say("Share link", "שיתוף קישור"))
+                .show(&r, |ui| {
+                    ui.add(Text::new(say("Share link", "שיתוף קישור")).style(TextStyle::Label));
+                    ui.add(
+                        Toggle::new(&mut anyone).label(say("Anyone can view", "כולם יכולים לצפות")),
+                    );
+                });
+            let r = ui.add(Button::secondary(say("Filters", "מסננים")).icon("filter"));
+            if r.clicked() {
+                open_sheet = Some(r.id);
+            }
+        });
+    });
     let menus = Egui::new(|ui| {
         ui.horizontal_wrapped(|ui| {
             let r = ui.add(Button::secondary(say("Actions", "פעולות")).icon("list"));
@@ -1169,9 +1234,28 @@ fn overlays_page(ui: &mut Ui, look: &Look) {
                 )
                 .add(Text::new(say("Dialogs", "דיאלוגים")).style(TextStyle::Heading))
                 .add(dialogs)
+                .add(Text::new(say("Popover and sheet", "חלונית ומגירה")).style(TextStyle::Heading))
+                .add(floating)
                 .add(Text::new(shown.as_str()).colour(look.tokens.muted))
                 .show(ui);
         });
+    if let Some(opener) = open_sheet {
+        open_from(ui.ctx(), sheet_id, opener);
+    }
+    if let Some(answer) = Sheet::new(sheet_id)
+        .title(say("Filters", "מסננים"))
+        .close_label(say("Close", "סגירה"))
+        .confirm(say("Apply", "החלה"))
+        .show(ui.ctx(), |ui| {
+            ui.add(
+                Toggle::new(&mut lights_only)
+                    .label(say("Only shows with lights", "רק מופעים עם תאורה")),
+            );
+            ui.add(Toggle::new(&mut drafts).label(say("Hide drafts", "הסתרת טיוטות")));
+        })
+    {
+        said = format!("{answer:?}");
+    }
     if let Some(opener) = open_delete {
         open_from(ui.ctx(), delete_id, opener);
     }
@@ -1211,6 +1295,7 @@ fn overlays_page(ui: &mut Ui, look: &Look) {
     }
     let _ = Answer::Confirm;
     (d.gradient, d.name, d.said) = (gradient, name, said);
+    (d.anyone, d.lights_only, d.drafts) = (anyone, lights_only, drafts);
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
 }
 
@@ -1485,6 +1570,12 @@ struct InputDemo {
     hour: u8,
     minute: u8,
     said: String,
+    font: usize,
+    low: f32,
+    high: f32,
+    tags: Vec<String>,
+    seeded: bool,
+    keys: Option<egui::KeyboardShortcut>,
 }
 
 impl Default for InputDemo {
@@ -1507,6 +1598,15 @@ impl Default for InputDemo {
             hour: 22,
             minute: 30,
             said: String::new(),
+            font: 0,
+            low: 40.0,
+            high: 120.0,
+            tags: Vec::new(),
+            seeded: false,
+            keys: Some(egui::KeyboardShortcut::new(
+                egui::Modifiers::COMMAND | egui::Modifiers::SHIFT,
+                egui::Key::P,
+            )),
         }
     }
 }
@@ -1514,11 +1614,12 @@ impl Default for InputDemo {
 /// The input pieces of phase 2: search, numbers, the stepper, dates, time, and the command
 /// palette (Cmd+K, or the button).
 fn input_page(ui: &mut Ui, look: &Look) {
-    use photophore::overlay::{Command, CommandPalette, open};
+    use photophore::overlay::{Combobox, Command, CommandPalette, open};
     use photophore::text::{
-        Calendar, Date, DatePicker, NumberField, SearchField, StepperLook, TimeField,
+        Calendar, Date, DatePicker, NumberField, SearchField, ShortcutField, StepperLook, TagField,
+        TimeField,
     };
-    use photophore::widgets::Button;
+    use photophore::widgets::{Button, FileDrop, RangeSlider};
     let say = |english: &'static str, hebrew: &'static str| if look.rtl { hebrew } else { english };
     let id = Id::unique("photophore-gallery-input");
     let mut d = ui
@@ -1539,6 +1640,27 @@ fn input_page(ui: &mut Ui, look: &Look) {
     } else {
         d.said.clone()
     };
+    if !d.seeded {
+        d.seeded = true;
+        d.tags = vec![
+            say("Techno", "טכנו").to_owned(),
+            say("House", "האוס").to_owned(),
+        ];
+    }
+    let mut dropped: Option<String> = None;
+    let files = Egui::new(|ui| {
+        ui.set_width(380.0);
+        let got = FileDrop::new(
+            say("Drop files here", "גררו קבצים לכאן"),
+            say("Drop to add", "שחררו כדי להוסיף"),
+        )
+        .choose(say("or choose files", "או בחרו קבצים"))
+        .height(160.0)
+        .show(ui);
+        if let Some(f) = got.files.first() {
+            dropped = Some(f.path().display().to_string());
+        }
+    });
     egui::ScrollArea::vertical()
         .auto_shrink([false, false])
         .show(ui, |ui| {
@@ -1568,6 +1690,49 @@ fn input_page(ui: &mut Ui, look: &Look) {
                         .stepper(true)
                         .stepper_look(StepperLook::Ends),
                 )
+                .add(Text::new(say("Choices", "בחירה")).style(TextStyle::Heading))
+                .add(
+                    Combobox::new(&mut d.font)
+                        .option(0usize, "Manrope")
+                        .option(1, "Mandali")
+                        .option(2, "Manjari")
+                        .option(3, "Inter")
+                        .option(4, "Assistant")
+                        .option(5, "Rubik")
+                        .label(say("Font", "גופן"))
+                        .hint(say("Search fonts", "חיפוש גופנים"))
+                        .empty(say("Nothing found", "לא נמצא")),
+                )
+                .add(Text::new(say("Range", "טווח")).style(TextStyle::Heading))
+                .add(
+                    RangeSlider::new(&mut d.low, &mut d.high, 0.0..=200.0)
+                        .step(5.0)
+                        .label(say("Price", "מחיר"))
+                        .names(say("Minimum", "מינימום"), say("Maximum", "מקסימום"))
+                        .value_text(|v| format!("₪{v:.0}")),
+                )
+                .add(Text::new(say("Tags", "תגיות")).style(TextStyle::Heading))
+                .add(
+                    TagField::new(&mut d.tags)
+                        .label(say("Genres", "ז'אנרים"))
+                        .hint(say("Add a genre", "הוספת ז'אנר"))
+                        .remove_name(move |t| {
+                            if look.rtl {
+                                format!("הסרת {t}")
+                            } else {
+                                format!("Remove {t}")
+                            }
+                        })
+                        .width(380.0),
+                )
+                .add(Text::new(say("Shortcut", "קיצור מקשים")).style(TextStyle::Heading))
+                .add(
+                    ShortcutField::new(&mut d.keys)
+                        .label(say("Play and pause", "ניגון והשהיה"))
+                        .listening(say("Press keys…", "הקישו צירוף מקשים…")),
+                )
+                .add(Text::new(say("Files", "קבצים")).style(TextStyle::Heading))
+                .add(files)
                 .add(Text::new(say("Dates", "תאריכים")).style(TextStyle::Heading))
                 .add(
                     DatePicker::new(&mut d.date)
@@ -1649,6 +1814,9 @@ fn input_page(ui: &mut Ui, look: &Look) {
         .show(ui.ctx());
     if let Some(p) = picked {
         d.said = p;
+    }
+    if let Some(f) = dropped {
+        d.said = f;
     }
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
 }

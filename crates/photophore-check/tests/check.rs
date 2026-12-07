@@ -503,3 +503,103 @@ fn inputs_pass() {
     .expect("checked");
     assert!(kinds(&report).contains(&Kind::NoName), "{}", report.json());
 }
+
+#[test]
+fn picked_pieces_pass() {
+    use photophore::navigation::MenuBar;
+    use photophore::overlay::{Combobox, Menu, MenuItem, Popover, Sheet, open, popover_id};
+    use photophore::text::{ShortcutField, TagField};
+    use photophore::theme::{Mode, Theme};
+    use photophore::widgets::{FileDrop, RangeSlider};
+    for mode in [Mode::Dark, Mode::Light] {
+        let options = Options {
+            theme: Theme::default().mode(mode),
+            ..Options::default()
+        };
+        let report = check(options, |ui: &mut Ui| {
+            let (mut font, mut low, mut high) = (0usize, 40.0f32, 120.0f32);
+            let mut tags = vec!["Techno".to_string(), "House".to_string()];
+            let mut keys = Some(egui::KeyboardShortcut::new(
+                egui::Modifiers::COMMAND,
+                egui::Key::P,
+            ));
+            let _ = MenuBar::new()
+                .menu("File", Menu::new().item(MenuItem::new("New")))
+                .menu("Edit", Menu::new().item(MenuItem::new("Undo")))
+                .show(ui);
+            ui.add_space(16.0);
+            Column::new()
+                .gap(Space::S16)
+                .padding(Space::S24)
+                .add(
+                    Combobox::new(&mut font)
+                        .option(0usize, "Manrope")
+                        .option(1, "Inter")
+                        .label("Font"),
+                )
+                .add(RangeSlider::new(&mut low, &mut high, 0.0..=200.0).label("Price"))
+                .add(TagField::new(&mut tags).label("Genres"))
+                .add(ShortcutField::new(&mut keys).label("Play and pause"))
+                .show(ui);
+            let _ = FileDrop::new("Drop files here", "Drop to add")
+                .choose("or choose files")
+                .height(150.0)
+                .show(ui);
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "closed {mode:?}: {}", report.json());
+        let report = check(options, |ui: &mut Ui| {
+            let r = ui.add(Button::secondary("Share"));
+            open(ui.ctx(), popover_id(&r));
+            Popover::new().label("Share link").show(&r, |ui| {
+                ui.add(Button::secondary("Copy link"));
+            });
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "popover {mode:?}: {}", report.json());
+        let report = check(options, |ui: &mut Ui| {
+            let id = Id::unique("check-sheet");
+            open(ui.ctx(), id);
+            let mut on = true;
+            Sheet::new(id)
+                .title("Filters")
+                .confirm("Apply")
+                .show(ui.ctx(), |ui| {
+                    ui.add(Toggle::new(&mut on).label("Hide drafts"));
+                });
+        })
+        .expect("checked");
+        assert!(report.is_clean(), "sheet {mode:?}: {}", report.json());
+    }
+}
+
+#[test]
+fn text_at_a_clip_edge_is_measured_inside_it() {
+    use photophore::text::TextStyle;
+    use photophore::theme::{Mode, Theme};
+    let options = Options {
+        theme: Theme::default().mode(Mode::Light),
+        ..Options::default()
+    };
+    let report = check(options, |ui: &mut Ui| {
+        // A dark frame below the page, and a heading whose bottom is the page's clip edge.
+        let frame = Rect::from_min_max(pos2(0.0, 200.0), pos2(4000.0, 4000.0));
+        ui.painter().rect_filled(frame, 0.0, Color32::from_gray(30));
+        let page = Rect::from_min_max(pos2(20.0, 100.0), pos2(400.0, 200.0));
+        let mut child = ui.new_child(egui::UiBuilder::new().max_rect(page));
+        child.set_clip_rect(Rect::from_min_max(pos2(0.0, 0.0), pos2(4000.0, 200.0)));
+        let h = Text::new("Dialogs").style(TextStyle::Heading);
+        let size = {
+            let mut probe = Text::new("Dialogs").style(TextStyle::Heading);
+            Piece::measure(&mut probe, &child, egui::Id::NULL, vec2(400.0, 400.0))
+        };
+        child.add_space(100.0 - size.y);
+        child.add(h);
+    })
+    .expect("checked");
+    assert!(
+        !kinds(&report).contains(&Kind::Contrast),
+        "{}",
+        report.json()
+    );
+}

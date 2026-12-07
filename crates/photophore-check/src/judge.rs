@@ -59,7 +59,7 @@ pub(crate) fn judge(
         let needs = if large { 3.0 } else { 4.5 };
         let unders: Vec<Color32> = match t.under {
             Some(c) => vec![c],
-            None => around(picture, t.rect),
+            None => around(picture, t.rect, t.clip),
         };
         let worst = unders
             .iter()
@@ -189,7 +189,8 @@ fn over(ink: Color32, under: Color32) -> Color32 {
 }
 
 /// The colours just outside a rect in the picture: its corners and the middles of its edges.
-fn around(picture: &image::RgbaImage, rect: Rect) -> Vec<Color32> {
+/// (Only within `clip`: what lies past the edge the words were painted within is not under them.)
+fn around(picture: &image::RgbaImage, rect: Rect, clip: Rect) -> Vec<Color32> {
     let (w, h) = (picture.width() as f32, picture.height() as f32);
     let r = rect.expand(1.5);
     let points = [
@@ -204,7 +205,7 @@ fn around(picture: &image::RgbaImage, rect: Rect) -> Vec<Color32> {
     ];
     points
         .iter()
-        .filter(|p| p.x >= 0.0 && p.y >= 0.0 && p.x < w && p.y < h)
+        .filter(|p| p.x >= 0.0 && p.y >= 0.0 && p.x < w && p.y < h && clip.contains(**p))
         .map(|p| {
             let px = picture.get_pixel(p.x as u32, p.y as u32);
             Color32::from_rgb(px[0], px[1], px[2])
