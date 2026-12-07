@@ -3,9 +3,11 @@
 //! The controls on the bar are plain egui, in egui's own font: Photophore's own components
 //! arrive in plans 1c and 1d and replace them then. The Text page shows Photophore's text.
 
-use eframe::egui::{self, Align2, Color32, Id, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
+use eframe::egui::{
+    self, Align2, Color32, Id, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2,
+};
 use photophore::layout::{Align, Column, Egui, Item, Piece, Row, Space, Spacer, Stack};
-use photophore::motion::{Character, spring, spring_from};
+use photophore::motion::{Character, Pages, spring, spring_from};
 use photophore::palette::{DAY_PAGE, Scheme, Strength, TONE_STEPS, contrast, own_step};
 use photophore::shape::{Softness, outline};
 use photophore::surface::{Role, floating, surface};
@@ -1300,7 +1302,7 @@ fn overlays_page(ui: &mut Ui, look: &Look) {
 }
 
 /// Where the whole-window page stands.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 enum Place {
     Home,
     Shows,
@@ -1309,6 +1311,68 @@ enum Place {
     Media,
     Mixer,
     Timeline,
+}
+
+/// The places in the sidebar's order: going down it is going forward.
+const PLACES: [Place; 7] = [
+    Place::Home,
+    Place::Shows,
+    Place::Scenes,
+    Place::Lights,
+    Place::Media,
+    Place::Mixer,
+    Place::Timeline,
+];
+
+/// What each place puts on the work (from the reading side and the top: x, y, w, h); the
+/// second is the chosen one.
+fn place_things(place: Place) -> &'static [(f32, f32, f32, f32)] {
+    match place {
+        Place::Home => &[
+            (40.0, 140.0, 200.0, 130.0),
+            (260.0, 140.0, 200.0, 130.0),
+            (480.0, 140.0, 200.0, 130.0),
+        ],
+        Place::Shows => &[
+            (60.0, 170.0, 190.0, 130.0),
+            (300.0, 150.0, 170.0, 220.0),
+            (110.0, 350.0, 150.0, 110.0),
+        ],
+        Place::Scenes => &[
+            (40.0, 140.0, 150.0, 110.0),
+            (210.0, 140.0, 150.0, 110.0),
+            (380.0, 140.0, 150.0, 110.0),
+            (40.0, 270.0, 150.0, 110.0),
+            (210.0, 270.0, 150.0, 110.0),
+            (380.0, 270.0, 150.0, 110.0),
+        ],
+        Place::Lights => &[
+            (40.0, 160.0, 90.0, 90.0),
+            (150.0, 160.0, 90.0, 90.0),
+            (260.0, 160.0, 90.0, 90.0),
+            (370.0, 160.0, 90.0, 90.0),
+            (480.0, 160.0, 90.0, 90.0),
+        ],
+        Place::Media => &[
+            (40.0, 140.0, 560.0, 56.0),
+            (40.0, 212.0, 420.0, 56.0),
+            (40.0, 284.0, 500.0, 56.0),
+            (40.0, 356.0, 340.0, 56.0),
+        ],
+        Place::Mixer => &[
+            (40.0, 140.0, 60.0, 260.0),
+            (120.0, 140.0, 60.0, 260.0),
+            (200.0, 140.0, 60.0, 260.0),
+            (280.0, 140.0, 60.0, 260.0),
+            (360.0, 140.0, 60.0, 260.0),
+        ],
+        Place::Timeline => &[
+            (40.0, 150.0, 240.0, 60.0),
+            (200.0, 226.0, 300.0, 60.0),
+            (120.0, 302.0, 200.0, 60.0),
+            (360.0, 378.0, 260.0, 60.0),
+        ],
+    }
 }
 
 /// What the whole-window page remembers between frames.
@@ -1421,40 +1485,48 @@ fn window_page(ui: &mut Ui, look: &Look) {
             look.night,
         ),
     );
-    let things = [
-        (60.0, 170.0, 190.0, 130.0),
-        (300.0, 150.0, 170.0, 220.0),
-        (110.0, 350.0, 150.0, 110.0),
-    ];
-    for (i, (dx, dy, w, h)) in things.into_iter().enumerate() {
-        let x = if rtl {
-            work.right() - dx - w
-        } else {
-            work.left() + dx
-        };
-        let shape = Rect::from_min_size(pos2(x, work.top() + 98.0 + dy - 110.0), egui::vec2(w, h))
-            .intersect(work.shrink(8.0));
-        if shape.width() < 40.0 || shape.height() < 40.0 {
-            continue;
-        }
-        let fill = if i == 1 {
-            mix(t.surface, t.accent, 0.5)
-        } else {
-            t.surface
-        };
-        ui.painter().add(Shape::convex_polygon(
-            outline(shape, 18.0, look.softness),
-            fill,
-            Stroke::NONE,
-        ));
-        if i == 1 {
-            let edge = mix(t.accent, mix(t.accent, Color32::WHITE, 0.3), look.night);
-            ui.painter().add(Shape::closed_line(
-                outline(shape.expand(5.0), 22.0, look.softness),
-                Stroke::new(1.5, edge),
-            ));
-        }
-    }
+    // Each place has its own work, and going to another place moves it along (row 59): down
+    // the sidebar is forward.
+    let mut work_ui = ui.new_child(UiBuilder::new().max_rect(work));
+    Pages::new(&d.place)
+        .order(|p: &Place| PLACES.iter().position(|q| q == p).unwrap_or(0) as i64)
+        .id_salt("photophore-gallery-window-work")
+        .show(&mut work_ui, |ui, place| {
+            let (page, _) = ui.allocate_exact_size(
+                egui::vec2(ui.available_width(), work.height()),
+                Sense::hover(),
+            );
+            for (i, &(dx, dy, w, h)) in place_things(*place).iter().enumerate() {
+                let x = if rtl {
+                    page.right() - dx - w
+                } else {
+                    page.left() + dx
+                };
+                let shape =
+                    Rect::from_min_size(pos2(x, page.top() + 98.0 + dy - 110.0), egui::vec2(w, h))
+                        .intersect(page.shrink(8.0));
+                if shape.width() < 40.0 || shape.height() < 40.0 {
+                    continue;
+                }
+                let fill = if i == 1 {
+                    mix(t.surface, t.accent, 0.5)
+                } else {
+                    t.surface
+                };
+                ui.painter().add(Shape::convex_polygon(
+                    outline(shape, 18.0, look.softness),
+                    fill,
+                    Stroke::NONE,
+                ));
+                if i == 1 {
+                    let edge = mix(t.accent, mix(t.accent, Color32::WHITE, 0.3), look.night);
+                    ui.painter().add(Shape::closed_line(
+                        outline(shape.expand(5.0), 22.0, look.softness),
+                        Stroke::new(1.5, edge),
+                    ));
+                }
+            }
+        });
     // The bar of the page and the bar of tools, floating over the work.
     let steps = [say("Shows", "מופעים"), say("Friday night", "ערב שישי")];
     let bar = Rect::from_min_size(bar_span.min, egui::vec2(bar_span.width(), 52.0));

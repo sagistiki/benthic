@@ -136,7 +136,10 @@ fn tabs_slide_the_way_the_tab_moved() {
         h.step();
         h.step();
         let x = h.get_by_label("All the lights").rect().center().x;
-        assert!((x - rest) * sign > 60.0, "{direction:?}: from the next tab's side, far: {x} vs {rest}");
+        assert!(
+            (x - rest) * sign > 60.0,
+            "{direction:?}: from the next tab's side, far: {x} vs {rest}"
+        );
         assert!(
             h.query_by_label("All the cues").is_some(),
             "the old content slides out at the same time"
@@ -148,7 +151,10 @@ fn tabs_slide_the_way_the_tab_moved() {
         h.step();
         h.step();
         let x = h.get_by_label("All the cues").rect().center().x;
-        assert!((x - rest) * sign < -60.0, "{direction:?}: back from the other side: {x} vs {rest}");
+        assert!(
+            (x - rest) * sign < -60.0,
+            "{direction:?}: back from the other side: {x} vs {rest}"
+        );
     }
 }
 

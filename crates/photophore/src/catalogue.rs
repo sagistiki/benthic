@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 50] = [
+static CATALOGUE: [Entry; 51] = [
     e(
         "Row",
         "layout",
@@ -224,8 +224,14 @@ static CATALOGUE: [Entry; 50] = [
     e(
         "Tabs",
         "navigation",
-        "Tabs (Segmented, Raised) over the content of the chosen one; arrows move between them",
+        "Tabs (Segmented, Raised) over the content of the chosen one, which slides the way the tab moved; arrows move between them",
         "Tabs::new(&mut view).tab(View::List, \"List\").tab(View::Grid, \"Grid\").show(ui, |ui, view| {})",
+    ),
+    e(
+        "Pages",
+        "motion",
+        "What a page shows, moving along when it changes: the old page out, the new one in (Shared axis; Slide as the option)",
+        "Pages::new(&place).order(|p| *p as i64).show(ui, |ui, place| {})",
     ),
     e(
         "Breadcrumbs",
@@ -350,6 +356,7 @@ pub fn components_markdown() -> String {
         "overlay",
         "navigation",
         "window",
+        "motion",
     ] {
         out.push_str(&format!("\n## `photophore::{module}`\n\n"));
         for entry in CATALOGUE.iter().filter(|e| e.module == module) {

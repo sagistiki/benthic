@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 76] = [
+const NOT_PIECES: [&str; 84] = [
     // layout
     "Justify",
     "Align",
@@ -88,6 +88,15 @@ const NOT_PIECES: [&str; 76] = [
     "lights_room",
     "resize_edges",
     "place_lights",
+    // motion
+    "Motion",
+    "Spring",
+    "Character",
+    "springs_kept",
+    "spring",
+    "spring_from",
+    "Going",
+    "PagesLook",
 ];
 
 /// Every name a module exports with `pub use`, read from its source.
@@ -97,22 +106,29 @@ fn exported(module: &str) -> Vec<String> {
     if !folder.exists() {
         // A module in one file: its own `pub` items.
         let source = std::fs::read_to_string(src.join(format!("{module}.rs"))).unwrap();
-        return source
-            .lines()
-            .filter_map(|l| {
-                ["pub fn ", "pub struct ", "pub enum "]
-                    .iter()
-                    .find_map(|k| l.strip_prefix(k))
-            })
-            .map(|rest| {
-                rest.split(|c: char| !c.is_alphanumeric() && c != '_')
-                    .next()
-                    .unwrap_or("")
-                    .to_owned()
-            })
-            .collect();
+        let mut names = used_names(&source);
+        names.extend(
+            source
+                .lines()
+                .filter_map(|l| {
+                    ["pub fn ", "pub struct ", "pub enum "]
+                        .iter()
+                        .find_map(|k| l.strip_prefix(k))
+                })
+                .map(|rest| {
+                    rest.split(|c: char| !c.is_alphanumeric() && c != '_')
+                        .next()
+                        .unwrap_or("")
+                        .to_owned()
+                }),
+        );
+        return names;
     }
-    let source = std::fs::read_to_string(&folder).unwrap();
+    used_names(&std::fs::read_to_string(&folder).unwrap())
+}
+
+/// The names a source brings out with `pub use`.
+fn used_names(source: &str) -> Vec<String> {
     let mut names = Vec::new();
     for statement in source.split(';') {
         let Some(at) = statement.find("pub use ") else {
@@ -145,6 +161,7 @@ fn every_component_is_in_the_catalogue() {
         "overlay",
         "navigation",
         "window",
+        "motion",
     ] {
         for name in exported(module) {
             assert!(
@@ -170,6 +187,7 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     use photophore::feedback::*;
     use photophore::icon::*;
     use photophore::layout::*;
+    use photophore::motion::*;
     use photophore::navigation::*;
     use photophore::overlay::*;
     use photophore::surface::Role;
@@ -181,6 +199,12 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
         List,
         Grid,
     }
+    #[derive(Clone, Copy, PartialEq, Eq, Hash)]
+    enum Place {
+        Home,
+        Shows,
+    }
+    let place = Place::Shows;
     let (mut on, mut checked, mut level, mut view) = (true, false, 0.5_f32, View::List);
     let mut name = String::new();
     #[derive(Clone, Copy, PartialEq)]
@@ -335,6 +359,11 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
             .tab(View::List, "List")
             .tab(View::Grid, "Grid")
             .show(ui, |ui, view| {});
+    }
+    {
+        Pages::new(&place)
+            .order(|p| *p as i64)
+            .show(ui, |ui, place| {});
     }
     {
         Breadcrumbs::new(&["Shows", "Friday night"]).show(ui);

@@ -164,3 +164,10 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 - Mac: the system's own lights at the window's left in any language, moved (`place_lights`) to the page bar's middle line and to the sidebar's start line, 12 from the window's left, the system's own spacing between them (Sagi, after running the example); the strip that holds them is the bar's height. The kit leaves them 81 (12, the three buttons' 54, 15 of air). A bar under them starts its row so its inset ends at 81; a sidebar under them starts its content 52 down.
 - Elsewhere: the system's frame off; minimise (a 10-wide line), maximise (a 10 × 10 square; restore two 8 × 8), close (the `close` icon 14), each 46 wide and the bar's height, at the far edge (left in a right-to-left app, close nearest the edge); hover `mix(bg, text, 0.08)`, close red `#e81123` with white. The window resizes from a 5-point band at its edges and 10-point corners.
 
+## Moving between pages: Shared axis (row 59), Slide in tabs (row 60); built in 3a
+
+- `Pages`: a move is one spring of the theme's character (`travel()`), from 0 to 1. Forward goes toward the reading end: by `.going(..)`, else by `.order(..)` (a higher place is forward), else forward.
+- Shared axis: the old page moves 30 toward the reading start and fades by 2q (gone halfway); the new one comes from 30 toward the reading end and shows from q 0.3 (fully at 1). Mirrored in Hebrew.
+- Slide (tabs): both pages the whole width, no fade: the old one out, the new one in from the side of the new tab.
+- The old page is drawn in its own layer that takes no input; the new one takes clicks from the first frame. A change in the first half of a move keeps the page still in sight as the old one.
+- Reduced motion: no move, a crossfade of the same spring.

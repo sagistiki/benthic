@@ -110,7 +110,7 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Toolbar::new().add(ToolButton::new("cursor", "Select").chosen(true)).show(ui, rect)`
 - **`ToolButton`**: A tool as an icon; the one in use tinted with the accent; its label is its tooltip.
   `ToolButton::new("cursor", "Select").chosen(true)`
-- **`Tabs`**: Tabs (Segmented, Raised) over the content of the chosen one; arrows move between them.
+- **`Tabs`**: Tabs (Segmented, Raised) over the content of the chosen one, which slides the way the tab moved; arrows move between them.
   `Tabs::new(&mut view).tab(View::List, "List").tab(View::Grid, "Grid").show(ui, |ui, view| {})`
 - **`Breadcrumbs`**: Where you are, each earlier step a way back; the middle folds into a menu when they do not fit.
   `Breadcrumbs::new(&["Shows", "Friday night"]).show(ui)`
@@ -125,3 +125,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `let viewport = unified(egui::ViewportBuilder::default());`
 - **`Captions`**: Minimize, maximize and close at a bar's far edge where the system's frame is off (not on a Mac); mirrored in a right-to-left app.
   `Captions::new().show(ui, bar)`
+
+## `photophore::motion`
+
+- **`Pages`**: What a page shows, moving along when it changes: the old page out, the new one in (Shared axis; Slide as the option).
+  `Pages::new(&place).order(|p| *p as i64).show(ui, |ui, place| {})`
