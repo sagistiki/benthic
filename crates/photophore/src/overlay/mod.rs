@@ -8,6 +8,7 @@ mod palette;
 mod place;
 mod popover;
 mod select;
+mod sheet;
 
 pub use dialog::{Answer, Dialog};
 pub use menu::{Menu, MenuItem, context_menu, dropdown, menu_id};
@@ -16,6 +17,7 @@ pub use palette::{Command, CommandPalette};
 pub use place::{Side, place};
 pub use popover::{Popover, popover_id};
 pub use select::Select;
+pub use sheet::Sheet;
 
 use egui::emath::TSTransform;
 use egui::{Area, Color32, Context, Id, LayerId, Order, Rect, Response, Sense, Ui};
@@ -216,6 +218,26 @@ pub fn show_floating(
     modal: bool,
     add: impl FnOnce(&mut Ui),
 ) -> Response {
+    show_floating_as(ctx, id, rect, modal, Arrival::Grow, add)
+}
+
+/// How a floating thing arrives (with reduced motion, every one only fades).
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum Arrival {
+    /// Grows from 0.96 about its top middle.
+    Grow,
+    /// Slides in from this far off, sideways (a sheet from the reading end).
+    Slide(f32),
+}
+
+pub(crate) fn show_floating_as(
+    ctx: &Context,
+    id: Id,
+    rect: Rect,
+    modal: bool,
+    arrival: Arrival,
+    add: impl FnOnce(&mut Ui),
+) -> Response {
     let generation = seen(ctx, id, modal);
     let look = crate::theme::look_of(ctx);
     let motion = look.character.arrive();
@@ -268,9 +290,16 @@ pub fn show_floating(
     let transform = if look.reduced_motion || t >= 1.0 {
         TSTransform::IDENTITY
     } else {
-        let s = 0.96 + 0.04 * t.clamp(0.0, 1.0);
-        let pivot = egui::pos2(rect.center().x, rect.top());
-        TSTransform::new(pivot.to_vec2() * (1.0 - s), s)
+        match arrival {
+            Arrival::Grow => {
+                let s = 0.96 + 0.04 * t.clamp(0.0, 1.0);
+                let pivot = egui::pos2(rect.center().x, rect.top());
+                TSTransform::new(pivot.to_vec2() * (1.0 - s), s)
+            }
+            Arrival::Slide(from) => {
+                TSTransform::from_translation(egui::vec2(from * (1.0 - t), 0.0))
+            }
+        }
     };
     ctx.set_transform_layer(layer, transform);
     shown.response

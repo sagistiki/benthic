@@ -308,7 +308,7 @@ impl<'a> Dialog<'a> {
 /// Paints a set line from `start` (its reading side: the right in Hebrew) at `top`, cut at
 /// its far end to `room`, and records it.
 #[allow(clippy::too_many_arguments)]
-fn paint_line(
+pub(super) fn paint_line(
     ui: &Ui,
     line: &SetLine,
     start: f32,
