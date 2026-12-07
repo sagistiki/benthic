@@ -29,6 +29,7 @@ pub enum Page {
     Overlays,
     Window,
     Input,
+    People,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -70,6 +71,7 @@ impl Gallery {
                 (Page::Overlays, "Overlays"),
                 (Page::Window, "Window"),
                 (Page::Input, "Input"),
+                (Page::People, "People"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -94,6 +96,7 @@ impl Gallery {
             Page::Overlays => overlays_page(&mut page, &look),
             Page::Window => window_page(&mut page, &look),
             Page::Input => input_page(&mut page, &look),
+            Page::People => people_page(&mut page, &look),
         }
     }
 
@@ -2027,4 +2030,102 @@ fn input_page(ui: &mut Ui, look: &Look) {
         d.said = f;
     }
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
+}
+
+/// People (rows 39 and 41): avatars at the board's sizes, a group, the team on a card, blob
+/// characters, and an empty state.
+fn people_page(ui: &mut Ui, look: &Look) {
+    use photophore::people::{Avatar, AvatarGroup};
+    use photophore::widgets::{Badge, Tone};
+    let t = &look.tokens;
+    egui::ScrollArea::vertical().show(ui, |ui| {
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "sizes", t.muted);
+        let names = ["Maya", "Noam", "דנה לוי", "Tal Katz"];
+        ui.horizontal(|ui| {
+            for (i, size) in [24.0, 32.0, 40.0, 56.0].into_iter().enumerate() {
+                ui.add(Avatar::of_name(names[i]).size(size).here(i >= 2));
+                ui.add_space(16.0);
+            }
+        });
+        ui.add_space(20.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "a group", t.muted);
+        let team: Vec<Avatar> = ["Maya", "Noam", "דנה לוי", "Tal Katz", "Roni", "Lior", "Gal"]
+            .iter()
+            .map(|n| Avatar::of_name(n))
+            .collect();
+        ui.add(AvatarGroup::new(&team));
+        ui.add_space(20.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "the team", t.muted);
+        let card = Rect::from_min_size(
+            ui.cursor().min,
+            vec2(ui.available_width().min(420.0), 3.0 * 56.0 + 8.0),
+        );
+        photophore::surface::surface(ui, look, card, 20.0, Role::Raised, 0.3);
+        for (i, (name, role, tone, here)) in [
+            ("Maya", "Owner", Tone::Accent, true),
+            ("Noam", "Editor", Tone::Plain, true),
+            ("דנה לוי", "Viewer", Tone::Plain, false),
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            let cy = card.top() + 4.0 + 28.0 + i as f32 * 56.0;
+            let row = Rect::from_min_max(
+                pos2(card.left() + 16.0, cy - 22.0),
+                pos2(card.right() - 16.0, cy + 22.0),
+            );
+            let mut inside = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(row)
+                    .layout(egui::Layout::left_to_right(egui::Align::Center)),
+            );
+            inside.add(Avatar::of_name(name).size(38.0).here(here).on(t.surface));
+            inside.add_space(12.0);
+            inside.vertical(|ui| {
+                ui.add(Text::new(name).style(TextStyle::Label));
+                ui.add(
+                    Text::new(if here { "Here now" } else { "Seen yesterday" })
+                        .style(TextStyle::Caption)
+                        .colour(t.muted),
+                );
+            });
+            inside.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                ui.add(Badge::new(role).tone(tone));
+            });
+            if i < 2 {
+                ui.painter().line_segment(
+                    [
+                        pos2(card.left() + 66.0, cy + 28.0),
+                        pos2(card.right() - 16.0, cy + 28.0),
+                    ],
+                    Stroke::new(1.0, t.line.gamma_multiply(0.7)),
+                );
+            }
+        }
+        ui.allocate_rect(card, Sense::hover());
+        ui.add_space(20.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "blob characters", t.muted);
+        for row in 0..3 {
+            ui.horizontal(|ui| {
+                for col in 0..10 {
+                    ui.add(Avatar::blob(row * 10 + col).size(44.0));
+                    ui.add_space(6.0);
+                }
+            });
+            ui.add_space(6.0);
+        }
+        ui.add_space(20.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "empty", t.muted);
+        ui.allocate_ui(vec2(ui.available_width().min(420.0), 240.0), |ui| {
+            photophore::feedback::EmptyState::new("layers", "No shows yet")
+                .detail("A show holds your cues and lights.")
+                .action("New show", "plus")
+                .show(ui);
+        });
+    });
 }

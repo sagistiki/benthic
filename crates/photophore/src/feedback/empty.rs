@@ -5,7 +5,7 @@ use egui::{Color32, Rect, Sense, Ui, Vec2, WidgetInfo, pos2, vec2};
 
 use crate::palette::mix;
 use crate::surface::{Role, surface};
-use crate::text::{font_at, set_line};
+use crate::text::paint_line_centred;
 use crate::widgets::{Button, ControlSize};
 
 /// `if EmptyState::new("layers", "No shows yet").detail("…").action("New show", "plus").show(ui) { .. }`.
@@ -86,16 +86,15 @@ impl<'a> EmptyState<'a> {
         );
         // The words, each a line in the middle, read aloud.
         let words = |y: f32, text: &str, size: f32, weight: u16, colour: Color32, salt: &str| {
-            let font = font_at(size, weight);
-            let line = set_line(ui.ctx(), text, &font, colour, None);
-            let left = c - line.width / 2.0;
-            let top = rect.top() + y - line.height / 2.0;
-            // (Each run at its own place: a run of spaces keeps its width but is not painted.)
-            for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
-                ui.painter()
-                    .galley(pos2(left + x, top), galley.clone(), colour);
-            }
-            let at = Rect::from_center_size(pos2(c, rect.top() + y), vec2(line.width, line.height));
+            let at = paint_line_centred(
+                ui.painter(),
+                pos2(c, rect.top() + y),
+                text,
+                size,
+                weight,
+                colour,
+                Some(ground),
+            );
             let text = text.to_owned();
             ui.interact(
                 at,

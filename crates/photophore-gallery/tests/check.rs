@@ -22,6 +22,7 @@ fn every_page_passes_the_check() {
         Page::Overlays,
         Page::Window,
         Page::Input,
+        Page::People,
     ];
     let mut all = Vec::new();
     for page in pages {

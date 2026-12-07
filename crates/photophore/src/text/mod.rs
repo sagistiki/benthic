@@ -18,6 +18,7 @@ pub use edit::{Edit, Pin, Stop, Stops, beside, nearest, stops, wrap};
 pub use field::TextField;
 pub use label::Text;
 pub use number::{NumberField, StepperLook};
+pub(crate) use runs::paint_line_centred;
 pub use runs::{DrawRun, SetLine, draw_runs, paint_text, set_line};
 pub use search::SearchField;
 pub use shortcut::ShortcutField;

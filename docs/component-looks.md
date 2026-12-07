@@ -194,3 +194,13 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 - The grip (or the whole row with `.whole_row(true)`) takes the drag. The held row follows the pointer, rises 4, grows 3% (its layer scaled about its middle), its fill 6% toward text, a shadow 6 below and 2 wider at 28% black, radius 10; the lift on the touch spring.
 - The others slide to their places on the travel spring; the held row goes to the place whose top is nearest its own. Letting go settles it there; Escape puts it back.
 - Keyboard: the grip takes focus (the ring round the row); Alt+Up and Alt+Down move the row a place. Screen readers hear "Moved to place 3 of 4" (or the app's `.announce`) for two seconds, and each grip is named "Move" (or the app's `.grip_label`).
+
+## People: Disc (row 39), blob characters (row 41); built in 4a
+
+- `Avatar`: a disc filled `mix(ground, colour, 0.24 by day … 0.34 by night)`; initials at `max(size × 0.36, 9.5)` Strong in `mix(colour, black, 0.4)` by day and `mix(colour, white, 0.45)` by night, deepened (toward black by day, white by night) where they would read under 4.5:1 on the disc. `Avatar::of_name`: the first letters of the first and last words (the first two of one word), the colour one of the eleven from the name (FNV-1a, the approved engine's `seed_of`). The dot of who is here: `max(size × 0.28, 8)`, in a ring of the ground 2 wide, green `0x60d394` (15% deeper by day), at the bottom end (left in Hebrew).
+- `AvatarGroup`: 36 in rings of 40, 26 apart from the reading start, the later over the earlier; "+N" on `mix(ground, text, 0.12)`, four shown by default.
+- Blob characters: the approved engine (`squircle-ui/src/avatar_set.rs`) as marks drawn both as SVG (`blob_svg`) and with tiny-skia (`blob_rgba`), cut to the disc; the same numbers and choices, the face at 1.6, the body large and low; textures kept by seed and size (256).
+
+## Empty state (the board "What follows", row 39); built in 4a
+
+- On a raised card (radius 20, lift 0.3) unless `.card(false)`: a tile 52 (radius 15.6) tinted `mix(ground, accent, 0.15 by day … 0.26 by night)` with the icon at 26; the title 16 Strong at 96, one line 13 muted at 118, the primary button (Medium, at least 126 wide) with its middle 42 under the last line, 16 below it. All words from the app; one line each.

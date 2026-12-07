@@ -5,12 +5,12 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 
 use egui::{
-    Align2, Color32, ColorImage, Context, Id, Pos2, Rect, Response, Sense, TextureHandle,
-    TextureOptions, Ui, Vec2, Widget, WidgetInfo, pos2, vec2,
+    Color32, ColorImage, Context, Id, Pos2, Rect, Response, Sense, TextureHandle, TextureOptions,
+    Ui, Vec2, Widget, WidgetInfo, pos2, vec2,
 };
 
-use crate::palette::{Scheme, mix};
-use crate::text::{font_at, set_line};
+use crate::palette::{Scheme, contrast, mix};
+use crate::text::paint_line_centred;
 use crate::theme::Look;
 
 /// A name, or anything written down, as a number: the same text always gives the same number,
@@ -189,22 +189,31 @@ impl Avatar {
             return;
         }
         let hue = self.colour_of();
-        painter.circle_filled(c, size / 2.0, mix(ground, hue, 0.24 + 0.10 * night));
+        let fill = mix(ground, hue, 0.24 + 0.10 * night);
+        painter.circle_filled(c, size / 2.0, fill);
         let ink = mix(
             mix(hue, Color32::BLACK, 0.4),
             mix(hue, Color32::WHITE, 0.45),
             night,
         );
-        let font = font_at((size * 0.36).max(9.5), 700);
-        let line = set_line(ui.ctx(), &self.initials, &font, ink, None);
-        let left = c.x - line.width / 2.0;
-        for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
-            painter.galley(
-                pos2(left + x, c.y - galley.size().y / 2.0),
-                galley.clone(),
-                ink,
-            );
+        // The board's ink, deepened (toward black by day, white by night) where it would not
+        // read at 4.5:1 on the disc.
+        let toward = mix(Color32::BLACK, Color32::WHITE, night);
+        let mut ink = ink;
+        let mut k = 0.0;
+        while contrast(ink, fill) < 4.5 && k < 1.0 {
+            k += 0.05;
+            ink = mix(ink, toward, k);
         }
+        paint_line_centred(
+            painter,
+            c,
+            &self.initials,
+            (size * 0.36).max(9.5),
+            700,
+            ink,
+            Some(fill),
+        );
         self.paint_here(ui, look, c, ground);
     }
 
@@ -326,12 +335,15 @@ impl Widget for AvatarGroup<'_> {
             ui.painter()
                 .circle_filled(c, size / 2.0, mix(ground, look.tokens.text, 0.12));
             let words = format!("+{more}");
-            ui.painter().text(
+            let plate = mix(ground, look.tokens.text, 0.12);
+            paint_line_centred(
+                ui.painter(),
                 c,
-                Align2::CENTER_CENTER,
                 &words,
-                font_at(size / 3.0, 700),
+                size / 3.0,
+                700,
                 look.tokens.text,
+                Some(plate),
             );
             ui.interact(
                 Rect::from_center_size(c, Vec2::splat(size)),

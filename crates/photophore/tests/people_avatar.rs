@@ -150,3 +150,36 @@ fn avatars_look_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn initials_read_on_every_colour() {
+    use photophore::palette::{Scheme, contrast};
+    for mode in [Mode::Dark, Mode::Light] {
+        let mut h =
+            Harness::builder()
+                .with_size(vec2(600.0, 120.0))
+                .build_ui(move |ui: &mut Ui| {
+                    photophore::install(ui.ctx(), Theme::default().mode(mode));
+                    ui.horizontal(|ui| {
+                        for (_, scheme) in Scheme::PALETTE {
+                            ui.add(Avatar::initials("AB").colour(scheme.colour()).size(24.0));
+                        }
+                    });
+                });
+        h.run();
+        photophore::record::start(&h.ctx);
+        h.run();
+        let lines = photophore::record::take(&h.ctx);
+        assert_eq!(lines.len(), 11, "every avatar's initials are recorded");
+        for line in lines {
+            let under = line.under.expect("the disc under them is known");
+            let c = contrast(line.ink, under);
+            assert!(
+                c >= 4.5,
+                "{mode:?}: {:?} on {:?} reads at {c}",
+                line.ink,
+                under
+            );
+        }
+    }
+}
