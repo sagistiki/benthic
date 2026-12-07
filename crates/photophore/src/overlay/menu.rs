@@ -209,8 +209,11 @@ fn natural_size(ctx: &Context, menu: &Menu) -> Vec2 {
 /// the menu's (no letter jumps, Space is not a pick).
 pub(crate) struct Head<'h> {
     pub height: f32,
-    pub draw: Box<dyn FnOnce(&mut Ui, Rect) + 'h>,
+    pub draw: DrawHead<'h>,
 }
+
+/// What draws a menu's head into its space.
+pub(crate) type DrawHead<'h> = Box<dyn FnOnce(&mut Ui, Rect) + 'h>;
 
 /// Makes row `active` of the open menu `id` the active one (the keyboard's).
 pub(crate) fn set_active(ctx: &Context, id: Id, active: Option<usize>) {
