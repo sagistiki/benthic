@@ -9,6 +9,7 @@ mod number;
 mod runs;
 mod search;
 mod style;
+mod tags;
 
 pub use bidi::{VisualLine, joins_before, mirrored, steers, visual_map};
 pub use date::{Calendar, Date, DatePicker, TimeField, days_in_month};
@@ -19,3 +20,4 @@ pub use number::{NumberField, StepperLook};
 pub use runs::{DrawRun, SetLine, draw_runs, paint_text, set_line};
 pub use search::SearchField;
 pub use style::{TextStyle, install_fonts};
+pub use tags::TagField;

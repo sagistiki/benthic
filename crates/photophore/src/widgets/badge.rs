@@ -219,6 +219,7 @@ pub struct ChipResponse {
 /// A tag, 28 high, that can be removed: `if Chip::new("Techno").removable(true).show(ui).removed { .. }`.
 pub struct Chip<'a> {
     pill: Pill<'a>,
+    remove_name: Option<String>,
 }
 
 impl<'a> Chip<'a> {
@@ -231,6 +232,7 @@ impl<'a> Chip<'a> {
                 icon: None,
                 close: false,
             },
+            remove_name: None,
         }
     }
     pub fn tone(mut self, tone: Tone) -> Self {
@@ -245,6 +247,21 @@ impl<'a> Chip<'a> {
     pub fn removable(mut self, removable: bool) -> Self {
         self.pill.close = removable;
         self
+    }
+
+    /// Its close button's name, instead of "Remove <text>" (for the tag field's app).
+    pub(crate) fn remove_name(mut self, name: String) -> Self {
+        self.remove_name = Some(name);
+        self
+    }
+    /// Its width, at its height.
+    pub(crate) fn width_in(&self, ui: &Ui) -> f32 {
+        self.pill.width(ui)
+    }
+    /// Draws it in `rect` (a body named by its text, its close button under `id`).
+    pub(crate) fn show_in(&self, ui: &mut Ui, id: Id, rect: Rect) -> ChipResponse {
+        let response = ui.interact(rect, id.with("photophore chip body"), Sense::hover());
+        self.draw(ui, id, rect, response)
     }
 
     pub fn show(self, ui: &mut Ui) -> ChipResponse {
@@ -266,7 +283,10 @@ impl<'a> Chip<'a> {
             if state.focus {
                 focus_ring(ui, &look, close.shrink(3.0), close.height() / 2.0);
             }
-            let name = format!("Remove {}", self.pill.text);
+            let name = self
+                .remove_name
+                .clone()
+                .unwrap_or_else(|| format!("Remove {}", self.pill.text));
             r.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, name.clone()));
         }
         ChipResponse { response, removed }
