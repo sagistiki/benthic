@@ -644,6 +644,26 @@ fn close_other_menus(ctx: &Context, keep: Id) {
     }
 }
 
+/// Opens the menu `id` from `opener`, with `active` the row the keyboard starts on; the key
+/// that opened it is used up, so the menu does not also read it; other menus close.
+pub(crate) fn open_menu(ctx: &Context, id: Id, opener: Id, active: Option<usize>) {
+    ctx.input_mut(|i| {
+        for k in [Key::Enter, Key::Space, Key::ArrowDown] {
+            i.consume_key(Modifiers::NONE, k);
+        }
+    });
+    close_other_menus(ctx, id);
+    open_as(ctx, id, Some(opener), Kind::Menu);
+    set_state(
+        ctx,
+        id,
+        State {
+            active,
+            ..State::default()
+        },
+    );
+}
+
 /// A menu under `response` (a button), opened by its click or, while it has the focus,
 /// by Enter, Space or Down. Returns the id of the row picked, on the frame it is picked.
 pub fn dropdown(response: &Response, menu: Menu) -> Option<String> {
@@ -658,19 +678,8 @@ pub fn dropdown(response: &Response, menu: Menu) -> Option<String> {
     if open && response.clicked() && by_pointer {
         close(ctx, id);
     } else if !open && (response.clicked() || by_keys) {
-        // (The key that opened it is used up: the menu does not also read it.)
-        ctx.input_mut(|i| {
-            for k in [Key::Enter, Key::Space, Key::ArrowDown] {
-                i.consume_key(Modifiers::NONE, k);
-            }
-        });
-        close_other_menus(ctx, id);
-        open_as(ctx, id, Some(response.id), Kind::Menu);
-        let mut st = State::default();
-        if !by_pointer {
-            st.active = first(&menu);
-        }
-        set_state(ctx, id, st);
+        let active = if by_pointer { None } else { first(&menu) };
+        open_menu(ctx, id, response.id, active);
     }
     show_menu(ctx, id, response.rect, Side::Below, 8.0, &menu, None)
 }

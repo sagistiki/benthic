@@ -13,6 +13,7 @@ mod tooltip;
 
 pub use badge::{Badge, Chip, ChipResponse, Tone, count_on, tone_colours};
 pub use button::{Button, ButtonRole, IconButton};
+pub(crate) use control::place;
 pub use control::{ControlSize, State, control, focus_ring, hollow, ring_colour};
 pub use divider::Divider;
 pub use segmented::{Segment, Segmented, SegmentedLook, SegmentedSize};

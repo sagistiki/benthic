@@ -4,10 +4,12 @@
 
 mod menu;
 mod place;
+mod select;
 
-pub(crate) use menu::show_menu;
 pub use menu::{Menu, MenuItem, context_menu, dropdown};
+pub(crate) use menu::{open_menu, show_menu};
 pub use place::{Side, place};
+pub use select::Select;
 
 use egui::emath::TSTransform;
 use egui::{Area, Color32, Context, Id, LayerId, Order, Rect, Response, Sense, Ui};
