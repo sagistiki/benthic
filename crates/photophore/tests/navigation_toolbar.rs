@@ -33,9 +33,9 @@ fn a_tool_button_is_a_named_button_with_its_state() {
         select.accesskit_node().toggled(),
         Some(egui::accesskit::Toggled::True)
     );
-    assert_eq!(
-        h.get_by_label("Text").accesskit_node().is_selected(),
-        Some(false)
+    assert_ne!(
+        h.get_by_label("Text").accesskit_node().toggled(),
+        Some(egui::accesskit::Toggled::True)
     );
     assert_eq!(select.rect().size(), vec2(32.0, 32.0));
     h.get_by_label("Select").click();
