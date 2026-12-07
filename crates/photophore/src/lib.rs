@@ -3,6 +3,7 @@
 //! Work in progress: the foundations (colour, shape, motion, theme) come first.
 
 pub mod catalogue;
+pub mod data;
 pub mod feedback;
 pub mod icon;
 pub mod layout;

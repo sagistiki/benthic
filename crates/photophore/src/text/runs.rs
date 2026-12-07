@@ -231,17 +231,40 @@ pub(crate) fn paint_line_centred(
     colour: Color32,
     under: Option<Color32>,
 ) -> Rect {
+    paint_line(
+        painter,
+        centre,
+        Align2::CENTER_CENTER,
+        text,
+        size,
+        weight,
+        colour,
+        under,
+    )
+}
+
+/// The same with the line's corner or edge named by `anchor` at `at`.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn paint_line(
+    painter: &Painter,
+    at: Pos2,
+    anchor: Align2,
+    text: &str,
+    size: f32,
+    weight: u16,
+    colour: Color32,
+    under: Option<Color32>,
+) -> Rect {
     let font = super::font_at(size, weight);
     let line = set_line(painter.ctx(), text, &font, colour, None);
-    let left = centre.x - line.width / 2.0;
-    let top = centre.y - line.height / 2.0;
+    let block = anchor.anchor_size(at, vec2(line.width, line.height));
     // (Each run at its own place: a run of spaces keeps its width but is not painted.)
     for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
-        painter.galley(pos2(left + x, top), galley.clone(), colour);
+        painter.galley(pos2(block.left() + x, block.top()), galley.clone(), colour);
     }
     crate::record::line(
         painter.ctx(),
-        pos2(left, top),
+        block.min,
         &line,
         colour,
         under,
@@ -249,5 +272,5 @@ pub(crate) fn paint_line_centred(
         weight >= 600,
         f32::INFINITY,
     );
-    Rect::from_min_size(pos2(left, top), vec2(line.width, line.height))
+    block
 }
