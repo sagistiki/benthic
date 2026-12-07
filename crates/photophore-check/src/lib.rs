@@ -1,6 +1,8 @@
 //! Renders a screen built with Photophore without a window, in both directions, and reports
 //! what is wrong with it: text that does not read, hit areas too small, spacing off the scale,
-//! text cut short, controls on top of each other, controls without a name.
+//! text cut short, controls on top of each other, controls without a name, and a modal dialog
+//! (a dialog, a sheet, the command palette) open while the focus is not in it. Floating things
+//! are checked when the screen opens them itself.
 //!
 //! ```no_run
 //! let report = photophore_check::check(Default::default(), |ui| {
