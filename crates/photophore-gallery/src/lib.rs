@@ -25,6 +25,7 @@ pub enum Page {
     Components,
     Feedback,
     Overlays,
+    Window,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -64,6 +65,7 @@ impl Gallery {
                 (Page::Components, "Components"),
                 (Page::Feedback, "Feedback"),
                 (Page::Overlays, "Overlays"),
+                (Page::Window, "Window"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -86,6 +88,7 @@ impl Gallery {
             Page::Components => components_page(&mut page, &look),
             Page::Feedback => feedback_page(&mut page, &look),
             Page::Overlays => overlays_page(&mut page, &look),
+            Page::Window => window_page(&mut page, &look),
         }
     }
 
@@ -1205,5 +1208,270 @@ fn overlays_page(ui: &mut Ui, look: &Look) {
     }
     let _ = Answer::Confirm;
     (d.gradient, d.name, d.said) = (gradient, name, said);
+    ui.ctx().data_mut(|data| data.insert_temp(id, d));
+}
+
+/// Where the whole-window page stands.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Place {
+    Home,
+    Shows,
+    Scenes,
+    Lights,
+    Media,
+    Mixer,
+    Timeline,
+}
+
+/// What the whole-window page remembers between frames.
+#[derive(Clone)]
+struct WindowDemo {
+    place: Place,
+    folded: bool,
+    tool: usize,
+    x: String,
+    y: String,
+    level: f32,
+    sync: bool,
+    strobe: bool,
+    gradient: usize,
+}
+
+impl Default for WindowDemo {
+    fn default() -> Self {
+        Self {
+            place: Place::Shows,
+            folded: false,
+            tool: 0,
+            x: "248".into(),
+            y: "96".into(),
+            level: 0.62,
+            sync: true,
+            strobe: false,
+            gradient: 1,
+        }
+    }
+}
+
+/// The window Sagi chose (screen C), built from the kit: the sidebar, the work with the bars
+/// floating over it, and, in a wide window, a column of settings. What belongs to phase 4 (the
+/// inspector's folding, colour swatches, avatars) is not here.
+fn window_page(ui: &mut Ui, look: &Look) {
+    use photophore::layout::Spacer;
+    use photophore::navigation::{Breadcrumbs, Sidebar, ToolButton, ToolSeparator, Toolbar};
+    use photophore::palette::mix;
+    use photophore::widgets::{
+        Button, ButtonRole, ControlSize, Divider, IconButton, Segmented, Slider, Toggle,
+    };
+    let t = look.tokens;
+    let rtl = look.rtl;
+    let say = |english: &'static str, hebrew: &'static str| if rtl { hebrew } else { english };
+    let id = Id::unique("photophore-gallery-window");
+    let mut d = ui
+        .ctx()
+        .data_mut(|data| data.get_temp_mut_or_default::<WindowDemo>(id).clone());
+    let full = ui.max_rect();
+    // The columns, from the reading side: the sidebar, the work, and (wide) the settings.
+    let side_w = if d.folded { 62.0 } else { 236.0 };
+    let props_w = if full.width() - side_w >= 724.0 {
+        276.0
+    } else {
+        0.0
+    };
+    let span = |from: f32, w: f32| {
+        if rtl {
+            Rect::from_min_max(
+                pos2(full.right() - from - w, full.top()),
+                pos2(full.right() - from, full.bottom()),
+            )
+        } else {
+            Rect::from_min_max(
+                pos2(full.left() + from, full.top()),
+                pos2(full.left() + from + w, full.bottom()),
+            )
+        }
+    };
+    let side = span(0.0, side_w);
+    let work = span(side_w, full.width() - side_w - props_w);
+    let props = span(full.width() - props_w, props_w);
+    ui.painter().line_segment(
+        [
+            pos2(full.left(), full.top()),
+            pos2(full.right(), full.top()),
+        ],
+        Stroke::new(1.0, t.line),
+    );
+
+    // The work: a few things on it, one of them chosen.
+    ui.painter().rect_filled(
+        work,
+        0.0,
+        mix(
+            mix(t.bg, Color32::BLACK, 0.04),
+            mix(t.bg, Color32::BLACK, 0.25),
+            look.night,
+        ),
+    );
+    let things = [
+        (60.0, 170.0, 190.0, 130.0),
+        (300.0, 150.0, 170.0, 220.0),
+        (110.0, 350.0, 150.0, 110.0),
+    ];
+    for (i, (dx, dy, w, h)) in things.into_iter().enumerate() {
+        let x = if rtl {
+            work.right() - dx - w
+        } else {
+            work.left() + dx
+        };
+        let shape = Rect::from_min_size(pos2(x, work.top() + dy), egui::vec2(w, h))
+            .intersect(work.shrink(8.0));
+        if shape.width() < 40.0 || shape.height() < 40.0 {
+            continue;
+        }
+        let fill = if i == 1 {
+            mix(t.surface, t.accent, 0.5)
+        } else {
+            t.surface
+        };
+        ui.painter().add(Shape::convex_polygon(
+            outline(shape, 18.0, look.softness),
+            fill,
+            Stroke::NONE,
+        ));
+        if i == 1 {
+            let edge = mix(t.accent, mix(t.accent, Color32::WHITE, 0.3), look.night);
+            ui.painter().add(Shape::closed_line(
+                outline(shape.expand(5.0), 22.0, look.softness),
+                Stroke::new(1.5, edge),
+            ));
+        }
+    }
+    // The bar of the page and the bar of tools, floating over the work.
+    let steps = [say("Shows", "מופעים"), say("Friday night", "ערב שישי")];
+    let bar = Rect::from_min_size(
+        work.min + egui::vec2(14.0, 12.0),
+        egui::vec2(work.width() - 28.0, 48.0),
+    );
+    Toolbar::new()
+        .add(Spacer::fixed(Space::S8))
+        .add(Breadcrumbs::new(&steps))
+        .add(Spacer::grow())
+        .add(ToolButton::new("undo", say("Undo", "ביטול")))
+        .add(ToolButton::new("redo", say("Redo", "חזרה")))
+        .add(ToolButton::new("share", say("Share", "שיתוף")))
+        .add(Spacer::fixed(Space::S8))
+        .add(Button::new(say("Publish", "פרסום")).size(ControlSize::Medium))
+        .show(ui, bar);
+    let tools = [
+        ("cursor", say("Select", "בחירה")),
+        ("text", say("Text", "טקסט")),
+        ("shapes", say("Shapes", "צורות")),
+        ("bezier", say("Curve", "עקומה")),
+    ];
+    let mut tool_bar = Toolbar::new().height(46.0);
+    for (i, (icon, label)) in tools.into_iter().enumerate() {
+        tool_bar = tool_bar.add(ToolButton::new(icon, label).chosen(d.tool == i));
+    }
+    tool_bar
+        .add(ToolSeparator)
+        .add(ToolButton::new(
+            "eyedropper",
+            say("Pick a colour", "דוגם צבע"),
+        ))
+        .add(ToolButton::new("ruler", say("Measure", "מדידה")))
+        .show(
+            ui,
+            Rect::from_center_size(
+                pos2(work.center().x, bar.bottom() + 8.0 + 23.0),
+                egui::vec2(268.0, 46.0),
+            ),
+        );
+
+    // The sidebar.
+    let footer = Row::new()
+        .align(Align::Center)
+        .add(Text::new("Maya").style(TextStyle::Label))
+        .add(Spacer::grow())
+        .add(
+            IconButton::new("settings", say("Settings", "הגדרות"))
+                .role(ButtonRole::Quiet)
+                .size(ControlSize::Small),
+        );
+    {
+        let mut sidebar = Sidebar::new(&mut d.place)
+            .app("waveform", "Noctiluca")
+            .folded(&mut d.folded)
+            .fold_labels(
+                say("Fold the sidebar", "קיפול סרגל הצד"),
+                say("Open the sidebar", "פתיחת סרגל הצד"),
+            )
+            .section(say("Library", "ספרייה"))
+            .row(Place::Home, "home", say("Home", "בית"))
+            .row(Place::Shows, "layers", say("Shows", "מופעים"))
+            .count(24)
+            .row(Place::Scenes, "grid", say("Scenes", "סצנות"))
+            .row(Place::Lights, "bulb", say("Lights", "פנסים"))
+            .row(Place::Media, "music", say("Media", "מדיה"))
+            .section(say("Tools", "כלים"))
+            .row(Place::Mixer, "equalizer", say("Mixer", "מיקסר"))
+            .row(Place::Timeline, "timeline", say("Timeline", "ציר זמן"))
+            .count(3)
+            .footer(footer);
+        Piece::show(&mut sidebar, ui, id.with("sidebar"), side);
+    }
+
+    // The settings, in a wide window: plain sections set off by fine lines.
+    if props_w > 0.0 {
+        let edge = if rtl {
+            props.right() - 0.5
+        } else {
+            props.left() + 0.5
+        };
+        ui.painter().line_segment(
+            [pos2(edge, props.top()), pos2(edge, props.bottom())],
+            Stroke::new(1.0, t.line),
+        );
+        let mut column =
+            ui.new_child(egui::UiBuilder::new().max_rect(props.shrink2(egui::vec2(16.0, 16.0))));
+        Column::new()
+            .gap(Space::S12)
+            .align(Align::Stretch)
+            .add(Text::new(say("Light 12", "פנס 12")).style(TextStyle::Heading))
+            .add(Text::new(say("Moving head", "ראש נע")).colour(t.muted))
+            .add(Divider::new())
+            .add(Text::new(say("Position", "מיקום")).style(TextStyle::Label))
+            .add(
+                Row::new()
+                    .gap(Space::S8)
+                    .add(
+                        TextField::singleline(&mut d.x)
+                            .label("X")
+                            .desired_width(110.0),
+                    )
+                    .add(
+                        TextField::singleline(&mut d.y)
+                            .label("Y")
+                            .desired_width(110.0),
+                    ),
+            )
+            .add(Divider::new())
+            .add(Text::new(say("Intensity", "עוצמה")).style(TextStyle::Label))
+            .add(
+                Slider::new(&mut d.level, 0.0..=1.0)
+                    .length(228.0)
+                    .label(say("Intensity", "עוצמה")),
+            )
+            .add(Divider::new())
+            .add(Text::new(say("Behaviour", "התנהגות")).style(TextStyle::Label))
+            .add(Toggle::new(&mut d.sync).label(say("Sync to the music", "סנכרון למוזיקה")))
+            .add(Toggle::new(&mut d.strobe).label(say("Strobe", "הבהוב")))
+            .add(
+                Segmented::new(&mut d.gradient)
+                    .item(0, say("Mesh", "רשת"))
+                    .item(1, say("Linear", "ליניארי"))
+                    .item(2, say("Aurora", "זוהר")),
+            )
+            .show(&mut column);
+    }
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
 }

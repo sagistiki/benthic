@@ -77,3 +77,18 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Select::new(&mut gradient).option(Gradient::Mesh, "Mesh").option(Gradient::Linear, "Linear")`
 - **`Dialog`**: A question that must be answered (Leading), over a dimmed page; open it with `overlay::open_from(ctx, id, button.id)`.
   `Dialog::new(id).icon("trash").title("Delete this show?").danger(true).confirm("Delete").cancel("Cancel").show(ctx)`
+
+## `photophore::navigation`
+
+- **`Sidebar`**: An app's sidebar (Plain): the app's mark, sections, rows with icons and counts, the chosen row raised; folds to a rail.
+  `Sidebar::new(&mut view).section("Library").row(View::List, "list", "List").show(ui)`
+- **`Toolbar`**: A floating bar over the work (Floating): the bar of the page or a bar of tools; pieces from the reading side.
+  `Toolbar::new().add(ToolButton::new("cursor", "Select").chosen(true)).show(ui, rect)`
+- **`ToolButton`**: A tool as an icon; the one in use tinted with the accent; its label is its tooltip.
+  `ToolButton::new("cursor", "Select").chosen(true)`
+- **`Tabs`**: Tabs (Segmented, Raised) over the content of the chosen one; arrows move between them.
+  `Tabs::new(&mut view).tab(View::List, "List").tab(View::Grid, "Grid").show(ui, |ui, view| {})`
+- **`Breadcrumbs`**: Where you are, each earlier step a way back; the middle folds into a menu when they do not fit.
+  `Breadcrumbs::new(&["Shows", "Friday night"]).show(ui)`
+- **`Tree`**: Folders that open, indented from the reading side; the chosen row raised; the keyboard walks it.
+  `Tree::new(&mut tree, &roots)`

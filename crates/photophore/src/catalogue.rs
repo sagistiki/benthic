@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 29] = [
+static CATALOGUE: [Entry; 35] = [
     e(
         "Row",
         "layout",
@@ -203,6 +203,42 @@ static CATALOGUE: [Entry; 29] = [
         "A question that must be answered (Leading), over a dimmed page; open it with `overlay::open_from(ctx, id, button.id)`",
         "Dialog::new(id).icon(\"trash\").title(\"Delete this show?\").danger(true).confirm(\"Delete\").cancel(\"Cancel\").show(ctx)",
     ),
+    e(
+        "Sidebar",
+        "navigation",
+        "An app's sidebar (Plain): the app's mark, sections, rows with icons and counts, the chosen row raised; folds to a rail",
+        "Sidebar::new(&mut view).section(\"Library\").row(View::List, \"list\", \"List\").show(ui)",
+    ),
+    e(
+        "Toolbar",
+        "navigation",
+        "A floating bar over the work (Floating): the bar of the page or a bar of tools; pieces from the reading side",
+        "Toolbar::new().add(ToolButton::new(\"cursor\", \"Select\").chosen(true)).show(ui, rect)",
+    ),
+    e(
+        "ToolButton",
+        "navigation",
+        "A tool as an icon; the one in use tinted with the accent; its label is its tooltip",
+        "ToolButton::new(\"cursor\", \"Select\").chosen(true)",
+    ),
+    e(
+        "Tabs",
+        "navigation",
+        "Tabs (Segmented, Raised) over the content of the chosen one; arrows move between them",
+        "Tabs::new(&mut view).tab(View::List, \"List\").tab(View::Grid, \"Grid\").show(ui, |ui, view| {})",
+    ),
+    e(
+        "Breadcrumbs",
+        "navigation",
+        "Where you are, each earlier step a way back; the middle folds into a menu when they do not fit",
+        "Breadcrumbs::new(&[\"Shows\", \"Friday night\"]).show(ui)",
+    ),
+    e(
+        "Tree",
+        "navigation",
+        "Folders that open, indented from the reading side; the chosen row raised; the keyboard walks it",
+        "Tree::new(&mut tree, &roots)",
+    ),
 ];
 
 /// Every piece of the kit.
@@ -215,7 +251,15 @@ pub fn components_markdown() -> String {
     let mut out = String::from(
         "# Photophore components\n\nMade from `photophore::catalogue()`; do not edit by hand.\n",
     );
-    for module in ["layout", "text", "icon", "widgets", "feedback", "overlay"] {
+    for module in [
+        "layout",
+        "text",
+        "icon",
+        "widgets",
+        "feedback",
+        "overlay",
+        "navigation",
+    ] {
         out.push_str(&format!("\n## `photophore::{module}`\n\n"));
         for entry in CATALOGUE.iter().filter(|e| e.module == module) {
             out.push_str(&format!(

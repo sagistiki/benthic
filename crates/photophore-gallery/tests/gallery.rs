@@ -30,6 +30,7 @@ fn every_combination_draws() {
         Page::Components,
         Page::Feedback,
         Page::Overlays,
+        Page::Window,
     ];
     for (name, scheme) in Scheme::ALL {
         for finish in [Finish::Soft, Finish::Satin, Finish::Clay] {
@@ -226,6 +227,30 @@ fn the_feedback_page_looks_like_this() {
                 .action("Undo")
                 .seconds(0.0),
         );
+        harness.run_steps(30);
+        harness.snapshot(name);
+        results.extend_harness(&mut harness);
+    }
+    results.unwrap();
+}
+
+#[test]
+fn the_window_page_looks_like_this() {
+    let mut results = SnapshotResults::new();
+    for (mode, direction, name) in [
+        (Mode::Dark, Direction::Ltr, "gallery_window_night_ltr"),
+        (Mode::Light, Direction::Rtl, "gallery_window_day_rtl"),
+    ] {
+        let mut gallery = Gallery {
+            page: Page::Window,
+            theme: Theme::default().mode(mode).direction(direction),
+        };
+        let mut harness = Harness::builder()
+            .with_size(vec2(1280.0, 760.0))
+            .with_pixels_per_point(1.0)
+            .with_max_steps(64)
+            .wgpu()
+            .build_ui(move |ui| gallery.ui(ui));
         harness.run_steps(30);
         harness.snapshot(name);
         results.extend_harness(&mut harness);

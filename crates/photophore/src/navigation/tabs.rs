@@ -38,7 +38,7 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
             tabs,
             look,
         } = self;
-        let mut control = Segmented::new(&mut *current).look(look).as_tabs();
+        let mut control = Segmented::new(&mut *current).look(look).into_tabs();
         for (value, label) in &tabs {
             control = control.item(value.clone(), label);
         }

@@ -82,7 +82,7 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
     }
 
     /// Its segments are tabs (for `navigation::Tabs`).
-    pub(crate) fn as_tabs(self) -> Self {
+    pub(crate) fn into_tabs(self) -> Self {
         Self {
             role: egui::Role::Tab,
             ..self

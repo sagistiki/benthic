@@ -33,6 +33,7 @@ impl<'a> Toolbar<'a> {
             height: 48.0,
         }
     }
+    #[allow(clippy::should_implement_trait)]
     pub fn add(self, piece: impl Piece + 'a) -> Self {
         Self {
             row: self.row.add(piece),

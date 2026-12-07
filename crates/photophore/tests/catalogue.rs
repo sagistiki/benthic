@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 61] = [
+const NOT_PIECES: [&str; 64] = [
     // layout
     "Justify",
     "Align",
@@ -71,6 +71,10 @@ const NOT_PIECES: [&str; 61] = [
     "menu_id",
     "Side",
     "place",
+    // navigation
+    "ToolSeparator",
+    "TreeNode",
+    "TreeState",
 ];
 
 /// Every name a module exports with `pub use`, read from its source.
@@ -103,7 +107,15 @@ fn exported(module: &str) -> Vec<String> {
 #[test]
 fn every_component_is_in_the_catalogue() {
     let names: Vec<&str> = catalogue().iter().map(|e| e.name).collect();
-    for module in ["layout", "text", "icon", "widgets", "feedback", "overlay"] {
+    for module in [
+        "layout",
+        "text",
+        "icon",
+        "widgets",
+        "feedback",
+        "overlay",
+        "navigation",
+    ] {
         for name in exported(module) {
             assert!(
                 names.contains(&name.as_str()) || NOT_PIECES.contains(&name.as_str()),
@@ -128,6 +140,7 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     use photophore::feedback::*;
     use photophore::icon::*;
     use photophore::layout::*;
+    use photophore::navigation::*;
     use photophore::overlay::*;
     use photophore::surface::Role;
     use photophore::text::*;
@@ -146,6 +159,8 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     let mut gradient = Gradient::Mesh;
     let id = egui::Id::unique("example-dialog");
+    let rect = egui::Rect::ZERO;
+    let (mut tree, roots) = (TreeState::default(), Vec::<TreeNode>::new());
     let (bell_centre, unread) = (egui::Pos2::ZERO, 3_u32);
     let piece = || Text::new("a");
     {
@@ -265,6 +280,32 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
     }
     {
         mark(ctx, response.id, Outcome::Good);
+    }
+    {
+        Sidebar::new(&mut view)
+            .section("Library")
+            .row(View::List, "list", "List")
+            .show(ui);
+    }
+    {
+        Toolbar::new()
+            .add(ToolButton::new("cursor", "Select").chosen(true))
+            .show(ui, rect);
+    }
+    {
+        ToolButton::new("cursor", "Select").chosen(true);
+    }
+    {
+        Tabs::new(&mut view)
+            .tab(View::List, "List")
+            .tab(View::Grid, "Grid")
+            .show(ui, |ui, view| {});
+    }
+    {
+        Breadcrumbs::new(&["Shows", "Friday night"]).show(ui);
+    }
+    {
+        Tree::new(&mut tree, &roots);
     }
     {
         Toasts::push(ctx, Toast::good("Show saved"));

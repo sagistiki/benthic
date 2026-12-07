@@ -285,7 +285,12 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                 } => {
                     let row = Rect::from_min_size(pos2(l, y), vec2(r - l, ROW));
                     let rid = id.with(("photophore-sidebar-row", i));
-                    let resp = ui.interact(row, rid, Sense::click());
+                    // (Rows touch: each takes the full 38-point step to the pointer, drawn 36 high.)
+                    let resp = ui.interact(
+                        row.expand2(vec2(0.0, (STEP - ROW) / 2.0)),
+                        rid,
+                        Sense::click(),
+                    );
                     let chosen = *self.chosen == *value;
                     let mut behind = t.bg;
                     if chosen {
@@ -356,7 +361,8 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                     });
                     y += STEP;
                     if matches!(self.entries.get(i + 1), Some(Entry::Section(_))) {
-                        y += 12.0;
+                        // (With the section's title, 32 from row to row: on the scale.)
+                        y += 10.0;
                     }
                 }
             }
@@ -371,13 +377,9 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
                 id.with("photophore-sidebar-footer"),
                 vec2(r - l, rect.height()),
             );
-            let at = Rect::from_min_size(
-                pos2(
-                    if rtl { r - size.x } else { l },
-                    rect.bottom() - 16.0 - size.y,
-                ),
-                size,
-            );
+            // (As wide as the sidebar's inside, so a spacer in it can push to the far end.)
+            let at =
+                Rect::from_min_size(pos2(l, rect.bottom() - 16.0 - size.y), vec2(r - l, size.y));
             footer.show(ui, id.with("photophore-sidebar-footer"), at);
         }
         response
