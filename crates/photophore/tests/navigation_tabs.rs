@@ -99,3 +99,101 @@ fn tabs_with_no_chosen_tab() {
         "its content still shows"
     );
 }
+
+fn stepping(theme: Theme, start: View) -> Harness<'static, View> {
+    Harness::builder()
+        .with_size(vec2(500.0, 300.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            move |ui: &mut Ui, v: &mut View| {
+                photophore::install(ui.ctx(), theme);
+                Tabs::new(v)
+                    .tab(View::Cues, "Cues")
+                    .tab(View::Lights, "Lights")
+                    .tab(View::Notes, "Notes")
+                    .show(ui, |ui, view| {
+                        ui.add(Text::new(match view {
+                            View::Cues => "All the cues",
+                            View::Lights => "All the lights",
+                            View::Notes => "All the notes",
+                            View::Gone => "Nothing chosen",
+                        }));
+                    });
+            },
+            start,
+        )
+}
+
+#[test]
+fn tabs_slide_the_way_the_tab_moved() {
+    for (direction, sign) in [(Direction::Ltr, 1.0), (Direction::Rtl, -1.0)] {
+        let mut h = stepping(Theme::default().direction(direction), View::Cues);
+        h.run();
+        let rest = h.get_by_label("All the cues").rect().center().x;
+        // To the next tab: its content comes from that side, the whole width.
+        h.get_by_label("Lights").click();
+        h.step();
+        h.step();
+        let x = h.get_by_label("All the lights").rect().center().x;
+        assert!((x - rest) * sign > 60.0, "{direction:?}: from the next tab's side, far: {x} vs {rest}");
+        assert!(
+            h.query_by_label("All the cues").is_some(),
+            "the old content slides out at the same time"
+        );
+        h.run();
+        let rest = h.get_by_label("All the lights").rect().center().x;
+        // Back to the first: from the other side.
+        h.get_by_label("Cues").click();
+        h.step();
+        h.step();
+        let x = h.get_by_label("All the cues").rect().center().x;
+        assert!((x - rest) * sign < -60.0, "{direction:?}: back from the other side: {x} vs {rest}");
+    }
+}
+
+#[test]
+fn the_tab_panel_still_has_its_name() {
+    let mut h = stepping(Theme::default(), View::Cues);
+    h.run();
+    h.get_by_label("Notes").click();
+    h.run();
+    let panel = h.get_by_role(Role::TabPanel);
+    assert_eq!(panel.accesskit_node().label().as_deref(), Some("Notes"));
+}
+
+#[test]
+fn tabs_slide_mid_snapshot() {
+    let mut h = Harness::builder()
+        .with_size(vec2(420.0, 160.0))
+        .with_pixels_per_point(2.0)
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .wgpu()
+        .build_ui_state(
+            |ui: &mut Ui, v: &mut View| {
+                photophore::install(ui.ctx(), Theme::default());
+                let look = photophore::look(ui);
+                ui.painter().rect_filled(ui.max_rect(), 0.0, look.tokens.bg);
+                Tabs::new(v)
+                    .tab(View::Cues, "Cues")
+                    .tab(View::Lights, "Lights")
+                    .tab(View::Notes, "Notes")
+                    .show(ui, |ui, view| {
+                        ui.add(Text::new(match view {
+                            View::Cues => "All the cues",
+                            View::Lights => "All the lights",
+                            View::Notes => "All the notes",
+                            View::Gone => "Nothing chosen",
+                        }));
+                    });
+            },
+            View::Cues,
+        );
+    h.run();
+    *h.state_mut() = View::Lights;
+    for _ in 0..4 {
+        h.step();
+    }
+    h.snapshot("tabs_slide_mid");
+}

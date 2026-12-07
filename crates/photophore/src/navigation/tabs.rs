@@ -1,8 +1,9 @@
 //! Tabs (row 27): the Segmented control, Raised by default and Block as the option, as tabs
-//! over the content of the chosen one.
+//! over the content of the chosen one. The content slides the way the tab moved (row 60).
 
 use egui::{Response, Ui, WidgetInfo};
 
+use crate::motion::{Pages, PagesLook};
 use crate::widgets::{Segmented, SegmentedLook};
 
 /// `Tabs::new(&mut view).tab(View::Cues, "Cues").tab(View::Lights, "Lights").show(ui, |ui, view| ..)`.
@@ -32,7 +33,9 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
     }
 
     /// The tabs, and 16 under them the content of the chosen one, in a tab panel named by it.
-    pub fn show(self, ui: &mut Ui, content: impl FnOnce(&mut Ui, &T)) -> Response {
+    /// When the tab changes, the old content slides out and the new one in from the side of
+    /// the new tab, so `content` is called for both while they move.
+    pub fn show(self, ui: &mut Ui, mut content: impl FnMut(&mut Ui, &T)) -> Response {
         let Tabs {
             current,
             tabs,
@@ -44,12 +47,16 @@ impl<'a, T: PartialEq + Clone> Tabs<'a, T> {
         }
         let response = ui.add(control);
         ui.add_space(16.0);
-        let name = tabs
-            .iter()
-            .find(|(v, _)| v == &*current)
-            .map(|(_, l)| l.to_string())
-            .unwrap_or_default();
-        let panel = ui.scope(|ui| content(ui, &*current)).response;
+        let index = tabs.iter().position(|(v, _)| v == &*current);
+        let name = index.map(|i| tabs[i].1.to_string()).unwrap_or_default();
+        let shown = &*current;
+        let panel = Pages::new(&index)
+            .look(PagesLook::Slide)
+            .order(|i: &Option<usize>| i.map_or(-1, |i| i as i64))
+            .id_salt(response.id)
+            .show(ui, |ui, i| {
+                content(ui, i.map(|i| &tabs[i].0).unwrap_or(shown));
+            });
         panel.widget_info(|| WidgetInfo::labeled(egui::Role::TabPanel, true, name.clone()));
         response
     }
