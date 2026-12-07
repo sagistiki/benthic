@@ -15,7 +15,7 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Task 3: Ruling: the panel uses the kit's floating surface (its hairline and shadow at lift 0.9) with the board's fill; the board's own hairline (white 34→8 / black 10→26) is close to the kit's raised one and was not copied separately — a hair's difference at the edge.
 - Task 3: Ruling: the pointer makes a row active only when it moves, so a pointer resting over the menu does not undo the keyboard's choice — none.
 - Task 3: Ruling: tests run the harness with up to 64 steps: the arrival spring settles in about 14 — none.
-- Task 4: Ruling: the select's label is Body 14 (as the text field's text), not the board's 14.5 — one scale with the field beside it — half a point smaller than the board.
+- Task 4: Ruling: the select's label is Body 14 (as the text field's text), not the board's 14.5 — **confirmed by Sagi 7.12 ("14 בסדר")**.
 - Task 4: Ruling: it_reads_from_the_right checks the chosen label's place (14 from the right) instead of the chevrons' centre — the label is what the record sees; the chevrons are drawn by the same mirrored rule — none.
 - Task 4: Ruling: while closed and focused the select shows the kit's focus ring; while open, the Well's 1.5 accent edge — as the text field — none.
 - Task 5: Ruling: the dialog is centred by its height from the last frame (the first frame guesses 200 while it is still fading in from nothing); its content is measured inside its own layer — a first frame placed a little off-centre, unseen at zero opacity.
@@ -27,7 +27,7 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Task 6: Ruling: the catalogue's example matcher ignores a trailing comma before ")" as it ignores spaces, since rustfmt adds one when it splits a call — none.
 - Task 6: Ruling: the gallery's "Right-click here" hint is in the text colour: muted on the hollow read 4.41:1 by day — none.
 - Final: Ruling: "closing by an outside click pulls the focus back" did not reproduce (a_click_elsewhere_keeps_its_focus passed before any change); no code change, the test stays as a guard — a real mouse with press and release on separate frames might still show it.
-- Final: Ruling: the dialog's button gap stays 12, not the board's 10 (the reviewer would exempt the check instead) — two rules of Sagi's meet (exact board, spacing scale); he decides — 2 points.
+- Final: Ruling: the dialog's button gap stays 12, not the board's 10 — **confirmed by Sagi 7.12 ("12 כמו הסולם")**.
 - Final: Ruling: the focus ring on the dialog's cancel shows for pointer users too — left for Sagi's eye — a ring that may look busy.
 
 ### Minor findings left
