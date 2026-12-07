@@ -53,7 +53,7 @@ pub(crate) fn ink_on(fill: Color32) -> Color32 {
 }
 
 /// The text colour of a quiet button: the accent, lightened by night and deepened by day.
-fn accent_text(look: &Look) -> Color32 {
+pub(super) fn accent_text(look: &Look) -> Color32 {
     let a = look.tokens.accent;
     mix(
         mix(a, Color32::BLACK, 0.28),
