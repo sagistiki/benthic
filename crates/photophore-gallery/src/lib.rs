@@ -1253,8 +1253,9 @@ impl Default for WindowDemo {
     }
 }
 
-/// The window Sagi chose (screen C), built from the kit: the sidebar, the work with the bars
-/// floating over it, and, in a wide window, a column of settings. What belongs to phase 4 (the
+/// The window Sagi chose (screen C), built from the kit: the sidebar, the work under the bar of
+/// the page and the bar of tools (Plain, part of the page, since 7.12), and, in a wide window,
+/// a column of settings. What belongs to phase 4 (the
 /// inspector's folding, colour swatches, avatars) is not here.
 fn window_page(ui: &mut Ui, look: &Look) {
     use photophore::layout::Spacer;
@@ -1323,7 +1324,7 @@ fn window_page(ui: &mut Ui, look: &Look) {
         } else {
             work.left() + dx
         };
-        let shape = Rect::from_min_size(pos2(x, work.top() + dy), egui::vec2(w, h))
+        let shape = Rect::from_min_size(pos2(x, work.top() + 98.0 + dy - 110.0), egui::vec2(w, h))
             .intersect(work.shrink(8.0));
         if shape.width() < 40.0 || shape.height() < 40.0 {
             continue;
@@ -1348,12 +1349,9 @@ fn window_page(ui: &mut Ui, look: &Look) {
     }
     // The bar of the page and the bar of tools, floating over the work.
     let steps = [say("Shows", "מופעים"), say("Friday night", "ערב שישי")];
-    let bar = Rect::from_min_size(
-        work.min + egui::vec2(14.0, 12.0),
-        egui::vec2(work.width() - 28.0, 48.0),
-    );
+    let bar = Rect::from_min_size(work.min, egui::vec2(work.width(), 52.0));
     Toolbar::new()
-        .add(Spacer::fixed(Space::S8))
+        .height(52.0)
         .add(Breadcrumbs::new(&steps))
         .add(Spacer::grow())
         .add(ToolButton::new("undo", say("Undo", "ביטול")))
@@ -1381,9 +1379,9 @@ fn window_page(ui: &mut Ui, look: &Look) {
         .add(ToolButton::new("ruler", say("Measure", "מדידה")))
         .show(
             ui,
-            Rect::from_center_size(
-                pos2(work.center().x, bar.bottom() + 8.0 + 23.0),
-                egui::vec2(268.0, 46.0),
+            Rect::from_min_size(
+                pos2(work.left(), bar.bottom()),
+                egui::vec2(work.width(), 46.0),
             ),
         );
 

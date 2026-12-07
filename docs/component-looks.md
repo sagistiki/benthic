@@ -132,9 +132,10 @@ Radio:
 - Count: a solid badge 19 high, `12 + 7 × digits` wide, 10 from the end, fill `mix(bg, text, 0.78)`, the number 11 Strong in `bg`.
 - The footer stands 16 from the bottom.
 
-## Toolbar: Floating (row 35, built in 2b)
+## Toolbar: Plain by default (row 57), Floating as the option (row 35); built in 2b
 
-- A raised floating card (lift 0.6), radius 16 at 48 high (the bar of the page) or 15 at 46 (a bar of tools); its pieces in a row from the reading side, 8 in from each end, on its middle line.
+- Plain: part of the page (its ground `bg`), a 1-point `line` along its bottom, across the work; 52 high for the bar of the page, 46 for a bar of tools; its pieces 24 in from each end (the board's 26, on the scale).
+- Floating: a raised floating card (lift 0.6), radius 16 at 48 high (the bar of the page) or 15 at 46 (a bar of tools); its pieces in a row from the reading side, 8 in from each end, on its middle line.
 - A tool: a 32 × 32 hit area, tools touching, drawn 30 wide, radius 9; the icon 18 `muted`. Under the pointer `mix(surface, text, 0.08)` and the icon in `text`. In use: `mix(surface, accent, 0.26 night / 0.16 day)` and the icon in the accent's text colour (night `mix(accent, white, 0.5)`, day `mix(accent, black, 0.2)`). Its label is its tooltip and its name.
 - Between groups: a 1-point `line` 20 high in a 12-wide slot. Before the main button: 8.
 

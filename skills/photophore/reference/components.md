@@ -82,7 +82,7 @@ Made from `photophore::catalogue()`; do not edit by hand.
 
 - **`Sidebar`**: An app's sidebar (Plain): the app's mark, sections, rows with icons and counts, the chosen row raised; folds to a rail.
   `Sidebar::new(&mut view).section("Library").row(View::List, "list", "List").show(ui)`
-- **`Toolbar`**: A floating bar over the work (Floating): the bar of the page or a bar of tools; pieces from the reading side.
+- **`Toolbar`**: A bar across the top of the work (Plain, part of the page; Floating as the option): the bar of the page or a bar of tools; pieces from the reading side.
   `Toolbar::new().add(ToolButton::new("cursor", "Select").chosen(true)).show(ui, rect)`
 - **`ToolButton`**: A tool as an icon; the one in use tinted with the accent; its label is its tooltip.
   `ToolButton::new("cursor", "Select").chosen(true)`

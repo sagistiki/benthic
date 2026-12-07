@@ -10,5 +10,5 @@ mod tree;
 pub use breadcrumbs::Breadcrumbs;
 pub use sidebar::Sidebar;
 pub use tabs::Tabs;
-pub use toolbar::{ToolButton, ToolSeparator, Toolbar};
+pub use toolbar::{ToolButton, ToolSeparator, Toolbar, ToolbarLook};
 pub use tree::{Tree, TreeNode, TreeState};

@@ -5,7 +5,7 @@ use egui::{Rect, Ui, pos2, vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, SnapshotResults};
 use photophore::layout::{Space, Spacer};
-use photophore::navigation::{ToolButton, ToolSeparator, Toolbar};
+use photophore::navigation::{ToolButton, ToolSeparator, Toolbar, ToolbarLook};
 use photophore::theme::{Direction, Mode, Theme};
 use photophore::widgets::Button;
 
@@ -46,6 +46,7 @@ fn a_tool_button_is_a_named_button_with_its_state() {
 
 fn bar<'a>() -> Toolbar<'a> {
     Toolbar::new()
+        .look(ToolbarLook::Floating)
         .add(ToolButton::new("cursor", "A").chosen(true))
         .add(ToolButton::new("text", "B"))
         .add(ToolSeparator)
@@ -131,6 +132,7 @@ fn toolbar_looks_like_this() {
                 let rtl = look.rtl;
                 let say = |en: &'static str, he: &'static str| if rtl { he } else { en };
                 Toolbar::new()
+                    .look(ToolbarLook::Floating)
                     .add(Spacer::fixed(Space::S8))
                     .add(photophore::text::Text::new(say(
                         "Shows › Friday night",
@@ -147,6 +149,7 @@ fn toolbar_looks_like_this() {
                     )
                     .show(ui, Rect::from_min_size(pos2(12.0, 12.0), vec2(536.0, 48.0)));
                 Toolbar::new()
+                    .look(ToolbarLook::Floating)
                     .height(46.0)
                     .add(ToolButton::new("cursor", say("Select", "בחירה")).chosen(true))
                     .add(ToolButton::new("text", say("Text", "טקסט")))
@@ -161,6 +164,91 @@ fn toolbar_looks_like_this() {
                     .show(
                         ui,
                         Rect::from_center_size(pos2(280.0, 96.0), vec2(250.0, 46.0)),
+                    );
+            });
+        h.run();
+        h.snapshot(name);
+        results.extend_harness(&mut h);
+    }
+    results.unwrap();
+}
+
+#[test]
+fn the_default_toolbar_is_plain_part_of_the_page() {
+    assert_eq!(ToolbarLook::default(), ToolbarLook::Plain);
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let mut h = Harness::builder()
+            .with_max_steps(64)
+            .with_size(vec2(500.0, 120.0))
+            .build_ui(move |ui| {
+                photophore::install(ui.ctx(), Theme::default().direction(direction));
+                Toolbar::new()
+                    .height(52.0)
+                    .add(ToolButton::new("cursor", "A"))
+                    .add(Spacer::grow())
+                    .add(ToolButton::new("ruler", "B"))
+                    .show(ui, Rect::from_min_size(pos2(0.0, 20.0), vec2(500.0, 52.0)));
+            });
+        h.run();
+        let (a, b) = (h.get_by_label("A").rect(), h.get_by_label("B").rect());
+        if direction == Direction::Rtl {
+            assert!(
+                (a.right() - 476.0).abs() < 0.5,
+                "24 in from the right: {a:?}"
+            );
+            assert!((b.left() - 24.0).abs() < 0.5, "{b:?}");
+        } else {
+            assert!((a.left() - 24.0).abs() < 0.5, "24 in: {a:?}");
+            assert!((b.right() - 476.0).abs() < 0.5, "{b:?}");
+        }
+        assert!((a.center().y - 46.0).abs() < 0.5, "on its middle line");
+    }
+}
+
+#[test]
+fn the_plain_toolbar_looks_like_this() {
+    let mut results = SnapshotResults::new();
+    for (mode, direction, name) in [
+        (Mode::Dark, Direction::Ltr, "toolbar_plain_night"),
+        (Mode::Light, Direction::Rtl, "toolbar_plain_day_rtl"),
+    ] {
+        let mut h = Harness::builder()
+            .with_max_steps(64)
+            .with_size(vec2(560.0, 120.0))
+            .with_pixels_per_point(2.0)
+            .wgpu()
+            .build_ui(move |ui| {
+                photophore::install(ui.ctx(), Theme::default().mode(mode).direction(direction));
+                let look = photophore::look(ui);
+                ui.painter().rect_filled(ui.max_rect(), 0.0, look.tokens.bg);
+                let rtl = look.rtl;
+                let say = |en: &'static str, he: &'static str| if rtl { he } else { en };
+                let full = ui.max_rect();
+                Toolbar::new()
+                    .height(52.0)
+                    .add(photophore::navigation::Breadcrumbs::new(&[
+                        "Shows",
+                        "Friday night",
+                    ]))
+                    .add(Spacer::grow())
+                    .add(ToolButton::new("undo", say("Undo", "ביטול")))
+                    .add(ToolButton::new("redo", say("Redo", "חזרה")))
+                    .add(ToolButton::new("share", say("Share", "שיתוף")))
+                    .add(Spacer::fixed(Space::S8))
+                    .add(
+                        Button::new(say("Publish", "פרסום"))
+                            .size(photophore::widgets::ControlSize::Medium),
+                    )
+                    .show(ui, Rect::from_min_size(full.min, vec2(full.width(), 52.0)));
+                Toolbar::new()
+                    .height(46.0)
+                    .add(ToolButton::new("cursor", say("Select", "בחירה")).chosen(true))
+                    .add(ToolButton::new("text", say("Text", "טקסט")))
+                    .add(ToolSeparator)
+                    .add(ToolButton::new("ruler", say("Measure", "מדידה")))
+                    .show(
+                        ui,
+                        Rect::from_min_size(full.min + vec2(0.0, 52.0), vec2(full.width(), 46.0)),
                     );
             });
         h.run();

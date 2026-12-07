@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 64] = [
+const NOT_PIECES: [&str; 65] = [
     // layout
     "Justify",
     "Align",
@@ -73,6 +73,7 @@ const NOT_PIECES: [&str; 64] = [
     "place",
     // navigation
     "ToolSeparator",
+    "ToolbarLook",
     "TreeNode",
     "TreeState",
 ];

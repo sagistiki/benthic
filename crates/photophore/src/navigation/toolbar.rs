@@ -1,8 +1,23 @@
-//! The toolbar, as Floating (row 35): the bar of the page and the bar of tools are raised
-//! cards that float over the work. In them, tools are icons; the one in use is tinted with the
-//! accent, the one under the pointer washed.
+//! The toolbar: Plain by default (part of the page, a fine line under it; Sagi's choice of
+//! 7.12, row 57), Floating as the option (raised cards over the work, row 35). In them, tools
+//! are icons; the one in use is tinted with the accent, the one under the pointer washed.
 
 use egui::{Color32, Id, Rect, Response, Stroke, Ui, Vec2, Widget, WidgetInfo, pos2, vec2};
+
+/// How a toolbar stands.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
+pub enum ToolbarLook {
+    /// Part of the page, a fine line under it; its pieces 24 in from each end.
+    #[default]
+    Plain,
+    /// A raised card floating over the work; its pieces 8 in.
+    Floating,
+}
+
+/// The ground a toolbar's tools stand on, while it draws them.
+fn ground_key() -> Id {
+    Id::unique("photophore-tool-ground")
+}
 
 use crate::icon::Icon;
 use crate::layout::{Align, Piece, Row, Space};
@@ -16,6 +31,7 @@ use crate::widgets::{control, focus_ring, tooltip};
 pub struct Toolbar<'a> {
     row: Row<'a>,
     height: f32,
+    look: ToolbarLook,
 }
 
 impl Default for Toolbar<'_> {
@@ -28,9 +44,10 @@ impl<'a> Toolbar<'a> {
     pub fn new() -> Self {
         Self {
             row: Row::new()
-                .padding_xy(Space::S8, Space::None)
+                .padding_xy(Space::S24, Space::None)
                 .align(Align::Center),
             height: 48.0,
+            look: ToolbarLook::Plain,
         }
     }
     #[allow(clippy::should_implement_trait)]
@@ -40,7 +57,19 @@ impl<'a> Toolbar<'a> {
             ..self
         }
     }
-    /// Its height: 48 for the bar of the page (the default), 46 for a bar of tools.
+    /// Plain (the default) or Floating.
+    pub fn look(self, look: ToolbarLook) -> Self {
+        let inset = match look {
+            ToolbarLook::Plain => Space::S24,
+            ToolbarLook::Floating => Space::S8,
+        };
+        Self {
+            row: self.row.padding_xy(inset, Space::None),
+            look,
+            ..self
+        }
+    }
+    /// Its height: 48 by default (52 for a plain bar of the page), 46 for a bar of tools.
     pub fn height(self, height: f32) -> Self {
         Self { height, ..self }
     }
@@ -57,9 +86,27 @@ impl Piece for Toolbar<'_> {
     }
     fn show(&mut self, ui: &mut Ui, id: Id, rect: Rect) {
         let look = crate::look(ui);
-        let radius = if rect.height() <= 46.5 { 15.0 } else { 16.0 };
-        floating(ui, &look, rect, radius, Role::Surface, 0.6);
+        let t = look.tokens;
+        let ground = match self.look {
+            ToolbarLook::Plain => {
+                ui.painter().rect_filled(rect, 0.0, t.bg);
+                ui.painter().line_segment(
+                    [
+                        pos2(rect.left(), rect.bottom() - 0.5),
+                        pos2(rect.right(), rect.bottom() - 0.5),
+                    ],
+                    Stroke::new(1.0, t.line),
+                );
+                t.bg
+            }
+            ToolbarLook::Floating => {
+                let radius = if rect.height() <= 46.5 { 15.0 } else { 16.0 };
+                floating(ui, &look, rect, radius, Role::Surface, 0.6).fill
+            }
+        };
+        ui.ctx().data_mut(|d| d.insert_temp(ground_key(), ground));
         Piece::show(&mut self.row, ui, id.with("photophore-toolbar-row"), rect);
+        ui.ctx().data_mut(|d| d.remove::<Color32>(ground_key()));
     }
 }
 
@@ -98,7 +145,10 @@ impl<'a> ToolButton<'a> {
             let look = crate::look(ui);
             let t = &look.tokens;
             let cell = rect.shrink(1.0);
-            let ground = t.surface;
+            let ground = ui
+                .ctx()
+                .data(|d| d.get_temp::<Color32>(ground_key()))
+                .unwrap_or(t.surface);
             let (behind, ink) = if self.chosen {
                 (
                     Some(mix(ground, t.accent, 0.16 + (0.26 - 0.16) * look.night)),

@@ -62,6 +62,7 @@ Every look in Photophore is chosen by Sagi from rendered options. This file reco
 | 54 | 2026-12-07 | File drop | 1 Dashed, 2 Well, 3 The page | **Dashed**: a dashed hollow with an icon; a file over it turns the dashes to the accent | `photophore/crates/photophore-gallery/options/drop_*.png` |
 | 55 | 2026-12-07 | Shortcut recorder | 1 Chips, 2 Keycaps, 3 Plain | **Keycaps**: the keys as small raised keycaps in a Well | `photophore/crates/photophore-gallery/options/shortcut_*.png` |
 | 56 | 2026-12-07 | Window frame | 1 Plain, 2 Unified, 3 Floating | **Unified**: no title strip; the page's toolbar is the title bar (the Mac's buttons at the left in any language; Windows' mirrored in a right-to-left app) | `photophore/crates/photophore-gallery/options/frame_*.png` |
+| 57 | 2026-12-07 | Toolbar, again (after seeing the whole window built) | Plain, Floating | **Plain is the default**: the bar of the page and the bar of tools are part of the page, a fine line under each, across the work. Floating (row 35) stays in the kit as the option. His words: "נראלי אני קצת מתחרט על הקטע שזה מרחף כחלק מהסט plain אשמח גם שתעדכן בעיצוב ברירת מחדל את זה שיהיה" | `crates/photophore-gallery/tests/snapshots/gallery_window_*.png` |
 
 Rows 6, 7 and 8 are superseded by row 10: the engine-made Blue, Violet, Yellow, Bordeaux, Turquoise and Pastel sets are gone.
 

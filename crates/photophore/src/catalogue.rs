@@ -212,7 +212,7 @@ static CATALOGUE: [Entry; 35] = [
     e(
         "Toolbar",
         "navigation",
-        "A floating bar over the work (Floating): the bar of the page or a bar of tools; pieces from the reading side",
+        "A bar across the top of the work (Plain, part of the page; Floating as the option): the bar of the page or a bar of tools; pieces from the reading side",
         "Toolbar::new().add(ToolButton::new(\"cursor\", \"Select\").chosen(true)).show(ui, rect)",
     ),
     e(
