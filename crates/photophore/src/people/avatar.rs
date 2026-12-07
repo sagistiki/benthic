@@ -1,8 +1,12 @@
 //! A person as a disc: initials on a tint of their colour (Disc, row 39), a dot for who is
 //! here now, and a group drawn one over the other with how many more.
 
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+
 use egui::{
-    Align2, Color32, Pos2, Rect, Response, Sense, Ui, Vec2, Widget, WidgetInfo, pos2, vec2,
+    Align2, Color32, ColorImage, Context, Id, Pos2, Rect, Response, Sense, TextureHandle,
+    TextureOptions, Ui, Vec2, Widget, WidgetInfo, pos2, vec2,
 };
 
 use crate::palette::{Scheme, mix};
@@ -43,6 +47,48 @@ pub struct Avatar {
     size: f32,
     here: bool,
     ground: Option<Color32>,
+    /// A blob character (row 41) instead of initials.
+    blob: Option<u64>,
+}
+
+/// Most blob textures kept at once; the least recently drawn go first.
+const BLOBS: usize = 256;
+
+#[derive(Default)]
+struct Blobs {
+    kept: HashMap<(u64, u32), (TextureHandle, u64)>,
+    tick: u64,
+}
+
+fn blob_texture(ctx: &Context, seed: u64, side: u32) -> Option<TextureHandle> {
+    let shared = ctx.data_mut(|d| {
+        d.get_temp_mut_or_default::<Arc<Mutex<Blobs>>>(Id::unique("photophore-blob-textures"))
+            .clone()
+    });
+    let mut t = shared.lock().ok()?;
+    t.tick += 1;
+    let tick = t.tick;
+    if let Some((handle, used)) = t.kept.get_mut(&(seed, side)) {
+        *used = tick;
+        return Some(handle.clone());
+    }
+    let rgba = super::blob_rgba(seed, side);
+    let image = ColorImage::from_rgba_premultiplied([side as usize, side as usize], &rgba);
+    let handle = ctx.load_texture(
+        format!("photophore-blob-{seed:x}-{side}"),
+        image,
+        TextureOptions::LINEAR,
+    );
+    t.kept.insert((seed, side), (handle.clone(), tick));
+    if t.kept.len() > BLOBS {
+        let mut by_age: Vec<((u64, u32), u64)> =
+            t.kept.iter().map(|(k, (_, u))| (*k, *u)).collect();
+        by_age.sort_by_key(|(_, u)| *u);
+        for (old, _) in by_age.into_iter().take(t.kept.len() - BLOBS) {
+            t.kept.remove(&old);
+        }
+    }
+    Some(handle)
 }
 
 impl Avatar {
@@ -55,6 +101,23 @@ impl Avatar {
             size: 32.0,
             here: false,
             ground: None,
+            blob: None,
+        }
+    }
+    /// A blob character made from a number: always the same one for the same number.
+    pub fn blob(seed: u64) -> Self {
+        Self {
+            blob: Some(seed),
+            name: "Avatar".to_owned(),
+            ..Self::initials("")
+        }
+    }
+    /// A blob character from a name: the same name keeps its face.
+    pub fn blob_of(name: &str) -> Self {
+        Self {
+            blob: Some(seed_of(name)),
+            name: name.to_owned(),
+            ..Self::initials("")
         }
     }
     /// A person by name: the initials and the colour come from it, always the same.
@@ -110,6 +173,21 @@ impl Avatar {
         let painter = ui.painter();
         let size = self.side();
         let night = look.night;
+        if let Some(seed) = self.blob {
+            let side = (size * ui.ctx().pixels_per_point())
+                .round()
+                .clamp(1.0, 1024.0) as u32;
+            if let Some(texture) = blob_texture(ui.ctx(), seed, side) {
+                painter.image(
+                    texture.id(),
+                    Rect::from_center_size(c, Vec2::splat(size)),
+                    Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+                    Color32::WHITE,
+                );
+            }
+            self.paint_here(ui, look, c, ground);
+            return;
+        }
         let hue = self.colour_of();
         painter.circle_filled(c, size / 2.0, mix(ground, hue, 0.24 + 0.10 * night));
         let ink = mix(
@@ -125,6 +203,12 @@ impl Avatar {
             x += galley.size().x;
             painter.galley(at, galley.clone(), ink);
         }
+        self.paint_here(ui, look, c, ground);
+    }
+
+    /// The green dot of who is here now, at the bottom end.
+    fn paint_here(&self, ui: &Ui, look: &Look, c: Pos2, ground: Color32) {
+        let (painter, size, night) = (ui.painter(), self.side(), look.night);
         if self.here {
             let d = (size * 0.28).max(8.0);
             let off = size / 2.0 - d * 0.36;
