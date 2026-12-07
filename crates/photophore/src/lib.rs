@@ -16,6 +16,7 @@ pub mod surface;
 pub mod text;
 pub mod theme;
 pub mod widgets;
+pub mod window;
 
 use theme::{Look, Theme};
 
