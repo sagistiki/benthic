@@ -6,6 +6,7 @@ mod dialog;
 mod menu;
 mod palette;
 mod place;
+mod popover;
 mod select;
 
 pub use dialog::{Answer, Dialog};
@@ -13,6 +14,7 @@ pub use menu::{Menu, MenuItem, context_menu, dropdown, menu_id};
 pub(crate) use menu::{open_menu, show_menu};
 pub use palette::{Command, CommandPalette};
 pub use place::{Side, place};
+pub use popover::{Popover, popover_id};
 pub use select::Select;
 
 use egui::emath::TSTransform;
