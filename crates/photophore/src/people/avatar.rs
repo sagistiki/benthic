@@ -197,11 +197,13 @@ impl Avatar {
         );
         let font = font_at((size * 0.36).max(9.5), 700);
         let line = set_line(ui.ctx(), &self.initials, &font, ink, None);
-        let mut x = c.x - line.width / 2.0;
-        for (_, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
-            let at = pos2(x, c.y - galley.size().y / 2.0);
-            x += galley.size().x;
-            painter.galley(at, galley.clone(), ink);
+        let left = c.x - line.width / 2.0;
+        for (x, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
+            painter.galley(
+                pos2(left + x, c.y - galley.size().y / 2.0),
+                galley.clone(),
+                ink,
+            );
         }
         self.paint_here(ui, look, c, ground);
     }
