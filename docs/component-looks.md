@@ -171,3 +171,18 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 - Slide (tabs): both pages the whole width, no fade: the old one out, the new one in from the side of the new tab.
 - The old page is drawn in its own layer that takes no input; the new one takes clicks from the first frame. A change in the first half of a move keeps the page still in sight as the old one.
 - Reduced motion: no move, a crossfade of the same spring.
+- (3a leftovers, fixed in 3b) The leaving page is inert: disabled so it takes no click, focus, key or scroll, hidden from screen readers, and the kit's controls keep their look there. A page takes only the width its content needs.
+
+## Swiping back and forward: Follow (row 61); built in 3b
+
+- `Pages::with_history(&mut place)` keeps sixteen pages back and ahead. Going to the page before is a move back; to the one after it, forward; to any other, forward (and what was ahead is let go). `.going` and `.order` still decide first.
+- A swipe: two fingers on the trackpad (egui's `scroll_source` Trackpad, or Unknown where the system does not say), over the pages, a scroll at least 1.5 times more across than up or down, that nothing under the pointer used (an inner scroll area that can still move takes it). Toward the reading end is back. A scroll that starts as something else stays something else; a swipe takes the whole scroll (and its momentum) until the fingers lift.
+- Follow: the top page (the leaving one going back, the arriving one going forward) moves the whole width with the fingers, on a sheet of the theme's background (`.backing(..)` for pages on a surface); the page under it waits 30 back and under black at 35%, both easing to nothing as it shows. Mirrored in Hebrew.
+- Letting go past half the width, or a throw faster than 800 points a second the same way, finishes on the travel spring from where and how fast the fingers left it (the app's page is set then); otherwise it springs back. Reduced motion: a crossfade, no move.
+
+## Dragging to reorder: Lift (row 62); built in 3b
+
+- `Reorder::new(&mut items)`: each row a card 32 high at least (content plus 6 above and below), radius 8, fill the surface mixed 3% toward text, a 1-point line, 6 between rows; the grip icon (14) 16 from the start, the content from 34. Mirrored in Hebrew.
+- The grip (or the whole row with `.whole_row(true)`) takes the drag. The held row follows the pointer, rises 4, grows 3% (its layer scaled about its middle), its fill 6% toward text, a shadow 6 below and 2 wider at 28% black, radius 10; the lift on the touch spring.
+- The others slide to their places on the travel spring; the held row goes to the place whose top is nearest its own. Letting go settles it there; Escape puts it back.
+- Keyboard: the grip takes focus (the ring round the row); Alt+Up and Alt+Down move the row a place. Screen readers hear "Moved to place 3 of 4" (or the app's `.announce`) for two seconds, and each grip is named "Move" (or the app's `.grip_label`).

@@ -6,7 +6,7 @@
 use eframe::egui::{
     self, Align2, Color32, Id, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2,
 };
-use photophore::layout::{Align, Column, Egui, Item, Piece, Row, Space, Spacer, Stack};
+use photophore::layout::{Align, Column, Egui, Item, Piece, Reorder, Row, Space, Spacer, Stack};
 use photophore::motion::{Character, Pages, spring, spring_from};
 use photophore::palette::{DAY_PAGE, Scheme, Strength, TONE_STEPS, contrast, own_step};
 use photophore::shape::{Softness, outline};
@@ -406,6 +406,47 @@ fn motion_page(ui: &mut Ui, look: &Look) {
             t.text.gamma_multiply(opacity.clamp(0.0, 1.0)),
         );
     }
+    // Pages with a history: open one, then two fingers on the trackpad pull it back (row 61).
+    ui.add_space(20.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+    caption(ui, rect.left_top(), "swipe back", t.muted);
+    let kept = Id::unique("gallery-swipe-page");
+    let mut page: usize = ui.ctx().data(|d| d.get_temp(kept)).unwrap_or(0);
+    let mut open = None;
+    Pages::with_history(&mut page)
+        .id_salt("gallery-swipe")
+        .show(ui, |ui, p| {
+            ui.add(Text::new(["Shows", "Friday night", "Encore"][*p]).style(TextStyle::Title));
+            ui.add_space(8.0);
+            if *p < 2
+                && ui
+                    .add(photophore::widgets::Button::secondary("Open"))
+                    .clicked()
+            {
+                open = Some(*p + 1);
+            }
+        });
+    if let Some(p) = open {
+        page = p;
+    }
+    ui.ctx().data_mut(|d| d.insert_temp(kept, page));
+    // A list to reorder: drag a row by its grip, or Alt and the arrows (row 62).
+    ui.add_space(20.0);
+    let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+    caption(ui, rect.left_top(), "reorder", t.muted);
+    let kept = Id::unique("gallery-reorder");
+    let mut cues: Vec<&'static str> = ui
+        .ctx()
+        .data(|d| d.get_temp(kept))
+        .unwrap_or_else(|| vec!["Opening", "Lights up", "Drop", "Encore"]);
+    ui.allocate_ui(vec2(ui.available_width().min(420.0), 200.0), |ui| {
+        Reorder::new(&mut cues)
+            .id_salt("gallery-reorder")
+            .show(ui, |ui, cue| {
+                ui.add(Text::new(cue));
+            });
+    });
+    ui.ctx().data_mut(|d| d.insert_temp(kept, cues));
 }
 
 /// The nine lines every text change is read against.

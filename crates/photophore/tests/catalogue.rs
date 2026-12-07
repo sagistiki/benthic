@@ -205,6 +205,7 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
         Shows,
     }
     let place = Place::Shows;
+    let mut cues = vec!["Opening", "Drop"];
     let (mut on, mut checked, mut level, mut view) = (true, false, 0.5_f32, View::List);
     let mut name = String::new();
     #[derive(Clone, Copy, PartialEq)]
@@ -364,6 +365,9 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
         Pages::new(&place)
             .order(|p| *p as i64)
             .show(ui, |ui, place| {});
+    }
+    {
+        Reorder::new(&mut cues).show(ui, |ui, cue| {});
     }
     {
         Breadcrumbs::new(&["Shows", "Friday night"]).show(ui);

@@ -22,9 +22,27 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - The tab panel no longer held its content (AccessKit): `the_tab_panel_holds_its_content`.
 - Two `Pages` without a salt shared one state and never settled: `two_pages_without_a_salt_keep_apart`.
 
-### Deferred minors
+### Deferred minors (all fixed at the start of 3b)
 
-- From no chosen tab to a tab, the leaving page shows the new tab's content (`Tabs` has no value for "none").
-- `Pages` takes the whole width it is given, so `Tabs` inside `ui.horizontal` takes the rest of the row.
-- During a move the old page is still in AccessKit and can take keyboard focus (clicks go through it); a shortcut read inside the page's closure fires for both pages.
-- No test checks that two copies of one page (the same widgets) raise no id warning and both answer.
+- From no chosen tab to a tab, the leaving page showed the new tab's content: it now draws nothing (`from_no_tab_the_leaving_page_shows_nothing_new`).
+- `Pages` took the whole width it was given: it now takes what its content needs (`pages_in_a_row_take_only_their_width`).
+- The old page was in AccessKit, could take keyboard focus, and heard shortcuts: it is now inert (`the_old_page_takes_no_keyboard_focus`, `screen_readers_do_not_read_the_old_page`, `a_shortcut_read_in_a_page_fires_once`).
+- No test checked two copies of one page: `two_copies_of_one_page_raise_no_id_warning` (each copy has its own ids, no warning, the new one answers).
+
+## 3b: swiping between pages, dragging to reorder (7.12)
+
+- Leftovers: Ruling: the leaving page is a disabled Ui tagged inert; the kit's controls read the tag and keep their look, but plain egui widgets in a leaving page show egui's disabled look while it leaves — a short grey flash on plain egui pages.
+- Leftovers: Ruling: the two-copies test cannot be made to fail by giving both pages the same salt (egui's own unique ids already keep them apart); it guards the outcome, not the salt — none.
+- Task 1: Ruling: the history is `Pages::with_history(&mut page)`, not the design's `.history(true)`: a swipe must set the app's page, so the container needs it mutable — the name differs from the design document.
+- Task 1: Ruling: the way of a move is decided by `.going`, then `.order`, then the history, then forward — an app that gives an order and a history gets the order's way on a "back".
+- Task 2: Ruling: a Follow move draws both pages in the page's own layer (the one under first); Shared axis and Slide keep the old page's layer over the page's — none seen.
+- Task 2: Ruling: the top page of a swipe gets a sheet of the theme's background so it covers the page under it (the board's pages were cards); `.backing(colour)` for pages on a surface — pages on a surface that do not set it show a background-coloured sheet while swiped.
+- Task 2: Ruling: a scroll whose source the system does not name (`Unknown`, outside macOS) counts as fingers — a sideways mouse wheel there can swipe pages.
+- Task 2: Ruling: a scroll that starts as something else (up and down, an inner area's, toward no page) stays something else for its whole length — scrolling an inner area to its end and going on does not swipe in the same gesture.
+- Task 2: Ruling: a throw is 800 points a second, from a speed smoothed by half each frame (a still frame halves it) — a throw that stops before letting go springs back.
+- Task 3: Ruling: `Reorder` draws each row as the board's card with its grip; the app draws only the row's content, laid in a row (from the reading side), centred by its height the frame before — content wanting a column needs its own `ui.vertical`.
+- Task 3: Ruling: the held row goes to the place whose top is nearest its own (a row held still where it was stays there) — none.
+- Task 3: Ruling: the lift's 3% is a layer scale, which AccessKit's rects do not show; the test measures the painted card — none.
+- Task 4: Ruling: the words of a move are said after a drag too, not only after Alt and the arrows — none.
+- Task 4: Ruling: the grip takes clicks (so it can take the focus); a click on it does nothing else — none.
+- Task 5: Ruling: no gallery test of the new Motion examples beyond the gallery's own render check — a fault only in the gallery's wiring would go unseen.

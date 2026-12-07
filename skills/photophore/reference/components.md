@@ -10,6 +10,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Column::new().gap(Space::S16).padding(Space::S24).add(a).add(b).show(ui)`
 - **`Stack`**: Children one over the other, aligned.
   `Stack::new().align(Align::Center, Align::Center).add(back).add(front)`
+- **`Reorder`**: Rows the user drags into a new order by their grip (Lift); Alt and the arrows move the focused one, and screen readers hear where it went.
+  `Reorder::new(&mut cues).show(ui, |ui, cue| {})`
 - **`Spacer`**: Room that grows; `Spacer::fixed(Space::S8)` for a fixed space from the scale.
   `Spacer::grow()`
 - **`Egui`**: Any plain egui widget inside a Photophore container.
@@ -128,5 +130,5 @@ Made from `photophore::catalogue()`; do not edit by hand.
 
 ## `photophore::motion`
 
-- **`Pages`**: What a page shows, moving along when it changes: the old page out, the new one in (Shared axis; Slide as the option).
+- **`Pages`**: What a page shows, moving along when it changes: the old page out, the new one in (Shared axis; Slide as the option); with a history (`Pages::with_history`), two fingers on the trackpad swipe back and forward (Follow).
   `Pages::new(&place).order(|p| *p as i64).show(ui, |ui, place| {})`
