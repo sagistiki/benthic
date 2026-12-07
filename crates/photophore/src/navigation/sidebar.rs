@@ -18,6 +18,8 @@ use crate::widgets::{piece_in_hollow, tooltip};
 const WIDTH: f32 = 236.0;
 const RAIL: f32 = 62.0;
 const ROW: f32 = 36.0;
+/// Under the Mac's lights, the content starts one page-bar height down.
+const LIGHTS_STRIP: f32 = 52.0;
 const STEP: f32 = 38.0;
 const ROW_RADIUS: f32 = 10.5;
 
@@ -41,6 +43,7 @@ pub struct Sidebar<'a, T: PartialEq + Clone> {
     footer: Option<Box<dyn Piece + 'a>>,
     labels: (&'a str, &'a str),
     search: Option<(&'a mut String, &'a str)>,
+    title_bar: bool,
 }
 
 fn font(size: f32, strong: bool) -> FontId {
@@ -62,6 +65,7 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
             footer: None,
             labels: ("Fold the sidebar", "Open the sidebar"),
             search: None,
+            title_bar: false,
         }
     }
     /// The app's mark (an icon on the accent) and its name, at the top.
@@ -93,6 +97,11 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
     }
     /// Whether it is folded to a rail; the button beside the app's name folds it, and the
     /// app's mark opens it again.
+    /// Part of the window's title bar (Unified): its top drags the window, and at the window's
+    /// top-left on a Mac its content starts under the lights (one page-bar height down).
+    pub fn title_bar(self, title_bar: bool) -> Self {
+        Self { title_bar, ..self }
+    }
     pub fn folded(self, folded: &'a mut bool) -> Self {
         Self {
             folded: Some(folded),
@@ -156,6 +165,23 @@ impl<'a, T: PartialEq + Clone> Sidebar<'a, T> {
         // A span `w` wide, `from` in from the start side.
         let at = |from: f32, w: f32| if rtl { r - from - w } else { l + from };
         let mut y = rect.top() + 16.0;
+        if self.title_bar {
+            let screen = ui.ctx().content_rect();
+            let at_top = rect.top() <= screen.top() + 0.5;
+            let lights = crate::window::lights_room(ui.ctx());
+            let under_lights = at_top && lights > 0.0 && rect.left() < screen.left() + lights;
+            if at_top {
+                // (Its top drags the window, behind what stands there.)
+                let strip = if under_lights { LIGHTS_STRIP } else { 16.0 };
+                crate::window::drag_area(
+                    ui,
+                    Rect::from_x_y_ranges(rect.x_range(), rect.top()..=rect.top() + strip),
+                );
+            }
+            if under_lights {
+                y = rect.top() + LIGHTS_STRIP;
+            }
+        }
         if let Some((icon, name)) = self.app {
             let mark = if folded {
                 Rect::from_center_size(pos2(rect.center().x, y + 15.0), Vec2::splat(30.0))

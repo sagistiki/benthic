@@ -33,6 +33,8 @@ pub struct Toolbar<'a> {
     row: Row<'a>,
     height: f32,
     look: ToolbarLook,
+    inset: f32,
+    title_bar: bool,
 }
 
 impl Default for Toolbar<'_> {
@@ -49,6 +51,8 @@ impl<'a> Toolbar<'a> {
                 .align(Align::Center),
             height: 48.0,
             look: ToolbarLook::Plain,
+            inset: 24.0,
+            title_bar: false,
         }
     }
     #[allow(clippy::should_implement_trait)]
@@ -67,8 +71,15 @@ impl<'a> Toolbar<'a> {
         Self {
             row: self.row.padding_xy(inset, Space::None),
             look,
+            inset: inset.points(),
             ..self
         }
+    }
+    /// The window's title bar (Unified): it drags the window, a double click maximises it; at
+    /// the window's top-left on a Mac it leaves the lights their room, and at its far top
+    /// corner elsewhere it holds the window's buttons.
+    pub fn title_bar(self, title_bar: bool) -> Self {
+        Self { title_bar, ..self }
     }
     /// Its height: 48 by default (52 for a plain bar of the page), 46 for a bar of tools.
     pub fn height(self, height: f32) -> Self {
@@ -105,11 +116,44 @@ impl Piece for Toolbar<'_> {
                 floating(ui, &look, rect, radius, Role::Surface, 0.6).fill
             }
         };
+        // The title bar: the drag behind the pieces, and room for the window's buttons.
+        let mut room = rect;
+        let mut captions = false;
+        if self.title_bar {
+            crate::window::drag_area(ui, rect);
+            let screen = ui.ctx().content_rect();
+            let at_top = rect.top() <= screen.top() + 0.5;
+            let lights = crate::window::lights_room(ui.ctx());
+            if at_top && lights > 0.0 && rect.left() < screen.left() + lights {
+                // (The lights at the window's left in any language; the row's own inset
+                // stands after them.)
+                room.min.x = room.min.x.max(screen.left() + lights - self.inset);
+            }
+            let far = if look.rtl {
+                rect.left() <= screen.left() + 0.5
+            } else {
+                rect.right() >= screen.right() - 0.5
+            };
+            if at_top && lights == 0.0 && far {
+                captions = true;
+                if look.rtl {
+                    room.min.x += CAPTIONS;
+                } else {
+                    room.max.x -= CAPTIONS;
+                }
+            }
+        }
         ui.ctx().data_mut(|d| d.insert_temp(ground_key(), ground));
-        Piece::show(&mut self.row, ui, id.with("photophore-toolbar-row"), rect);
+        Piece::show(&mut self.row, ui, id.with("photophore-toolbar-row"), room);
         ui.ctx().data_mut(|d| d.remove::<Color32>(ground_key()));
+        if captions {
+            crate::window::Captions::new().show(ui, rect);
+        }
     }
 }
+
+/// Windows' three buttons at the far edge of a title bar.
+const CAPTIONS: f32 = 3.0 * 46.0;
 
 /// A tool as an icon: `ToolButton::new("cursor", "Select").chosen(true)`. Its label is its name
 /// for screen readers and its tooltip.
