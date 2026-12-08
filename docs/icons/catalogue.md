@@ -138,7 +138,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | opacity | Opacity / layer transparency field | opacity, transparency, alpha | a rounded square holding a 3 by 3 checkerboard, alternate cells filled | blend-mode |
 | pattern | Pattern fill / pattern overlay | pattern, hatch, texture fill | a rounded square filled with four diagonal hatch lines | gradient-linear |
 | contrast | Contrast slider; new adjustment layer (Photoshop's half circle) | contrast, adjustment, tone | a circle, its left half filled | `sun` |
-| exposure | Exposure slider (Lightroom, Photoshop, Blender colour management) | exposure, EV, stops | a rounded square split by a diagonal, a plus in the top-left half and a minus in the filled bottom-right half | contrast |
+| exposure | Exposure slider (Lightroom, Photoshop, Blender colour management) | exposure, ev, stops | a rounded square split by a diagonal, a plus in the top-left half and a minus in the filled bottom-right half | contrast |
 | levels | Levels adjustment | levels, input, black point | a histogram silhouette, three small triangles below it at left, middle and right | curves, histogram |
 | curves | Curves / Tone curve | curves, tone curve, rgb curve | a rounded square with faint centre lines and an S-curve from bottom-left to top-right | levels |
 | histogram | Histogram panel | histogram, distribution, tones | a filled mountain silhouette on a base line, two peaks | levels, `chart` |
@@ -151,7 +151,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | aspect-ratio | Crop aspect ratio / constrain proportions | aspect ratio, ratio, proportions | a wide rounded rectangle with an inner L-bracket at top-left and another at bottom-right | `crop` |
 | panorama | Photo merge: panorama | panorama, wide, stitch | a wide frame whose top and bottom edges bow inward, a mountain line inside | `image` |
 | aperture | Lens blur / depth of field / aperture (f-stop) | aperture, iris, lens, f-stop, bokeh | a circle with six blades meeting in a hexagonal opening | `camera`, camera-3d |
-| liquify | Liquify filter / persona | liquify, push, swirl, distort | a spiral swirl curling inward from the outside, three turns | warp |
+| liquify | Liquify filter / persona | liquify, push, forward warp, distort | forward warp: a brush ring with a chevron pushing three lines to the right where it passes | warp |
 | lasso | Lasso selection tool (L / Q) | lasso, freehand select | a loose closed loop outline, a short tail and a small knot at the bottom | marquee, `select` |
 | lasso-polygon | Polygonal lasso | polygonal lasso, straight select | a closed loop made of five straight segments, a small node at each corner | lasso |
 | marquee | Rectangular marquee tool (M) | marquee, rectangle select | a dashed rectangle outline | marquee-ellipse, `select` |
@@ -165,18 +165,18 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | brush-size | Brush size control in the options bar | brush size, diameter, tip | three filled circles of growing size in a row | brush-hardness, stroke-weight |
 | brush-hardness | Brush hardness / softness | hardness, soft edge, feather | a solid circle at left, a circle with a soft dotted edge at right | brush-size |
 | pen-pressure | Tablet pressure controls size / opacity | pressure, tablet, stylus | a stylus pen at 45°, two small arcs under its tip | brush, `edit` |
-| white-balance | White balance menu and its picker in the Basic / Light panel (Lightroom, Camera Raw, Capture One) | white balance, WB, temperature, tint | a rounded square holding the letters WB | exposure, `thermometer` |
+| white-balance | White balance menu and its picker in the Basic / Light panel (Lightroom, Camera Raw, Capture One) | white balance, wb, temperature, tint | a rounded square holding the letters WB | exposure, `thermometer` |
 | colour-grade | Colour grading wheels: shadows, midtones, highlights (Lightroom Color Grading, Resolve primaries) | colour grading, wheels, split toning, lift gamma gain | three small circles in a row, each with a dot set off its centre in a different direction | `colour-wheel`, saturation |
 | invert | Invert adjustment (Ctrl+I), invert mask | invert, negative, reverse colours | a circle, its left half filled with a small hollow circle inside it, its right half empty with a small filled circle inside it | contrast |
 | quick-select | Quick Selection tool (W) in Photoshop's selection group | quick select, brush select, paint selection | a round brush tip with a dashed circle around it, a short dashed trail behind it | lasso, select-subject |
 | lasso-magnetic | Magnetic Lasso, third tool in the lasso group | magnetic lasso, edge snap | the lasso loop with a small horseshoe magnet at the end of its tail | lasso, lasso-polygon, `magnet` |
-| refine-edge | Select and Mask / Refine edge button in the selection options bar | refine edge, select and mask, hair, edge | a dashed circle, short hair-like strokes sprouting along its right side | layer-mask |
+| refine-edge | Select and Mask / Refine edge button in the selection options bar | refine edge, select and mask, smooth edge, edge | a circle whose left half is jagged pixel steps and right half a smooth arc | layer-mask |
 | sponge | Sponge tool (saturate / desaturate) in the dodge group | sponge, saturate, desaturate | a rounded block seen at a slant, four small holes on its face | dodge, burn |
 | patch-tool | Patch tool in the healing group: drag a selection onto a clean area | patch, repair area, content aware move | a dashed blob at left, an arrow to a solid copy of the blob at right | healing, clone-stamp |
 | generative-fill | Generative Fill / Generative Remove in the contextual task bar (Photoshop, Lightroom) | generative fill, ai fill, remove, content aware | a dashed rectangle with a sparkle inside it | select-subject, `sparkles` |
 | red-eye | Red eye correction tool in Lightroom's tool strip and Photoshop's healing group | red eye, pet eye, eye fix | an eye shape with a small crosshair over its pupil | healing, `eye` |
 | preset | Presets panel (Lightroom), Styles (Capture One), filter presets in a photo app | preset, look, filter, style | a small picture frame with a mountain line, a slider track under it with its knob near the right | `sliders` |
-| lut | Colour lookup / LUT picker (Photoshop Color Lookup, Resolve LUT browser) | LUT, look up table, cube, look | a cube whose front face is split into a 2 by 2 grid, one cell filled | colour-grade, material |
+| lut | Colour lookup / LUT picker (Photoshop Color Lookup, Resolve LUT browser) | lut, look up table, cube, look | a cube whose front face is split into a 2 by 2 grid, one cell filled | colour-grade, material |
 | clipping | Show highlight and shadow clipping (J) on a histogram | clipping, clipped highlights, blown out, crushed | a rounded square with a small filled triangle in its top-left corner and another in its top-right corner | histogram |
 | smart-object | Convert to Smart Object; the badge on a layer thumbnail | smart object, linked, embedded, non destructive | a rounded square with a small page (folded corner) in its lower-right corner | layer-add |
 | gradient-reflected | Reflected gradient type (Photoshop's five gradient types) | reflected gradient, mirror gradient | a rounded square, solid at a vertical centre band, fading in bands to empty at the left and right edges | gradient-linear, gradient-diamond |

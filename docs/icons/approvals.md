@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector
+Worlds done: Design and vector; Colour, paint and photo
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -16,5 +16,5 @@ Worlds done: Design and vector
 | Design 6 | 2026-12-08 | token, style, instance-detach, instance-swap, absolute-position, tidy-up, isolate, section, select-same, blend-steps, rasterize, image-trace | — | all 12 |
 | Paint 1 | 2026-12-08 | brush, paint-bucket, airbrush, smudge, blur, sharpen, dodge, burn, sponge, clone-stamp, healing, patch-tool, red-eye, gradient-linear, gradient-radial, gradient-angular, gradient-diamond, gradient-reflected, fill-stroke, swatches, palette | paint-bucket (the handle did not meet the rim; option 3: tipped, paint spilling over the lip) | all 21 |
 | Paint 2 | 2026-12-08 | blend-mode, opacity, pattern, contrast, exposure, levels, curves, histogram, saturation, vignette, grain, denoise, compare, straighten, aspect-ratio, panorama, aperture | — | all 17 |
-| Paint 3 | 2026-12-08 | lasso, lasso-polygon, lasso-magnetic, marquee, marquee-ellipse, quick-select, select-subject, symmetry, generative-fill, layer-mask, mask-linear, mask-radial | refine-edge and liquify (did not look right or fit their meaning; redrawn as options) | 12 of 14 |
+| Paint 3 | 2026-12-08 | lasso, lasso-polygon, lasso-magnetic, marquee, marquee-ellipse, quick-select, select-subject, symmetry, generative-fill, layer-mask, mask-linear, mask-radial | refine-edge (option 3: jagged pixel steps turning smooth), liquify (option 7: a brush ring pushing three lines) | all 14 |
 | Paint 4 | 2026-12-08 | layer-add, layer-merge, brush-size, brush-hardness, pen-pressure, white-balance, colour-grade, invert, preset, lut, clipping, smart-object | — | all 12 |

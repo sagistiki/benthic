@@ -52,19 +52,6 @@ fn half_disc(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
     soft(&pts, 0.4, true)
 }
 
-/// A spiral from `r0` to `r1` over `turns`, starting at angle `a0` degrees.
-fn spiral(r0: f32, r1: f32, turns: f32, a0: f32) -> Vec<(f32, f32)> {
-    let n = (turns * 40.0) as usize;
-    (0..=n)
-        .map(|i| {
-            let t = i as f32 / n as f32;
-            let a = (a0 + 360.0 * turns * t).to_radians();
-            let r = r0 + (r1 - r0) * t;
-            (r * a.cos(), r * a.sin())
-        })
-        .collect()
-}
-
 /// An ellipse of `n` points.
 fn ellipse(cx: f32, cy: f32, rx: f32, ry: f32, n: usize) -> Vec<(f32, f32)> {
     (0..n)
@@ -635,7 +622,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
         icon(
             "exposure",
             Paint,
-            &["exposure", "EV", "stops"],
+            &["exposure", "ev", "stops"],
             vec![
                 fill(soft(&[(9.0, -9.0), (9.0, 9.0), (-9.0, 9.0)], 3.6, true)),
                 frame(),
@@ -933,33 +920,46 @@ pub(crate) fn icons() -> Vec<IconDef> {
         icon(
             "refine-edge",
             Paint,
-            &["refine edge", "select and mask", "hair", "edge"],
+            &["refine edge", "select and mask", "smooth edge", "edge"],
             {
-                // A head and shoulders selected in dashes, loose hairs crossing the selection.
-                let mut parts = dashed(&ring(-1.6, -1.6, 4.4), 7, 0.5);
-                parts.extend(dashed(&arc(-1.6, 10.2, 7.6, 205.0, 335.0), 4, 0.5));
-                for (a, end) in [
-                    (-110.0_f32, (2.0, -9.6)),
-                    (-75.0, (6.2, -8.6)),
-                    (-40.0, (9.0, -5.0)),
-                ] {
-                    let t = a.to_radians();
-                    let start = (-1.6 + 4.4 * t.cos(), -1.6 + 4.4 * t.sin());
-                    let mid = ((start.0 + end.0) / 2.0 - 1.4, (start.1 + end.1) / 2.0 - 1.2);
-                    parts.push(quad(start, mid, end, 0.0, 1.0));
-                }
-                parts
+                // Jagged pixel steps on the left half of a circle, a smooth edge on the right.
+                let mut pts = vec![
+                    (0.0, 8.4),
+                    (-5.0, 8.4),
+                    (-5.0, 5.0),
+                    (-8.4, 5.0),
+                    (-8.4, -5.0),
+                    (-5.0, -5.0),
+                    (-5.0, -8.4),
+                    (0.0, -8.4),
+                ];
+                pts.extend(arc(0.0, 0.0, 8.4, -90.0, 90.0).into_iter().skip(1));
+                pts.pop();
+                vec![outline(soft(&pts, 0.6, true))]
             },
         ),
         icon(
             "liquify",
             Paint,
-            &["liquify", "push", "swirl", "distort"],
-            vec![Part {
-                points: spiral(9.0, 1.0, 2.4, 180.0),
-                closed: false,
-                kind: Kind::Line,
-            }],
+            &["liquify", "push", "forward warp", "distort"],
+            {
+                // Forward warp: a brush ring pushes three lines to the right where it passes.
+                let push = |y: f32, k: f32| k * (-(y / 3.6) * (y / 3.6)).exp();
+                let n = 24;
+                let ys: Vec<f32> = (0..=n).map(|i| -8.8 + 17.6 * i as f32 / n as f32).collect();
+                let mut parts = vec![
+                    outline(ring(-5.6, 0.0, 2.8)),
+                    head((-0.6, 0.0), (1.0, 0.0), 1.3),
+                ];
+                for (x0, k) in [(1.6, 3.6), (5.2, 2.6), (8.6, 1.4)] {
+                    parts.push(Part {
+                        points: ys.iter().map(|&y| (x0 + push(y, k) - k, y)).collect(),
+                        closed: false,
+                        kind: Kind::Line,
+                    });
+                }
+                parts
+            },
         ),
         icon(
             "symmetry",
@@ -1098,7 +1098,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
         icon(
             "white-balance",
             Paint,
-            &["white balance", "WB", "temperature", "tint"],
+            &["white balance", "wb", "temperature", "tint"],
             vec![
                 outline(rrect(-9.0, -7.0, 18.0, 14.0, 2.8)),
                 bend(
@@ -1211,7 +1211,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
         icon(
             "lut",
             Paint,
-            &["LUT", "look up table", "cube", "look"],
+            &["lut", "look up table", "cube", "look"],
             vec![
                 outline(soft(
                     &[

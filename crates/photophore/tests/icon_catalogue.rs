@@ -96,10 +96,16 @@ fn done_worlds_are_whole() {
         .lines()
         .find_map(|l| l.strip_prefix("Worlds done:"))
         .unwrap_or("")
-        .split(',')
-        .filter_map(|w| {
-            let w = w.trim();
-            Group::ALL.iter().copied().find(|g| g.title() == w)
+        // Semicolons: some world titles have commas in them.
+        .split(';')
+        .map(str::trim)
+        .filter(|w| !w.is_empty())
+        .map(|w| {
+            Group::ALL
+                .iter()
+                .copied()
+                .find(|g| g.title() == w)
+                .unwrap_or_else(|| panic!("\"{w}\" under Worlds done is not a world"))
         })
         .collect();
     let drawn: HashSet<&str> = all().iter().map(|d| d.name).collect();
