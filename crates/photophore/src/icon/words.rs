@@ -307,7 +307,11 @@ pub(crate) const OLD: &[(&str, Group, &[&str])] = &[
     ("flow", Code, &["nodes", "workflow", "graph", "node editor"]),
     ("keyframe", Video, &["keyframe", "animation", "key"]),
     ("qr", Commerce, &["qr code", "scan", "code"]),
-    ("robot", Ai, &["bot", "ai", "automation"]),
+    (
+        "robot",
+        Ai,
+        &["bot", "ai", "automation", "agent", "autonomous", "automate"],
+    ),
     ("flask", Code, &["test", "experiment", "beta", "lab"]),
     ("timeline", Video, &["timeline", "tracks", "sequence"]),
     // Rig

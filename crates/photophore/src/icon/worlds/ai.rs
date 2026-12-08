@@ -301,23 +301,6 @@ pub(crate) fn icons() -> Vec<IconDef> {
             }
             parts
         }),
-        icon("agent", Ai, &["agent", "autonomous", "automate", "task"], {
-            let robot = vec![
-                line(&[(0.0, -4.6), (0.0, -7.6)]),
-                body(ring(0.0, -8.4, 1.5)),
-                body(rrect(-7.2, -4.6, 14.4, 12.4, 3.2)),
-                of_kind(ring(-3.0, 0.4, 1.35), true, Kind::CutDot),
-                of_kind(ring(3.0, 0.4, 1.35), true, Kind::CutDot),
-                cut(line(&[(-2.0, 4.4), (2.0, 4.4)])),
-            ];
-            let mut parts = placed(robot, 0.74, -2.4, -2.0);
-            let r = 2.8;
-            let (s, c) = 20.0_f32.to_radians().sin_cos();
-            parts.push(clear(ring(5.6, 5.6, 4.2)));
-            parts.push(of_kind(arc(5.6, 5.6, r, 70.0, 340.0), false, Kind::Line));
-            parts.push(arrow_head((5.6 + r * c, 5.6 - r * s), (-s, -c), 1.7));
-            parts
-        }),
         icon(
             "assistant",
             Ai,

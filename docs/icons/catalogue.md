@@ -616,7 +616,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | fixture-group | A group in the group pool, or "Store group" for a selection of fixtures | fixture group, group pool, selection | three dots (fixtures) in a row inside a dashed rounded frame | group |
 | pixel-map | The pixel mapper or matrix (MagicQ Pixel Mapper, QLC+ RGB Matrix, grandMA Bitmap) over a grid of LED cells | pixel map, matrix, rgb matrix, bitmap | a 4×4 grid of round dots, the dots in one diagonal band filled | led-bar, pixel-tube |
 
-## 21. AI and generation (20)
+## 21. AI and generation (19)
 
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
@@ -634,9 +634,8 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | text-to-video | The "Text to video" mode tab (Runway, Firefly Video, Kling, Veo) | text to video, generate video, t2v | a capital T at the upper left, a curved arrow down to a small frame holding a play triangle at the lower right | text-to-image, image-to-video |
 | image-to-video | The "Image to video" or "Animate image" mode: a still becomes a clip | image to video, animate, i2v, motion | a small image frame at the upper left, a curved arrow down to a small frame holding a play triangle at the lower right | text-to-video |
 | text-to-speech | "Generate voiceover" or "Text to speech" on a caption or text clip (CapCut, Descript, ElevenLabs) | text to speech, tts, voiceover, read aloud | a capital T at the upper left, a curved arrow down to three short sound bars at the lower right | user-voice, transcript |
-| model | The model picker in a generation panel ("Model: Firefly Image 4", Flux, SDXL), or the models page in settings | model, llm, checkpoint, ai model | a small neural network: two input nodes, three hidden nodes and two outputs, all joined by lines | agent, `chip` |
-| agent | "Agent mode" in an assistant's composer, or the list of agents that carry out tasks in the app on their own | agent, autonomous, automate, task | the `robot` head with a small circular arrow badge at its lower right | `robot`, assistant |
-| assistant | "Ask AI": opens the assistant panel or chat in the app | assistant, ask ai, copilot, ai chat | a speech bubble holding a sparkle | `chat`, chat-plus, agent |
+| model | The model picker in a generation panel ("Model: Firefly Image 4", Flux, SDXL), or the models page in settings | model, llm, checkpoint, ai model | a small neural network: two input nodes, three hidden nodes and two outputs, all joined by lines | `robot`, `chip` |
+| assistant | "Ask AI": opens the assistant panel or chat in the app | assistant, ask ai, copilot, ai chat | a speech bubble holding a sparkle | `chat`, chat-plus, `robot` |
 | rewrite | "Rewrite" or "Improve writing" on selected text in a text panel, caption or comment box | rewrite, improve, rephrase, magic write | two short text lines, a pencil across the lower right, a sparkle above it | `edit`, summarize |
 | summarize | "Summarize" on a long transcript, a comment thread or a board of sticky notes (FigJam, Premiere, Notion) | summarize, tl;dr, digest, recap | three long text lines at the top, a short down arrow, one short line beneath | rewrite, transcript |
 | ai-label | The "AI-generated" badge on an asset, layer or thumbnail, and the Content Credentials option on export | ai generated, made with ai, content credentials, label | the `tag` shape, a small sparkle where its hole would be | `tag`, seal-check |
