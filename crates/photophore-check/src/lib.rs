@@ -54,8 +54,9 @@ pub(crate) struct Control {
     pub role: Role,
     pub name: String,
     pub enabled: bool,
-    /// Inside a table: its rows repeat a row apart by design.
-    pub in_table: bool,
+    /// Inside a table: the table's node, and the row's it is in (none in the header), as their
+    /// ids are written. One table's rows repeat a row apart by design.
+    pub in_table: Option<(String, Option<String>)>,
 }
 
 const CONTROLS: [Role; 12] = [
@@ -122,10 +123,13 @@ pub fn check(
                     enabled: !n.accesskit_node().is_disabled(),
                     in_table: {
                         let mut up = n.accesskit_node().parent();
-                        let mut found = false;
+                        let (mut row, mut found) = (None, None);
                         while let Some(p) = up {
+                            if p.role() == Role::Row && row.is_none() {
+                                row = Some(format!("{:?}", p.id()));
+                            }
                             if p.role() == Role::Table {
-                                found = true;
+                                found = Some((format!("{:?}", p.id()), row));
                                 break;
                             }
                             up = p.parent();

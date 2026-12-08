@@ -129,8 +129,13 @@ pub(crate) fn judge(
             let same = |x: f32, y: f32| (x - y).abs() < 0.5;
             let rows = same(a.rect.height(), b.rect.height()) && same(a.rect.top(), b.rect.top());
             let cols = same(a.rect.width(), b.rect.width()) && same(a.rect.left(), b.rect.left());
-            // (One under the other in a table: the rows' rhythm, not spacing.)
-            let cols = cols && !(a.in_table && b.in_table);
+            // (One under the other in a table, in its header and rows: the rows' rhythm, not
+            // spacing. Two tables, or two controls of one row, are measured.)
+            let one_table = match (&a.in_table, &b.in_table) {
+                (Some((t, r)), Some((u, s))) => t == u && r != s,
+                _ => false,
+            };
+            let cols = cols && !one_table;
             let gap = if rows {
                 Some((b.rect.left() - a.rect.right()).max(a.rect.left() - b.rect.right()))
             } else if cols {

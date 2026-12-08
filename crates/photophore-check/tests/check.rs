@@ -778,3 +778,26 @@ fn a_tables_rows_are_checked_and_pass() {
         }
     }
 }
+
+#[test]
+fn two_tables_stacked_are_still_measured() {
+    // Only one table's own rows repeat a row apart; two tables one under the other are
+    // separate pieces, and the room between them is spacing like any other.
+    use photophore::data::{Column, Table};
+    let report = check(Options::default(), |ui: &mut Ui| {
+        ui.spacing_mut().item_spacing = egui::Vec2::ZERO;
+        for name in ["first", "second"] {
+            let mut chosen = Vec::new();
+            Table::new(name, 1)
+                .column(Column::text("Show").grow())
+                .chosen(&mut chosen)
+                .show(ui, |cell| cell.text("Friday night"));
+        }
+    })
+    .expect("checked");
+    assert!(
+        report.json().contains("not on the scale"),
+        "the boxes of two tables are measured: {}",
+        report.json()
+    );
+}
