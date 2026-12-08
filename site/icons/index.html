@@ -1,4 +1,124 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benthic</title><link rel="icon" href="/benthic/assets/brand/favicon-32.png"><link rel="stylesheet" href="/benthic/assets/site.css"></head>
-<body><nav class="nav"><a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a></nav>
-<main style="padding:80px 56px"><p style="color:var(--muted)">This page is being drawn. <!-- placeholder until its board is picked (plan Task 9) --></p></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benthic · 1013 icons</title>
+<meta name="description" content="Benthic's 1013 icons in 22 worlds, fine and solid: search by what an icon is for, and copy its line.">
+<meta property="og:title" content="Benthic · 1013 icons">
+<meta property="og:image" content="https://sagistiki.github.io/benthic/assets/brand/og.png">
+<link rel="icon" href="/benthic/assets/brand/favicon-32.png">
+<link rel="stylesheet" href="/benthic/assets/site.css">
+<style>
+  /* Icons, layout A, Search first (Sagi, 8.12). */
+  .ico { display: inline-block; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; flex: none; }
+  .wrap { display: grid; grid-template-columns: 1fr 360px; gap: 28px; padding: 6px 56px 60px; max-width: 1440px; margin: 0 auto; }
+  main { min-width: 0; }
+  .search { display: flex; align-items: center; gap: 12px; background: #0a0f14; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55); border-radius: 16px; corner-shape: squircle; padding: 0 18px; height: 54px; }
+  .search .ico { width: 20px; height: 20px; color: var(--muted); }
+  .search input { flex: 1; background: none; border: 0; outline: none; color: var(--text); font: 600 17px "Manrope", "Assistant", sans-serif; }
+  .search input::placeholder { color: var(--faint); font-weight: 500; }
+  .search .count { font-size: 14px; color: var(--muted); white-space: nowrap; }
+  .chips { display: flex; gap: 8px; margin: 14px 0 16px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+  .chip { font-size: 13px; font-weight: 700; padding: 7px 12px; border-radius: 11px; corner-shape: squircle; background: rgba(255, 255, 255, 0.06); color: var(--muted); white-space: nowrap; }
+  .chip.on { background: var(--blue); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 6px; }
+  .cell { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 4px 10px; border-radius: 14px; corner-shape: squircle; color: var(--muted); font-size: 10.5px; text-align: center; }
+  .cell .ico { width: 22px; height: 22px; color: var(--text); }
+  .cell span:last-child { overflow: hidden; text-overflow: ellipsis; max-width: 100%; white-space: nowrap; }
+  .cell:hover, .cell.on { background: var(--raised); color: var(--text); }
+  .none { color: var(--muted); padding: 40px 0; }
+  .detail { position: sticky; top: 20px; align-self: start; background: var(--surface); border: 1px solid var(--line); border-radius: 24px; corner-shape: squircle; padding: 22px; }
+  .detail .big { display: flex; gap: 26px; justify-content: center; padding: 26px 0; background: #0a0f14; border-radius: 18px; corner-shape: squircle; margin-bottom: 16px; }
+  .detail .big .ico { width: 96px; height: 96px; color: var(--text); }
+  .detail h2 { font-size: 22px; font-weight: 800; overflow-wrap: anywhere; }
+  .detail p { color: var(--muted); font-size: 14px; margin: 4px 0 14px; line-height: 1.45; }
+  .detail .kin { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+  .detail .kin button { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; corner-shape: squircle; color: var(--muted); }
+  .detail .kin button:hover { background: var(--raised); color: var(--text); }
+  .detail .kin .ico { width: 22px; height: 22px; }
+  .detail .code { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: start; font: 13px ui-monospace, "SF Mono", Menlo, monospace; color: var(--mint); background: rgba(0, 0, 0, 0.35); padding: 11px 12px; border-radius: 12px; corner-shape: squircle; margin-top: 8px; }
+  .detail .code .ico { width: 15px; height: 15px; color: var(--muted); }
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; padding: 6px 20px 40px; }
+    .detail { position: static; order: -1; }
+    .nav a:not(.gh):not(.brand) { display: none; }
+  }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a>
+  <a href="/benthic/components/">Components</a><a href="/benthic/icons/" aria-current="page">Icons</a><a href="/benthic/motion/">Motion</a><a href="/benthic/builder/">Builder</a><a href="/benthic/start/">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="https://github.com/sagistiki/benthic"><img src="/benthic/assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+<div class="wrap">
+  <main>
+    <label class="search"><span class="ico" style="--i:url(/benthic/assets/icons/search.png)"></span><input id="q" type="search" placeholder='Search by what it is for: "delete" finds trash' autocomplete="off" autofocus><span class="count" id="count"></span></label>
+    <div class="chips" id="chips" role="tablist" aria-label="Worlds"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+  <aside class="detail" id="detail" aria-live="polite"></aside>
+</div>
+<script src="/benthic/icons/search.js"></script>
+<script src="/benthic/assets/site.js"></script>
+<script>
+  const SHORT = { "Interface and window": "Interface", "Arrows and navigation": "Arrows", "Files and documents": "Files", "Text and writing": "Text", "Design and vector": "Design", "Colour, paint and photo": "Paint", "Video and motion editing": "Video", "Audio and music production": "Audio", "Code, development and git": "Code", "Communication and people": "People", "Data and charts": "Data", "Devices and connectivity": "Devices", "Security and privacy": "Security", "Time and calendar": "Time", "Maps, travel and transport": "Maps", "Weather and nature": "Weather", "Status, feedback and badges": "Status", "Media playback": "Playback", "AI and generation": "AI", "Stage and lighting": "Stage" };
+  const icon = (name, solid) => `<span class="ico" style="--i:url(/benthic/icons/${solid ? "solid" : "fine"}/${name}.png)"></span>`;
+  let all = [], world = null, chosen = null;
+  const q = document.getElementById("q");
+
+  function shown() {
+    const pool = q.value.trim() ? searchIcons(all, q.value) : all;
+    return world ? pool.filter((i) => i.world === world) : pool;
+  }
+
+  function draw() {
+    const list = shown();
+    document.getElementById("count").textContent = `${list.length} of ${all.length}`;
+    document.getElementById("grid").innerHTML = list.length
+      ? list.map((i) => `<button class="cell${chosen && i.name === chosen.name ? " on" : ""}" data-name="${i.name}" title="${i.words.join(", ")}">${icon(i.name)}<span>${i.name}</span></button>`).join("")
+      : `<p class="none">No icon is for “${q.value.trim()}”. Try another word.</p>`;
+  }
+
+  function choose(i) {
+    chosen = i;
+    history.replaceState(null, "", `#${i.name}`);
+    const stem = i.name.split("-")[0];
+    const kin = all.filter((k) => k !== i && (k.name.split("-")[0] === stem || k.world === i.world)).sort((a, b) => (b.name.split("-")[0] === stem) - (a.name.split("-")[0] === stem)).slice(0, 7);
+    const line = `Icon::new("${i.name}")`, solid = `Icon::new("${i.name}").solid(true)`;
+    document.getElementById("detail").innerHTML =
+      `<div class="big">${icon(i.name)}${icon(i.name, true)}</div><h2>${i.name}</h2><p>${i.world} · ${i.words.join(", ")}</p>` +
+      `<div class="kin">${kin.map((k) => `<button data-name="${k.name}" aria-label="${k.name}">${icon(k.name)}</button>`).join("")}</div>` +
+      `<button class="code" data-copy='${line}'>${line}<span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>` +
+      `<button class="code" data-copy='${solid}'>${solid}<span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>`;
+    document.querySelectorAll("#detail [data-copy]").forEach((b) => b.addEventListener("click", () => copyText(b, b.dataset.copy)));
+    draw();
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-name]");
+    if (b) choose(all.find((i) => i.name === b.dataset.name));
+    const c = e.target.closest("[data-world]");
+    if (c) {
+      world = c.dataset.world || null;
+      document.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c));
+      draw();
+    }
+  });
+  q.addEventListener("input", draw);
+
+  fetch("/benthic/icons/index.json").then((r) => r.json()).then((data) => {
+    all = data;
+    // The worlds in the kit's numbering (icon::Group::ALL).
+    const ORDER = ["Interface and window", "Arrows and navigation", "Files and documents", "Text and writing", "Design and vector", "Colour, paint and photo", "Video and motion editing", "Audio and music production", "3D", "Code, development and git", "Communication and people", "Data and charts", "Devices and connectivity", "Security and privacy", "Time and calendar", "Commerce", "Maps, travel and transport", "Weather and nature", "Status, feedback and badges", "Media playback", "AI and generation", "Stage and lighting"];
+    const worlds = [...new Set(all.map((i) => i.world))].sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b));
+    document.getElementById("chips").innerHTML = `<button class="chip on" data-world="">All</button>` +
+      worlds.map((w) => `<button class="chip" data-world="${w}">${SHORT[w] || w}</button>`).join("");
+    const start = all.find((i) => i.name === decodeURIComponent(location.hash.slice(1))) || all.find((i) => i.name === "calendar-plus") || all[0];
+    choose(start);
+  });
+</script>
+</body>
+</html>

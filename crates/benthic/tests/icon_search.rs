@@ -87,3 +87,42 @@ fn write_the_icons() {
         .join("../../skills/benthic/reference/icons.md");
     std::fs::write(path, icons_markdown()).unwrap();
 }
+
+fn json_str(s: &str) -> String {
+    format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
+}
+
+/// The queries the site's search is checked against (site/scripts/check-search.js).
+const CASES: [&str; 12] = [
+    "delete", "calendar", "cloud", "  Calendar ", "calend", "money back", "arrow", "play",
+    "zzqqxx", "", "rtl", "user",
+];
+
+#[test]
+#[ignore = "writes the site's icon index and search cases"]
+fn write_the_site_index() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../site/icons");
+    std::fs::create_dir_all(&root).unwrap();
+    // In the kit's own order, the order icon::search breaks ties by.
+    let entries: Vec<String> = icon::all()
+        .iter()
+        .map(|d| {
+            let words: Vec<String> = d.words.iter().map(|w| json_str(w)).collect();
+            format!(
+                "{{\"name\":{},\"world\":{},\"words\":[{}]}}",
+                json_str(d.name),
+                json_str(d.group.title()),
+                words.join(",")
+            )
+        })
+        .collect();
+    std::fs::write(root.join("index.json"), format!("[{}]", entries.join(","))).unwrap();
+    let cases: Vec<String> = CASES
+        .iter()
+        .map(|q| {
+            let found: Vec<String> = found(q).iter().map(|n| json_str(n)).collect();
+            format!("{{\"query\":{},\"found\":[{}]}}", json_str(q), found.join(","))
+        })
+        .collect();
+    std::fs::write(root.join("search-cases.json"), format!("[{}]", cases.join(","))).unwrap();
+}
