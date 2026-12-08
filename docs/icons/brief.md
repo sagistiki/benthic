@@ -1,6 +1,6 @@
 # Brief: the catalogue of new icons (to grow from 256 to about 1000)
 
-Photophore is an open Rust design-and-motion kit for egui, made for desktop creative software: design and graphics tools, photo and video editors, audio and music tools, 3D, developer tools, and the stage-lighting app that started it.
+Benthic is an open Rust design-and-motion kit for egui, made for desktop creative software: design and graphics tools, photo and video editors, audio and music tools, 3D, developer tools, and the stage-lighting app that started it.
 
 Its 256 icons are listed in `docs/icons/existing-256.tsv` (group, name). They are hand-drawn on a 24-unit grid: a fine line with round ends and eased corners, and a solid version of each.
 

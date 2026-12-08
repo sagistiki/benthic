@@ -121,6 +121,46 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "benthic"
+version = "0.4.0"
+dependencies = [
+ "egui",
+ "egui-wgpu",
+ "egui_kittest",
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-core-foundation",
+ "raw-window-handle",
+ "sys-locale",
+ "taffy",
+ "tiny-skia",
+ "unicode-bidi",
+ "unicode-segmentation",
+]
+
+[[package]]
+name = "benthic-check"
+version = "0.4.0"
+dependencies = [
+ "benthic",
+ "egui",
+ "egui_kittest",
+ "image",
+ "serde_json",
+]
+
+[[package]]
+name = "benthic-gallery"
+version = "0.0.0"
+dependencies = [
+ "benthic",
+ "benthic-check",
+ "eframe",
+ "egui",
+ "egui_kittest",
+]
+
+[[package]]
 name = "bit-set"
 version = "0.10.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1665,46 +1705,6 @@ name = "percent-encoding"
 version = "2.3.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
-
-[[package]]
-name = "photophore"
-version = "0.4.0"
-dependencies = [
- "egui",
- "egui-wgpu",
- "egui_kittest",
- "objc2 0.6.5",
- "objc2-app-kit 0.3.2",
- "objc2-core-foundation",
- "raw-window-handle",
- "sys-locale",
- "taffy",
- "tiny-skia",
- "unicode-bidi",
- "unicode-segmentation",
-]
-
-[[package]]
-name = "photophore-check"
-version = "0.4.0"
-dependencies = [
- "egui",
- "egui_kittest",
- "image",
- "photophore",
- "serde_json",
-]
-
-[[package]]
-name = "photophore-gallery"
-version = "0.0.0"
-dependencies = [
- "eframe",
- "egui",
- "egui_kittest",
- "photophore",
- "photophore-check",
-]
 
 [[package]]
 name = "photophore-ui"

@@ -1,44 +1,44 @@
 # Changelog
 
-Photophore UI, an open design and motion kit for Rust on egui. Local only so far; nothing published.
+Benthic, an open design and motion kit for Rust on egui. Local only so far; nothing published.
 
 ## Unreleased
 
 - **1013 icons in 22 worlds** (757 new, drawn from `docs/icons/catalogue.md` and approved sheet by sheet; `docs/icons/approvals.md`). `icon::search(query)` finds icons by name or word, best first. A `Fill` kind keeps a meaning that is a filled area in both styles. New checks: no near twins at 48 px (`icon_twins`), every icon a catalogue row (`icon_catalogue`), words in lower case (`icon_worlds`). The skill lists every icon by world (`reference/icons.md`); the gallery shows them by world.
 - Icons are sorted into 22 worlds (`icon::Group`, `icon::of_group`), each with search words (`IconDef::words`). Renamed: `align-left`, `align-center`, `align-right` and `justify` are now `text-align-left`, `text-align-center`, `text-align-right` and `text-align-justify`; `distribute` is `distribute-h` (the plain `align-*` names are for aligning objects).
-- `photophore::glass` (phase 5, feature `glass`, on by default): glass as a finish of floating surfaces (Regular), things opened from a control grow out of it in glass (Morph), `TabBar` (Liquid), `Lens` (Clear), `Material` (Mesh with Fine grain, all twelve colour sets). Rulings: `docs/rulings-phase-5.md`.
+- `benthic::glass` (phase 5, feature `glass`, on by default): glass as a finish of floating surfaces (Regular), things opened from a control grow out of it in glass (Morph), `TabBar` (Liquid), `Lens` (Clear), `Material` (Mesh with Fine grain, all twelve colour sets). Rulings: `docs/rulings-phase-5.md`.
 
 ## 0.4.0 (2026-12-08): information, and the node graph
 
 Phase 4 from the looks Sagi picked in phase 1 (rows 34, 37, 39, 41, 42), and phase 6's node graph (row 43), built in a session of its own; every part reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-4.md`, `docs/rulings-phase-6.md`).
 
-- `photophore::people`: `Avatar` (Disc: initials, a colour from the name, a dot for who is here, blob characters from the approved engine) and `AvatarGroup`; `photophore::feedback::EmptyState`.
-- `photophore::data::Table` (Lines; Hollow for a short list in a card): columns the app defines, the app's order and choice kept as items, sorting, choosing by click and keyboard (one Tab stop), rows opened by Enter or a double click, only the rows that show drawn, read by screen readers as a table.
-- `photophore::data::{BarChart, LineChart, Stat}` (Solid bars, Soft lines, number tiles; the app's words and number format; read by screen readers as figures).
-- `photophore::navigation::Inspector` (Plain): the properties of what is chosen, sections that fold; `photophore::widgets::Swatches`; `photophore::text::HexField`.
+- `benthic::people`: `Avatar` (Disc: initials, a colour from the name, a dot for who is here, blob characters from the approved engine) and `AvatarGroup`; `benthic::feedback::EmptyState`.
+- `benthic::data::Table` (Lines; Hollow for a short list in a card): columns the app defines, the app's order and choice kept as items, sorting, choosing by click and keyboard (one Tab stop), rows opened by Enter or a double click, only the rows that show drawn, read by screen readers as a table.
+- `benthic::data::{BarChart, LineChart, Stat}` (Solid bars, Soft lines, number tiles; the app's words and number format; read by screen readers as figures).
+- `benthic::navigation::Inspector` (Plain): the properties of what is chosen, sections that fold; `benthic::widgets::Swatches`; `benthic::text::HexField`.
 - The check measures two tables stacked; only one table's own rows are spared the spacing rule.
 - `Segmented` keeps the focus as the arrows move it (a second arrow did nothing); `ToggleSize::Compact` (40×24, the inspector's switch).
-- `photophore::graph::Graph` (Band, phase 6): a node graph the app describes; wires between ports of one kind; pan and pinch; the app makes the changes it asks for.
+- `benthic::graph::Graph` (Band, phase 6): a node graph the app describes; wires between ports of one kind; pan and pinch; the app makes the changes it asks for.
 
 ## 0.3.0 (2026-12-08): motion
 
 Built from the five video boards Sagi picked (`docs/design-decisions.md`, rows 59–63); every sub-phase reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-3.md`).
 
-- **3a, moving between pages:** `photophore::motion::Pages` (Shared axis: the old page out and the new one in along the reading line, back the other way; reduced motion fades); `Tabs` slide their content the way the tab moved (Slide). The leaving page is drawn as it was and takes nothing.
-- **3b, swiping and reordering:** `Pages::with_history`: two fingers on the trackpad pull a page back or forward (Follow: the page with the fingers, the one under it 30 back and dimmed; past half or a throw finishes). `photophore::layout::Reorder`: rows dragged into a new order (Lift: the held row rises, grows 3% and casts a shadow; the others slide aside), Alt and the arrows from the keyboard, each move read aloud; it scrolls a scroll area at its edge.
-- **3c, icons that change state:** `photophore::icon::MorphIcon` bends one icon into another (Morph), eight pairs drawn by hand and any two by a general rule; `IconButton::morph` for a button with two states.
+- **3a, moving between pages:** `benthic::motion::Pages` (Shared axis: the old page out and the new one in along the reading line, back the other way; reduced motion fades); `Tabs` slide their content the way the tab moved (Slide). The leaving page is drawn as it was and takes nothing.
+- **3b, swiping and reordering:** `Pages::with_history`: two fingers on the trackpad pull a page back or forward (Follow: the page with the fingers, the one under it 30 back and dimmed; past half or a throw finishes). `benthic::layout::Reorder`: rows dragged into a new order (Lift: the held row rises, grows 3% and casts a shadow; the others slide aside), Alt and the arrows from the keyboard, each move read aloud; it scrolls a scroll area at its edge.
+- **3c, icons that change state:** `benthic::icon::MorphIcon` bends one icon into another (Morph), eight pairs drawn by hand and any two by a general rule; `IconButton::morph` for a button with two states.
 - Buttons tell screen readers they are disabled when their area is.
 
 ## 0.2.0 (2026-12-07): the structure of an app
 
 Built from the looks Sagi picked (`docs/design-decisions.md`, rows 27–58); every sub-phase reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-2.md`).
 
-- **2a, floating things:** `photophore::overlay` places, opens and closes what floats over the page (flipping at the edge, from the reading side; a modal one dims the page and holds the focus). `Menu` (Wash: dropdown, right click, submenus, the keyboard), `Select`, `Dialog` (Leading).
-- **2b, the frame of an app:** `photophore::navigation`: `Sidebar` (Plain, folding to a rail), `Toolbar` (Plain, Floating as the option), `Tabs`, `Breadcrumbs`, `Tree`. The gallery builds screen C, the whole window, from the kit.
+- **2a, floating things:** `benthic::overlay` places, opens and closes what floats over the page (flipping at the edge, from the reading side; a modal one dims the page and holds the focus). `Menu` (Wash: dropdown, right click, submenus, the keyboard), `Select`, `Dialog` (Leading).
+- **2b, the frame of an app:** `benthic::navigation`: `Sidebar` (Plain, folding to a rail), `Toolbar` (Plain, Floating as the option), `Tabs`, `Breadcrumbs`, `Tree`. The gallery builds screen C, the whole window, from the kit.
 - **2c, input:** `SearchField`, `NumberField` (with the Stack stepper; Ends kept), `DatePicker` (Block) and `TimeField` with the app's own `Calendar` words, and the `CommandPalette` (Bare, Cmd+K).
 - **2d, the picked pieces:** `Popover`, `Sheet`, `MenuBar`, `Combobox`, `RangeSlider`, `TagField`, `FileDrop`, `ShortcutField`.
-- **2e, the window frame (Unified):** `photophore::window`: the page's bar is the title bar; the Mac keeps its own buttons, moved to the bar's middle line; elsewhere minimise, maximise and close at the far edge, mirrored in Hebrew; drag, double click and resize edges. `cargo run -p photophore-gallery --example window`.
-- **2f, for agents:** `photophore-check` finds a modal dialog that is open while the focus is not in it (`dialog_focus`); the skill has the phase's rules.
+- **2e, the window frame (Unified):** `benthic::window`: the page's bar is the title bar; the Mac keeps its own buttons, moved to the bar's middle line; elsewhere minimise, maximise and close at the far edge, mirrored in Hebrew; drag, double click and resize edges. `cargo run -p benthic-gallery --example window`.
+- **2f, for agents:** `benthic-check` finds a modal dialog that is open while the focus is not in it (`dialog_focus`); the skill has the phase's rules.
 - Switches move on a quicker spring of their own.
 
 ## 0.1.0 (2026-12-06): foundations
@@ -48,4 +48,4 @@ Built from the looks Sagi picked (`docs/design-decisions.md`, rows 27–58); eve
 - **1c:** layout: `Row`, `Column`, `Stack`, `Spacer` on the spacing scale, turned over by themselves from the right.
 - **1d:** the components and the 256 icons.
 - **1e:** small feedback: progress, the loading wheel, toasts, the skeleton, success and failure marks.
-- **1f:** for agents: `photophore::record`, `photophore-check`, the catalogue and the skill.
+- **1f:** for agents: `benthic::record`, `benthic-check`, the catalogue and the skill.

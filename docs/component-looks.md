@@ -146,7 +146,7 @@ Radio:
 
 ## The picked pieces of phase 2d (rows 47–55, 58; built in 2d)
 
-Read from the picked option of each board (`crates/photophore-gallery/tests/options_2.rs`) and built to them; the differences are rulings in `docs/rulings-phase-2.md`.
+Read from the picked option of each board (`crates/benthic-gallery/tests/options_2.rs`) and built to them; the differences are rulings in `docs/rulings-phase-2.md`.
 
 - **Popover (Card with a point):** a `Surface` card, radius 18, lift 0.9, 12 under the opener from its start, 290 wide; inside 16 from the sides and 14 from top and bottom; the point 14 wide, its tip 6.5 out, on the opener's middle, at least 18 from a corner. No room under: 12 above, the point under it.
 - **Sheet (Inset):** a `Surface` card, radius 22, lift 1.2, 12 off the top, the bottom and the reading end, 400 wide; inside 18, 16 from the top, 14 from the bottom; the title in Heading (18, 620), its middle 10 under the inner top; the close mark 18 `muted` centred 9 in from the inner end (a 30 × 30 button); the content from 38 down; `.confirm` a Medium button ≥ 96 wide at the bottom end. Slides in from its width + 12 beyond the reading end.

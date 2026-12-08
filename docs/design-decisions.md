@@ -78,6 +78,8 @@ Every look in Photophore is chosen by Sagi from rendered options. This file reco
 | 70 | 2026-12-08 | Ready materials | The twelve colour sets as Mesh with Fine grain, under Regular glass (one board) | **All twelve as they are**: a material for each of the kit's colour sets, made from the set's four gradient stops (`Scheme::stops`), and so for any hue the palette engine makes | `materials_night.png`, `materials_day.png` |
 | 71 | 2026-12-08 | The promo's direction | A Cold Blue Neon, B The Wall, C Glass Stage, D Terminal to UI, E The Flip (one style frame each), or one film that strings them | **The combination**: A opens, B is the fast middle, C and E are the wow shots, D closes before the link | `promo/boards/*.png` |
 | 72 | 2026-12-08 | The kit's name | 1 Photophore (keep, drop "UI"), 2 Luciferin, 3 Aequorea, 4 Biolume, 5 Benthic, 6 Hadal, 7 Abyssal, 8 Lanternfish (2–8 free on crates.io that day) | **Benthic**, "A design system for Rust" | `promo/names/name_options.png` |
+| 73 | 2026-12-08 | The logo's direction | 1 Lure, 2 Bubbles, 3 Floor, 4 Depth, 5 b, 6 Ring (app icon, small sizes, logo with the name on night and day) | **2 Bubbles**: three soft rings rising; refined next | `promo/brand/logo_options.png` |
+| 74 | 2026-12-08 | The bubbles, refined | A Rings, B Glass, C One lit, D Palette, E Solid | **B Glass**: three bubbles of the kit's glass rising (a clear fill, a rim, a highlight); E Solid stays the natural partner for the smallest sizes if needed | `promo/brand/bubbles_options.png` |
 
 Rows 6, 7 and 8 are superseded by row 10: the engine-made Blue, Violet, Yellow, Bordeaux, Turquoise and Pastel sets are gone.
 
