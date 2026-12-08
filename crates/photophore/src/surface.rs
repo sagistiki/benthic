@@ -162,6 +162,13 @@ fn draw_with(
     } else {
         0.0
     };
+    if finish == Finish::Glass {
+        if role == Role::Surface {
+            return glass(p, look, rect, radius, lift, painted.ink);
+        }
+        // Things raised inside a floating surface (keycaps) stay Soft.
+        return draw_with(p, look, Finish::Soft, rect, radius, role, lift, own);
+    }
     let shape = |r: Rect| outline(r, radius, look.softness);
     let corner =
         CornerRadius::same(corner_radius(rect, radius, look.softness).clamp(0.0, 255.0) as u8);
@@ -226,6 +233,69 @@ fn draw_with(
         );
     }
     painted
+}
+
+/// A floating surface in glass: a pane over what is beneath it, or, without the GPU, a card of
+/// the glass's tint at 0.92. Its `fill` is what words on it are read against: the tint over
+/// the page.
+fn glass(p: &Painter, look: &Look, rect: Rect, radius: f32, lift: f32, ink: Color32) -> Painted {
+    let tint = mix(
+        Color32::from_rgb(250, 250, 252),
+        Color32::from_rgb(18, 18, 22),
+        look.night,
+    );
+    #[cfg(feature = "glass")]
+    if crate::glass::installed(p.ctx()) {
+        let glass = crate::glass::GlassLook::regular(look);
+        match crate::overlay::morphing(p.ctx(), p.layer_id()) {
+            // Growing out of its opener (Morph): the glass between the two, at full strength
+            // while its content fades in, its shadow free of the content's clip.
+            Some(m) => {
+                let o = m.o;
+                let shown = crate::overlay::morph_rect(m.from, rect, o);
+                let r = crate::overlay::MORPH_FROM_RADIUS
+                    + (radius - crate::overlay::MORPH_FROM_RADIUS) * o.clamp(0.0, 1.0);
+                // (`with_clip_rect` would only narrow the clip.)
+                let mut free = p.clone();
+                free.set_clip_rect(p.ctx().content_rect());
+                free.set_opacity(1.0);
+                crate::glass::paint_pane(
+                    &free,
+                    look,
+                    shown,
+                    r,
+                    glass,
+                    (5.0 * o).clamp(0.0, 1.0),
+                    None,
+                );
+                crate::overlay::morphed_radius(p.ctx(), p.layer_id(), radius);
+            }
+            None => crate::glass::paint_pane(p, look, rect, radius, glass, 1.0, None),
+        }
+        return Painted {
+            fill: mix(look.tokens.bg, tint, glass.tint_amount),
+            ink,
+        };
+    }
+    let corner =
+        CornerRadius::same(corner_radius(rect, radius, look.softness).clamp(0.0, 255.0) as u8);
+    if 0.0 < lift {
+        shadow(p, rect, corner, lift, look.tokens.shadow);
+    }
+    let [r, g, b, _] = mix(look.tokens.surface, tint, 0.30).to_array();
+    let fill = Color32::from_rgba_unmultiplied(r, g, b, 235);
+    p.add(Shape::convex_polygon(
+        outline(rect, radius, look.softness),
+        fill,
+        Stroke::NONE,
+    ));
+    hairline(
+        p,
+        outline(rect.shrink(0.5), radius, look.softness),
+        look.tokens.edge_top,
+        look.tokens.edge_bottom,
+    );
+    Painted { fill, ink }
 }
 
 fn lerp(a: f32, b: f32, t: f32) -> u8 {

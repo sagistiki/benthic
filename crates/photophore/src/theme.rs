@@ -16,6 +16,10 @@ pub enum Finish {
     Satin,
     /// Surfaces of the page's own colour, pressed out of it.
     Clay,
+    /// Glass (phase 5): a lens over what is beneath it. A finish of floating surfaces only:
+    /// as the theme's `finish` it reaches only floating surfaces and the page stays `Soft`.
+    /// Needs `photophore::glass::install`; without it a tinted card stands in.
+    Glass,
 }
 
 /// Night or day.
@@ -306,7 +310,10 @@ pub(crate) fn look_of(ctx: &Context) -> Look {
     }
     Look {
         tokens: glide.tokens(),
-        finish: theme.finish,
+        finish: match theme.finish {
+            Finish::Glass => Finish::Soft,
+            f => f,
+        },
         floating_finish: theme.floating_finish.unwrap_or(theme.finish),
         softness: theme.softness,
         character: theme.character,
