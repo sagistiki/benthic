@@ -726,7 +726,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | headset | voice chat and support, choosing an input that has a mic | headset, voice chat, support | headphones with a mic boom curving from the left cup toward the mouth | headphones, mic |
 | vr-headset | "Preview in VR" in a 3D viewport | vr, virtual reality, goggles, xr | a wide goggle shape with a nose notch at the bottom middle | — |
 | monitors | "Display 2" or extended output, choosing the output screen in a stage or presentation app | multi-monitor, second screen, output, displays | two monitors side by side, the back one offset up and left | monitor |
-| projector | output to a projector in a stage, VJ or presentation app | projector, beamer, projection | a box with a lens circle at the front and a light cone leaving it | monitors |
+| projector | output to a projector in a stage, VJ or presentation app | projector, beamer, projection | a box with its lens at the front, two beam lines widening out of it to the right, two short feet | monitors |
 | devices | "All devices" in sync settings, or responsive preview of all sizes | devices, sync, responsive, multi-device | a laptop with a phone standing in front of its right side | laptop, smartphone |
 | device-rotate | the portrait/landscape toggle for a device frame | rotate, orientation, landscape, portrait | a phone outline tilted, with a curved arrow around its top right corner | tablet |
 | printer-3d | "Export for 3D printing" in a 3D app | 3d print, resin, slicer, fabricate | a printer frame with a nozzle above a small cube on a bed | print, cube |

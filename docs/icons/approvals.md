@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git; Stage and lighting; AI and generation; Data and charts
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git; Stage and lighting; AI and generation; Data and charts; Communication and people
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -44,3 +44,5 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | AI | 2026-12-08 | prompt, regenerate, variations, inpaint, outpaint, remove-object, remove-background, upscale, style-reference, text-to-image, image-to-image, text-to-video, image-to-video, text-to-speech, model, assistant, rewrite, summarize, ai-label | prompt, model, rewrite (redrawn); agent dropped: the kit's `robot` (option 5) now carries the words agent, autonomous, automate; text-to-* and image-to-* (a gap between the T or picture and the arrow) | all 19 |
 | Data 1 | 2026-12-08 | chart-line, chart-area, chart-bar-h, chart-stacked, chart-scatter, chart-donut, chart-candlestick, chart-waterfall, chart-radar, chart-funnel, chart-combo, chart-heatmap, chart-treemap, gauge, trend-down, row-insert-above | — | all 16 |
 | Data 2 | 2026-12-08 | row-insert-below, column-insert-left, column-insert-right, row-delete, column-delete, merge-cells, split-cells, freeze-panes, pivot-table, sigma, percent, decimal-increase, decimal-decrease, sort-az, sort-za, conditional-format | — | all 16 |
+| People 1 | 2026-12-08 | phone, phone-call, phone-hang-up, phone-missed, reply, reply-all, forward, chats, chat-plus, chat-check, chat-alert, mail-open, smile-plus, thumbs-up | — | all 14 |
+| People 2 | 2026-12-08 | thumbs-down, hand-raised, screen-share, contacts, megaphone, team, user-minus, user-check, user-clock, user-settings, user-search, user-edit, user-switch, user-voice | — | all 14 |
