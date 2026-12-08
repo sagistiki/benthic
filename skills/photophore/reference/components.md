@@ -33,6 +33,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `TimeField::new(&mut hour, &mut minute)`
 - **`TagField`**: A short free list: Solid chips in a Well, the typing after them; Enter or a comma adds.
   `TagField::new(&mut genres).label("Genres")`
+- **`HexField`**: A colour as its hex in a Well: a disc of the colour, the hex typed (a wrong one marked), an eyedropper button when the app has one.
+  `HexField::new(&mut colour).label("Colour").eyedropper("Pick from the screen").show(ui)`
 - **`ShortcutField`**: Records a key combination, shown as raised keycaps in a Well (Keycaps).
   `ShortcutField::new(&mut play).label("Play and pause").listening("Press keys…")`
 
@@ -61,6 +63,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
   `Slider::new(&mut level, 0.0..=1.0).step(0.1).label("Level")`
 - **`Segmented`**: One of a few side by side, or tabs: Raised (quiet default), Block (the main choice of a screen).
   `Segmented::new(&mut view).item(View::List, "List").item(View::Grid, "Grid")`
+- **`Swatches`**: A palette as discs spread over the width, the chosen one in a ring of the accent; a radio group.
+  `ui.add(Swatches::new(&mut chosen_colour, &palette).names(&["Blue", "Violet"]))`
 - **`Badge`**: A short word or number in a solid pill: status.
   `Badge::new("Live").tone(Tone::Accent)`
 - **`Chip`**: A tag that can be removed.
@@ -124,6 +128,8 @@ Made from `photophore::catalogue()`; do not edit by hand.
 
 - **`Sidebar`**: An app's sidebar (Plain): the app's mark, sections, rows with icons and counts, the chosen row raised; folds to a rail.
   `Sidebar::new(&mut view).section("Library").row(View::List, "list", "List").show(ui)`
+- **`Inspector`**: The properties of what is chosen, in a column beside the work (Plain): a head with its icon and name, sections that fold, a line toward the work.
+  `Inspector::new("light").head("spotlight", "Front wash", "Light").section("Position", |ui| { ui.add(NumberField::new(&mut x).label("X")); }).show(ui)`
 - **`Toolbar`**: A bar across the top of the work (Plain, part of the page; Floating as the option): the bar of the page or a bar of tools; pieces from the reading side.
   `Toolbar::new().add(ToolButton::new("cursor", "Select").chosen(true)).show(ui, rect)`
 - **`ToolButton`**: A tool as an icon; the one in use tinted with the accent; its label is its tooltip.

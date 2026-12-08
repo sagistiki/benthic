@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 96] = [
+const NOT_PIECES: [&str; 100] = [
     // layout
     "Justify",
     "Align",
@@ -34,6 +34,9 @@ const NOT_PIECES: [&str; 96] = [
     "set_line",
     "TextStyle",
     "install_fonts",
+    "HexResponse",
+    "hex_of",
+    "parse_hex",
     // icon
     "Group",
     "IconDef",
@@ -90,6 +93,7 @@ const NOT_PIECES: [&str; 96] = [
     "Side",
     "place",
     // navigation
+    "InspectorResponse",
     "ToolSeparator",
     "ToolbarLook",
     "StepperLook",
@@ -314,6 +318,26 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
         Segmented::new(&mut view)
             .item(View::List, "List")
             .item(View::Grid, "Grid");
+    }
+    {
+        let palette = [egui::Color32::BLUE, egui::Color32::RED];
+        let mut chosen_colour = 0;
+        ui.add(Swatches::new(&mut chosen_colour, &palette).names(&["Blue", "Violet"]));
+    }
+    {
+        let mut colour = egui::Color32::BLUE;
+        HexField::new(&mut colour)
+            .label("Colour")
+            .eyedropper("Pick from the screen")
+            .show(ui);
+    }
+    {
+        Inspector::new("light")
+            .head("spotlight", "Front wash", "Light")
+            .section("Position", |ui| {
+                ui.add(NumberField::new(&mut x).label("X"));
+            })
+            .show(ui);
     }
     {
         Badge::new("Live").tone(Tone::Accent);

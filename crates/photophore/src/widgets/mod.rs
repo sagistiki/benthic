@@ -10,6 +10,7 @@ mod range;
 mod segmented;
 mod slider;
 mod surface;
+mod swatches;
 mod toggle;
 mod tooltip;
 
@@ -23,5 +24,6 @@ pub use range::RangeSlider;
 pub use segmented::{Segment, Segmented, SegmentedLook, SegmentedSize};
 pub use slider::Slider;
 pub use surface::Surface;
+pub use swatches::Swatches;
 pub use toggle::{Checkbox, Radio, Toggle, ToggleSize};
 pub use tooltip::{paint_tooltip, tooltip};

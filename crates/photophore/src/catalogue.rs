@@ -28,7 +28,7 @@ const fn e(
     }
 }
 
-static CATALOGUE: [Entry; 57] = [
+static CATALOGUE: [Entry; 60] = [
     e(
         "Row",
         "layout",
@@ -136,6 +136,12 @@ static CATALOGUE: [Entry; 57] = [
         "widgets",
         "One of a few side by side, or tabs: Raised (quiet default), Block (the main choice of a screen)",
         "Segmented::new(&mut view).item(View::List, \"List\").item(View::Grid, \"Grid\")",
+    ),
+    e(
+        "Swatches",
+        "widgets",
+        "A palette as discs spread over the width, the chosen one in a ring of the accent; a radio group",
+        "ui.add(Swatches::new(&mut chosen_colour, &palette).names(&[\"Blue\", \"Violet\"]))",
     ),
     e(
         "Badge",
@@ -246,6 +252,12 @@ static CATALOGUE: [Entry; 57] = [
         "Sidebar::new(&mut view).section(\"Library\").row(View::List, \"list\", \"List\").show(ui)",
     ),
     e(
+        "Inspector",
+        "navigation",
+        "The properties of what is chosen, in a column beside the work (Plain): a head with its icon and name, sections that fold, a line toward the work",
+        "Inspector::new(\"light\").head(\"spotlight\", \"Front wash\", \"Light\").section(\"Position\", |ui| { ui.add(NumberField::new(&mut x).label(\"X\")); }).show(ui)",
+    ),
+    e(
         "Toolbar",
         "navigation",
         "A bar across the top of the work (Plain, part of the page; Floating as the option): the bar of the page or a bar of tools; pieces from the reading side",
@@ -346,6 +358,12 @@ static CATALOGUE: [Entry; 57] = [
         "text",
         "A short free list: Solid chips in a Well, the typing after them; Enter or a comma adds",
         "TagField::new(&mut genres).label(\"Genres\")",
+    ),
+    e(
+        "HexField",
+        "text",
+        "A colour as its hex in a Well: a disc of the colour, the hex typed (a wrong one marked), an eyedropper button when the app has one",
+        "HexField::new(&mut colour).label(\"Colour\").eyedropper(\"Pick from the screen\").show(ui)",
     ),
     e(
         "ShortcutField",
