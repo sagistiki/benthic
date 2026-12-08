@@ -10,6 +10,7 @@ keywords = ["gui", "egui", "design-system", "ui", "animation"]
 categories = ["gui"]
 
 [dependencies]
+benthic-preset = { path = "../benthic-preset", version = "0.1" }
 egui = "0.38"
 sys-locale = "0.3"
 tiny-skia = { version = "0.12", default-features = false, features = ["std", "simd"] }

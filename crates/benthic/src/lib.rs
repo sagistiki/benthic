@@ -13,6 +13,8 @@ pub mod motion;
 pub mod navigation;
 pub mod overlay;
 pub mod palette;
+pub mod preset;
+pub use preset::Preset;
 pub mod people;
 pub mod record;
 pub mod shape;
