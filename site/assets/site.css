@@ -1,0 +1,126 @@
+/* Benthic's site: the kit's look on the web. Manrope (Latin) and Assistant (Hebrew), the night
+   page, the kit's squircle, the palette of eleven. */
+@font-face {
+  font-family: "Assistant";
+  src: url("/benthic/assets/fonts/Assistant.ttf") format("truetype");
+  font-weight: 200 800;
+  unicode-range: U+0590-05FF, U+FB1D-FB4F;
+}
+@font-face {
+  font-family: "Manrope";
+  src: url("/benthic/assets/fonts/Manrope.ttf") format("truetype");
+  font-weight: 200 800;
+}
+
+:root {
+  --page: #0d141c;
+  --surface: #151e28;
+  --raised: #1b2531;
+  --line: rgba(255, 255, 255, 0.09);
+  --text: #eef2f6;
+  --muted: #95a5b2;
+  --faint: #66788a;
+  --blue: #3e7da0;
+  --sky: #a9def9;
+  --lilac: #e4c1f9;
+  --mint: #d3f8e2;
+  --purple: #8e7dbe;
+  --r: 22px;
+}
+
+* { box-sizing: border-box; margin: 0; }
+html, body { background: var(--page); color: var(--text); }
+body {
+  font-family: "Manrope", "Assistant", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+  position: relative;
+  display: flow-root;
+  overflow-x: hidden;
+}
+.sq { border-radius: var(--r); corner-shape: squircle; }
+
+/* The bar at the top. */
+.nav {
+  display: flex; align-items: center; gap: 36px;
+  height: 76px; padding: 0 56px; position: relative; z-index: 5;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-weight: 800; font-size: 22px; letter-spacing: -0.02em; }
+.brand img { width: 34px; height: 34px; }
+.nav a { color: var(--muted); text-decoration: none; font-size: 15px; font-weight: 600; }
+.nav .grow { flex: 1; }
+.nav .gh {
+  color: var(--text); background: rgba(255, 255, 255, 0.06); border: 1px solid var(--line);
+  padding: 9px 16px; border-radius: 14px; corner-shape: squircle; display: flex; gap: 8px; align-items: center;
+}
+
+/* Buttons and the copyable command. */
+.btn {
+  text-decoration: none;
+  display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 26px;
+  font: 700 16px "Manrope"; color: #fff; background: var(--blue);
+  border-radius: 16px; corner-shape: squircle; border: 0;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 24px rgba(30, 90, 130, 0.35);
+}
+.btn img { width: 18px; height: 18px; }
+.btn.quiet { background: rgba(255, 255, 255, 0.07); box-shadow: inset 0 0 0 1px var(--line); }
+.cmd {
+  display: inline-flex; align-items: center; gap: 14px; height: 52px; padding: 0 10px 0 20px;
+  font: 500 16px ui-monospace, "SF Mono", Menlo, monospace; color: var(--mint);
+  background: rgba(0, 0, 0, 0.38); border: 1px solid var(--line);
+  border-radius: 16px; corner-shape: squircle;
+}
+.cmd .copy {
+  width: 34px; height: 34px; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.07); border-radius: 10px; corner-shape: squircle;
+}
+.cmd .copy img { width: 17px; height: 17px; opacity: 0.85; }
+.cmd .dollar { color: var(--faint); }
+
+/* Icon-first rows: an icon and one line. */
+.feats { display: flex; gap: 14px; }
+.feat {
+  flex: 1; display: flex; flex-direction: column; gap: 12px; padding: 20px 20px 18px;
+  background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line);
+  border-radius: 20px; corner-shape: squircle;
+}
+.feat .ic {
+  width: 42px; height: 42px; display: grid; place-items: center;
+  background: rgba(169, 222, 249, 0.10); border-radius: 13px; corner-shape: squircle;
+}
+.feat .ic img { width: 22px; height: 22px; }
+.feat b { font-size: 15px; font-weight: 700; }
+.feat span { font-size: 13px; color: var(--muted); line-height: 1.35; }
+
+/* Glass: frosted, a rim, a sheen at the top. */
+.glass {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+  backdrop-filter: blur(22px) saturate(140%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  border-radius: 28px; corner-shape: squircle;
+}
+.label { font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+
+
+a { color: inherit; }
+.nav a { text-decoration: none; }
+.nav a:hover, .nav a[aria-current="page"] { color: var(--text); }
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+.copied { color: var(--mint) !important; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* The builder page by day, when the look is set to day. */
+body.day {
+  --page: #eef2f6; --surface: #ffffff; --raised: #f6f8fa; --line: rgba(0, 0, 0, 0.08);
+  --text: #14202b; --muted: #5b6876; --faint: #7d8a97;
+  background: #eef2f6 !important;
+}
+body.day .cmd { background: #ffffff; color: #1d5b7c; }
+body.day .cmd .copy, body.day .btn.quiet { background: rgba(0, 0, 0, 0.05); }
+body.day .btn.quiet { color: var(--text); }
+body.day .nav .gh { background: rgba(0, 0, 0, 0.04); }
+body.day .nav img, body.day .cmd img, body.day .btn.quiet img { filter: invert(0.85); }
+.bar .cmd { justify-content: space-between; }

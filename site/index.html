@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benthic · A design system for Rust</title>
+<meta name="description" content="Benthic: looks, components, motion, glass and 1013 icons for egui, with skills that teach your agent to build with it.">
+<meta property="og:title" content="Benthic · A design system for Rust">
+<meta property="og:description" content="Looks, components, motion, glass and 1013 icons for egui. Build your look and get it with one command.">
+<meta property="og:image" content="https://sagistiki.github.io/benthic/assets/brand/og.png">
+<meta property="og:url" content="https://sagistiki.github.io/benthic/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/benthic/assets/brand/favicon-32.png">
+<link rel="apple-touch-icon" href="/benthic/assets/brand/apple-touch-icon.png">
+<link rel="stylesheet" href="/benthic/assets/site.css">
+<style>
+  /* The Glass canvas (decision 77), as site/mockups/home-3-glass.html. */
+  body {
+    background:
+      radial-gradient(700px 520px at 12% 18%, #8e7dbe 0%, transparent 62%),
+      radial-gradient(760px 560px at 88% 78%, #6fb6dc 0%, transparent 60%),
+      radial-gradient(700px 600px at 70% 10%, #5b4a8c 0%, transparent 60%),
+      radial-gradient(900px 700px at 30% 100%, #0f2a3c 0%, transparent 70%),
+      #2a2f55;
+  }
+  .hero { position: relative; height: 900px; max-width: 1440px; margin: 0 auto; }
+  .hero::before { content: ""; position: absolute; inset: 0; opacity: 0.18; pointer-events: none; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>"); }
+  .nav { margin: 18px 56px 0; height: 64px; padding: 0 22px; }
+  .nav a { color: #fff; }
+  .center { position: absolute; left: 0; right: 0; top: 230px; text-align: center; z-index: 3; }
+  .center .mark { width: 110px; height: 110px; display: block; margin: 0 auto 10px; filter: drop-shadow(0 10px 30px rgba(255, 255, 255, 0.35)); }
+  h1 { font-size: 132px; font-weight: 800; letter-spacing: -0.045em; line-height: 0.95; }
+  .sub { font-size: 21px; color: rgba(255, 255, 255, 0.82); margin-top: 18px; }
+  .ctas { display: flex; gap: 14px; justify-content: center; margin-top: 30px; }
+  .float { position: absolute; z-index: 2; padding: 12px; }
+  .float img { display: block; border-radius: 18px; corner-shape: squircle; width: 100%; }
+  .f1 { left: 70px; top: 150px; width: 270px; transform: rotate(-4deg); }
+  .f2 { left: 40px; bottom: 120px; width: 390px; transform: rotate(3deg); }
+  .f3 { right: 60px; top: 140px; width: 310px; transform: rotate(4deg); }
+  .f4 { right: 80px; bottom: 150px; width: 330px; transform: rotate(-3deg); }
+  .float { animation: drift 9s ease-in-out infinite alternate; }
+  .f2 { animation-delay: -3s; } .f3 { animation-delay: -5s; } .f4 { animation-delay: -7s; }
+  @keyframes drift { to { translate: 0 -10px; } }
+  .dock { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; padding: 10px; z-index: 4; }
+  .dock a { display: flex; align-items: center; gap: 8px; padding: 10px 16px; font-size: 14px; font-weight: 700; border-radius: 16px; corner-shape: squircle; text-decoration: none; color: #fff; }
+  .dock a img { width: 18px; height: 18px; }
+  .dock a:hover { background: rgba(255, 255, 255, 0.16); }
+  .inside { max-width: 1200px; margin: 0 auto; padding: 90px 24px 120px; }
+  .inside h2 { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; text-align: center; margin-bottom: 34px; }
+  .inside .feats { flex-wrap: wrap; }
+  .inside .feat { min-width: 180px; background: rgba(13, 20, 28, 0.55); backdrop-filter: blur(16px); }
+  @media (max-width: 1100px) {
+    .float { display: none; }
+    h1 { font-size: 92px; }
+    .nav a:not(.gh):not(.brand) { display: none; }
+  }
+  @media (max-width: 640px) {
+    .nav { margin: 12px 12px 0; }
+    .hero { height: 760px; }
+    h1 { font-size: 64px; }
+    .ctas { flex-direction: column; align-items: center; }
+    .dock { width: calc(100% - 24px); overflow-x: auto; }
+  }
+</style>
+</head>
+<body>
+<section class="hero">
+  <nav class="nav glass">
+    <a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a>
+    <a href="/benthic/components/">Components</a><a href="/benthic/icons/">Icons</a><a href="/benthic/motion/">Motion</a><a href="/benthic/builder/">Builder</a><a href="/benthic/start/">Docs</a>
+    <div class="grow"></div>
+    <a class="gh" href="https://github.com/sagistiki/benthic"><img src="/benthic/assets/icons/code.png" width="16" alt="">GitHub</a>
+  </nav>
+  <div class="float f1 glass"><img src="/benthic/assets/pictures/card-users.png" alt="A number tile: active users"></div>
+  <div class="float f2 glass"><img src="/benthic/assets/pictures/card-activity.png" alt="A bar chart of the week's activity"></div>
+  <div class="float f3 glass"><img src="/benthic/assets/pictures/card-blobs.png" alt="Blob avatars"></div>
+  <div class="float f4 glass"><img src="/benthic/assets/pictures/card-prefs.png" alt="Switches, a slider and a segmented control"></div>
+  <div class="center">
+    <img class="mark" src="/benthic/assets/brand/logo-mark.png" alt="">
+    <h1>Benthic.</h1>
+    <p class="sub">A design system for Rust. Soft, alive, made of light.</p>
+    <div class="ctas">
+      <button class="cmd" style="background:rgba(10,14,30,.45)" data-copy="cargo install benthic-cli"><span><span class="dollar">$ </span>cargo install benthic-cli</span><span class="copy"><img src="/benthic/assets/icons/copy.png" alt="Copy"></span></button>
+      <a class="btn" href="/benthic/builder/" style="background:rgba(255,255,255,.92);color:#1a1d33">Build your look</a>
+    </div>
+  </div>
+  <nav class="dock glass" aria-label="Sections">
+    <a href="/benthic/components/"><img src="/benthic/assets/icons/layers.png" alt="">Components</a>
+    <a href="/benthic/icons/"><img src="/benthic/assets/icons/star.png" alt="">1013 icons</a>
+    <a href="/benthic/motion/"><img src="/benthic/assets/icons/play.png" alt="">Motion</a>
+    <a href="/benthic/builder/"><img src="/benthic/assets/icons/sparkles.png" alt="">Glass</a>
+    <a href="/benthic/start/"><img src="/benthic/assets/icons/terminal.png" alt="">For agents</a>
+  </nav>
+</section>
+<section class="inside">
+  <h2>What's inside</h2>
+  <div class="feats">
+    <div class="feat"><div class="ic"><img src="/benthic/assets/icons/palette.png" alt=""></div><b>12 colour sets</b><span>Night and day, every tone stepped.</span></div>
+    <div class="feat"><div class="ic"><img src="/benthic/assets/icons/layers.png" alt=""></div><b>67 components</b><span>Each in the looks you can pick.</span></div>
+    <div class="feat"><div class="ic"><img src="/benthic/assets/icons/play.png" alt=""></div><b>Spring motion</b><span>Pages, swipes, icons that bend.</span></div>
+    <div class="feat"><div class="ic"><img src="/benthic/assets/icons/sparkles.png" alt=""></div><b>Real glass</b><span>Light that bends, on the GPU.</span></div>
+    <div class="feat"><div class="ic"><img src="/benthic/assets/icons/star.png" alt=""></div><b>1013 icons</b><span>22 worlds, fine and solid.</span></div>
+    <div class="feat"><div class="ic"><img src="/benthic/assets/icons/terminal.png" alt=""></div><b>For agents</b><span>A skill and a check, built in.</span></div>
+  </div>
+</section>
+<script src="/benthic/assets/site.js"></script>
+</body>
+</html>

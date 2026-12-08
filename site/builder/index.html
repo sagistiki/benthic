@@ -3,16 +3,84 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Benthic · Builder</title>
-<style>html, body { margin: 0; height: 100%; background: #0d141c; } canvas { width: 100%; height: 100%; display: block; }</style>
+<title>Benthic · Build your look</title>
+<meta name="description" content="Pick a colour set, light, finish, softness and motion, and watch the real kit change. Then one line sets up your Rust project in that look.">
+<meta property="og:title" content="Benthic · Build your look">
+<meta property="og:image" content="https://sagistiki.github.io/benthic/assets/brand/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/benthic/assets/brand/favicon-32.png">
+<link rel="stylesheet" href="/benthic/assets/site.css">
+<style>
+  body { background: radial-gradient(900px 700px at 70% 45%, #142f42 0%, transparent 65%), var(--page); }
+  .stage { position: relative; height: max(640px, calc(100vh - 176px)); margin: 0 16px; }
+  canvas { width: 100%; height: 100%; display: block; outline: none; }
+  .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 15px; }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 14px 40px 24px; }
+  .bar .cmd { flex: 1; min-width: 0; text-align: start; }
+  .bar .cmd > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .narrow { display: none; padding: 8px 20px 0; }
+  .narrow video { width: 100%; border-radius: 22px; corner-shape: squircle; border: 1px solid var(--line); display: block; }
+  .narrow form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 16px; }
+  .narrow label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 700; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+  .narrow select { font: 600 15px "Manrope"; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 10px; }
+  .narrow .check { flex-direction: row; align-items: center; text-transform: none; letter-spacing: 0; font-size: 14px; color: var(--text); }
+  .narrow p { color: var(--muted); font-size: 14px; margin-top: 14px; }
+  @media (max-width: 899px) {
+    .stage { display: none; }
+    .narrow { display: block; }
+    .bar { flex-direction: column; align-items: stretch; padding: 16px 20px 28px; }
+    .bar .cmd { height: auto; padding: 12px 10px 12px 16px; font-size: 14px; }
+    .bar .cmd > span:first-child { white-space: normal; word-break: break-word; }
+    .nav a:not(.gh):not(.brand) { display: none; }
+  }
+</style>
 </head>
 <body>
-<canvas id="builder"></canvas>
+<nav class="nav">
+  <a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a>
+  <a href="/benthic/components/">Components</a><a href="/benthic/icons/">Icons</a><a href="/benthic/motion/">Motion</a><a href="/benthic/builder/" aria-current="page">Builder</a><a href="/benthic/start/">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="https://github.com/sagistiki/benthic"><img src="/benthic/assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+
+<div class="stage">
+  <div class="loading">Starting the real kit…</div>
+  <canvas id="builder" aria-label="The builder: your choices beside a live screen of the kit"></canvas>
+</div>
+
+<div class="narrow">
+  <video src="/benthic/assets/clips/bento-loop.mp4" poster="/benthic/assets/pictures/bento.png" autoplay muted loop playsinline aria-label="The kit's screen, moving"></video>
+  <form data-narrow-choices>
+    <label>Colour set<select name="colour"><option>blue</option><option>purple</option><option>lilac</option><option>pink</option><option>rose</option><option>red</option><option>yellow</option><option>banana</option><option>green</option><option>mint</option><option>sky</option><option>mono</option></select></label>
+    <label>Light<select name="light"><option>night</option><option>day</option><option>system</option></select></label>
+    <label>Finish<select name="finish"><option>soft</option><option>satin</option><option>clay</option></select></label>
+    <label>Softness<select name="softness"><option>crisp</option><option selected>soft</option><option>softer</option><option>round</option></select></label>
+    <label>Motion<select name="motion"><option>snappy</option><option>bouncy</option><option>crisp</option></select></label>
+    <label class="check"><input type="checkbox" name="glass"> Glass</label>
+    <label class="check"><input type="checkbox" name="rtl"> Right to left</label>
+  </form>
+  <p>On a wider screen the real kit runs here, and changes as you choose.</p>
+</div>
+
+<div class="bar">
+  <button class="cmd" data-command aria-label="Copy the command"><span><span class="dollar">$ </span><span data-command-text></span></span><span class="copy"><img src="/benthic/assets/icons/copy.png" alt=""></span></button>
+  <button class="btn quiet" data-prompt><img src="/benthic/assets/icons/sparkles.png" alt="">Copy prompt for your agent</button>
+</div>
+
+<script src="/benthic/assets/site.js"></script>
 <script type="module">
-  import init, { start, preset_code } from "./pkg/benthic.js";
-  await init();
-  start("builder");
-  window.presetCode = preset_code;
+  window.narrow = matchMedia("(max-width: 899px)").matches;
+  if (window.narrow) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) document.querySelector(".narrow video").pause();
+    window.narrowRead && window.narrowRead();
+  } else {
+    // Only wide screens fetch the kit (about 3 MB).
+    const { default: init, start, preset_code } = await import("/benthic/builder/pkg/benthic.js");
+    await init();
+    start("builder");
+    window.presetCode = preset_code;
+    document.querySelector(".loading").remove();
+  }
 </script>
 </body>
 </html>
