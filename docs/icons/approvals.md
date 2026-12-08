@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -24,3 +24,5 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | Arrows 2 | 2026-12-08 | chevron-last, caret-right, caret-down, caret-up, caret-left, corner-down-left, corner-down-right, corner-left-up, rotate-cw, rotate-ccw, fit-width, fit-height, shrink, arrows-merge, arrows-split, undo-all | rotate (looked broken; option 2: the rotate cursor, a quarter arc round a pivot) | all 17 |
 | Files 1 | 2026-12-08 | save, save-all, save-as, files, duplicate, rename, file-image, file-video, file-audio, file-code, file-archive, file-pdf, file-font, file-3d, file-spreadsheet, file-vector, file-settings | file-archive, file-pdf, file-spreadsheet (cramped; a full-width label band with ZIP, PDF, CSV), file-vector, file-settings, file-3d (enlarged to the page's edge) | all 17 |
 | Files 2 | 2026-12-08 | file-missing, file-minus, file-search, file-lock, file-import, file-export, file-link, file-clock, file-revert, file-template, file-info, folder-up, folder-move, folder-minus, library, book-open, trash-restore | — | all 17 |
+| Text 1 | 2026-12-08 | strikethrough, superscript, subscript, font, font-size, text-case, all-caps, small-caps, line-height, letter-spacing, kerning, paragraph-spacing, baseline-shift, text-wrap, pilcrow, list-ordered, outdent, heading-1 | — | all 18 |
+| Text 2 | 2026-12-08 | heading-2, heading-3, text-colour, highlighter, replace, whole-word, regex, translate, spell-check, text-cursor, text-box, text-path, text-rtl, text-ltr, text-auto-width, text-auto-height, sticky-note, glyphs | — | all 18 |

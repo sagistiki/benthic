@@ -179,3 +179,45 @@ pub(crate) fn wave(x0: f32, x1: f32, y: f32, amp: f32, n: usize) -> Vec<(f32, f3
         })
         .collect()
 }
+
+/// An arrowhead like the kit's `arrow-right`: its tip at `tip`, pointing along `dir`,
+/// arms at 45° as long back as they are wide (`size`).
+pub(crate) fn arrow_head(tip: (f32, f32), dir: (f32, f32), size: f32) -> Part {
+    let len = (dir.0 * dir.0 + dir.1 * dir.1).sqrt();
+    let (dx, dy) = (dir.0 / len, dir.1 / len);
+    let (px, py) = (-dy, dx);
+    bend(
+        &[
+            (tip.0 - dx * size + px * size, tip.1 - dy * size + py * size),
+            tip,
+            (tip.0 - dx * size - px * size, tip.1 - dy * size - py * size),
+        ],
+        (1.5 * size / 5.6).max(1.0),
+    )
+}
+
+/// A straight line with an `arrow_head` at each end.
+pub(crate) fn double_arrow(a: (f32, f32), b: (f32, f32), size: f32) -> Vec<Part> {
+    let d = (b.0 - a.0, b.1 - a.1);
+    let len = (d.0 * d.0 + d.1 * d.1).sqrt();
+    let (ux, uy) = (d.0 / len, d.1 / len);
+    vec![
+        line(&[
+            (a.0 + ux * 0.4, a.1 + uy * 0.4),
+            (b.0 - ux * 0.4, b.1 - uy * 0.4),
+        ]),
+        arrow_head(a, (-ux, -uy), size),
+        arrow_head(b, (ux, uy), size),
+    ]
+}
+
+/// A straight line from `from` with an `arrow_head` at `to`.
+pub(crate) fn arrow_to(from: (f32, f32), to: (f32, f32), size: f32) -> Vec<Part> {
+    let d = (to.0 - from.0, to.1 - from.1);
+    let len = (d.0 * d.0 + d.1 * d.1).sqrt();
+    let (ux, uy) = (d.0 / len, d.1 / len);
+    vec![
+        line(&[from, (to.0 - ux * 0.4, to.1 - uy * 0.4)]),
+        arrow_head(to, (ux, uy), size),
+    ]
+}

@@ -309,7 +309,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | superscript | The superscript button in a character panel | superscript, exponent, raised | A capital "X" with a small "2" raised at its top right | subscript |
 | subscript | The subscript button in a character panel | subscript, lowered, index | A capital "X" with a small "2" sunk at its bottom right | superscript |
 | font | The font family picker, or the Fonts panel | typeface, font family | A capital "A" with short serif feet, standing alone | font-size, file-font |
-| font-size | The font size field | text size, size, points | A large "T" with a smaller "T" beside it on the same baseline | font |
+| font-size | The font size field | text size, size, points | A large "A" with a smaller "A" beside it on the same baseline (a T pair is `small-caps`) | font |
 | text-case | Format → Change Case, or the "Match case" toggle in a find bar | case, match case, Aa | "Aa": a capital A and a small a side by side | all-caps |
 | all-caps | The All Caps toggle in a character panel | uppercase, caps, TT | Two capital "T"s side by side, the same height | small-caps, text-case |
 | small-caps | The Small Caps toggle in a character panel | small capitals, Tt | A capital "T" and a smaller capital "T" on the same baseline | all-caps |
