@@ -3,11 +3,9 @@
 //! People are the kit's `user`; a person with a badge is moved up and left, the badge in
 //! a cleared ring at the bottom right. Bubbles are the kit's `chat`.
 
-use super::{all_turned, arrow_head, clear, cloud_pts, icon, person, quad, spark};
+use super::{all_turned, arrow_head, clear, icon, person};
 use crate::icon::Group::People;
-use crate::icon::geometry::{
-    arc, bend, body, cut, dot, fill, line, outline, placed, ring, rrect, soft,
-};
+use crate::icon::geometry::{arc, bend, body, cut, dot, line, outline, placed, ring, rrect, soft};
 use crate::icon::{IconDef, Kind, Part};
 
 type Pt = (f32, f32);

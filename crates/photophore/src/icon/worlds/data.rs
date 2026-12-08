@@ -4,7 +4,7 @@
 //! a small mark beside it, like the kit's `table`.
 
 use super::text::glyph;
-use super::{arrow_head, arrow_to, clear, dotted, icon, quad};
+use super::{arrow_head, arrow_to, icon, quad};
 use crate::icon::Group::Data;
 use crate::icon::geometry::{arc, bend, body, cut, dot, fill, line, outline, ring, rrect, soft};
 use crate::icon::{IconDef, Kind, Part};

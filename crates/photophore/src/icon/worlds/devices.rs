@@ -3,7 +3,7 @@
 //! Screens follow the kit's `monitor`, `laptop` and `smartphone`; small marks on a
 //! device are cut into it.
 
-use super::{all_turned, arrow_head, arrow_to, clear, cloud_pts, icon};
+use super::{all_turned, arrow_head, clear, cloud_pts, icon};
 use crate::icon::Group::Devices;
 use crate::icon::geometry::{
     arc, bend, body, cut, dot, fill, line, outline, placed, ring, rrect, soft,
@@ -334,13 +334,15 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Devices,
             &["usb", "connection", "port"],
             vec![
-                line(&[(0.0, 5.6), (0.0, -6.4)]),
-                arrow_head((0.0, -8.4), (0.0, -1.0), 2.6),
-                dot(0.0, 7.4, 2.0),
-                bend(&[(0.0, 3.0), (-4.6, -0.2), (-4.6, -2.6)], 1.2),
-                outline(ring(-4.6, -4.2, 1.6)),
-                bend(&[(0.0, 1.0), (4.6, -2.2), (4.6, -3.6)], 1.2),
-                fill(rrect(3.2, -6.4, 2.8, 2.8, 0.6)),
+                // The USB trident: a stem from a round base up to a solid arrowhead, a branch
+                // ending in a ring on the left and one ending in a square on the right.
+                line(&[(0.0, 6.0), (0.0, -5.6)]),
+                fill(soft(&[(-2.6, -5.4), (2.6, -5.4), (0.0, -9.4)], 0.6, true)),
+                dot(0.0, 7.6, 1.8),
+                bend(&[(0.0, 4.4), (-4.6, 1.6), (-4.6, -1.2)], 1.0),
+                outline(ring(-4.6, -2.8, 1.5)),
+                bend(&[(0.0, 2.4), (4.6, -0.4), (4.6, -2.6)], 1.0),
+                fill(rrect(3.4, -5.2, 2.4, 2.4, 0.5)),
             ],
         ),
         icon(
@@ -419,22 +421,28 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Devices,
             &["signal", "bars", "reception", "connection"],
             vec![
-                fill(rrect(-8.6, 3.8, 3.0, 4.8, 1.0)),
-                fill(rrect(-4.0, 0.2, 3.0, 8.4, 1.0)),
-                fill(rrect(0.6, -3.6, 3.0, 12.2, 1.0)),
-                fill(rrect(5.2, -7.6, 3.0, 16.2, 1.0)),
+                line(&[(-6.6, 7.8), (-6.6, 4.4)]),
+                line(&[(-2.2, 7.8), (-2.2, 0.8)]),
+                line(&[(2.2, 7.8), (2.2, -2.8)]),
+                line(&[(6.6, 7.8), (6.6, -6.6)]),
             ],
         ),
         icon(
             "signal-low",
             Devices,
             &["weak signal", "poor connection"],
-            vec![
-                fill(rrect(-8.6, 3.8, 3.0, 4.8, 1.0)),
-                outline(rrect(-4.0, 0.2, 3.0, 8.4, 1.0)),
-                outline(rrect(0.6, -3.6, 3.0, 12.2, 1.0)),
-                outline(rrect(5.2, -7.6, 3.0, 16.2, 1.0)),
-            ],
+            {
+                // The first bar drawn, the others only as evenly spaced dots.
+                let mut parts = vec![line(&[(-6.6, 7.8), (-6.6, 4.4)])];
+                for (x, top) in [(-2.2, 0.8), (2.2, -2.8), (6.6, -6.6)] {
+                    let mut y = 7.8;
+                    while y >= top - 0.01 {
+                        parts.push(dot(x, y, 0.75));
+                        y -= 2.4;
+                    }
+                }
+                parts
+            },
         ),
         icon(
             "network",

@@ -732,14 +732,14 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | printer-3d | "Export for 3D printing" in a 3D app | 3d print, resin, slicer, fabricate | a printer frame with a nozzle above a small cube on a bed | print, cube |
 | hard-drive | choosing a disk or volume for export, cache or scratch | disk, drive, volume, storage, ssd | a flat wide box with a short line and a dot at its right end | database |
 | sd-card | "Import from card" in a photo or video app | memory card, camera card, import | a card with its top right corner cut off and short contact lines at the top | hard-drive |
-| usb | a USB device connected, a MIDI or DMX interface on USB | usb, connection, port | the USB trident: a stem with a circle, a square and an arrow tip on three branches | plug |
+| usb | a USB device connected, a MIDI or DMX interface on USB | usb, connection, port | the USB trident: a stem from a round base to a solid arrowhead, a branch ending in a ring on the left and one ending in a square on the right | plug |
 | eject | "Eject" next to a card or drive after an import | eject, unmount, safely remove | a triangle pointing up over a flat bar | hard-drive, sd-card |
 | memory | RAM use in a performance or render panel | ram, memory, usage | a long stick with small chips on it and teeth along the bottom edge | chip, gpu |
 | gpu | choosing the GPU render device, GPU load | graphics card, render device, cuda, metal | a card with a large fan circle and a bracket on its left | chip, memory |
 | bluetooth | connecting a wireless pen, controller or speaker | bluetooth, wireless, pair | the Bluetooth rune: a vertical line with two crossing angled loops on the right | wifi |
 | cast | "Cast to device" for a preview or show output | cast, chromecast, airplay, mirror | a screen outline with three quarter-arcs rising from its bottom left corner | screen-share, tv |
-| signal | the connection-quality indicator in a call or live session | signal, bars, reception, connection | four bars rising left to right | wifi, signal-low |
-| signal-low | the "weak connection" warning | weak signal, poor connection | four bar outlines, only the first one filled | signal |
+| signal | the connection-quality indicator in a call or live session | signal, bars, reception, connection | four thin bars rising left to right | wifi, signal-low |
+| signal-low | the "weak connection" warning | weak signal, poor connection | the first bar drawn, the other three only as evenly spaced dots | signal |
 | network | network setup: LAN, Art-Net/sACN nodes, render farm | network, lan, ethernet, nodes | three small boxes, one on top and two below, joined by lines to a bus | server |
 | cloud-check | "All changes saved" or "Synced" | synced, saved, uploaded | a cloud with a check inside | cloud, cloud-sync |
 | cloud-sync | "Syncing…" while changes upload | syncing, uploading, in progress | a cloud with two small arrows chasing in a circle inside | cloud-check, sync |
@@ -750,9 +750,9 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
-| shield-check | "Protected" or "Secure" status, a passed security check | secure, protected, safe | a shield with a check inside | shield, shield-alert |
-| shield-alert | a security warning or vulnerability notice | unsafe, threat, vulnerability, risk | a shield with an exclamation mark inside | shield-check, warning |
-| fingerprint | "Unlock with Touch ID", biometric sign-in setting | biometric, touch id, fingerprint | four nested open arcs, like a fingerprint | passkey |
+| shield-x | A failed security check, or blocked content (the kit's `shield` already carries the check) | blocked, failed check, denied, unsafe | a shield with an x inside | shield, shield-alert |
+| shield-alert | a security warning or vulnerability notice | unsafe, threat, vulnerability, risk | a shield with an exclamation mark inside | `shield`, shield-x, warning |
+| fingerprint | "Unlock with Touch ID", biometric sign-in setting | biometric, touch id, fingerprint | four nested ridge arcs over one centre, each open at the bottom by a different amount | passkey |
 | face-scan | "Unlock with Face ID", and face detection in a photo app | face id, face recognition, detect faces | four corner brackets framing a simple face (two eyes, a smile) | fingerprint, smile |
 | seal-check | the verified mark on an account, creator or plugin | verified, official, approved, trusted | a wavy-edged seal (rosette) with a check inside | seal (19), seal-percent (16) |
 | user-shield | the admin role in a members list, "Roles and permissions" | admin, permissions, role, moderator | a person with a small shield at bottom right | user-check |
