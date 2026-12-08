@@ -10,7 +10,10 @@ use benthic::icon::{Variant, get, parts, rasterise};
 #[ignore = "writes icon masks to OUT"]
 fn export_icons() {
     let names = std::env::var("ICONS").expect("ICONS=a,b");
-    let side: u32 = std::env::var("SIDE").ok().and_then(|s| s.parse().ok()).unwrap_or(96);
+    let side: u32 = std::env::var("SIDE")
+        .ok()
+        .and_then(|s| s.parse().ok())
+        .unwrap_or(96);
     let solid = std::env::var("SOLID").is_ok_and(|s| s == "1");
     let out = std::env::var("OUT").expect("OUT=folder");
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
