@@ -5,6 +5,7 @@
 pub mod catalogue;
 pub mod data;
 pub mod feedback;
+pub mod glass;
 pub mod icon;
 pub mod layout;
 pub mod motion;
