@@ -233,6 +233,31 @@ fn diamond(cx: f32, cy: f32, h: f32, r: f32) -> Vec<(f32, f32)> {
     )
 }
 
+/// The kit's cursor (as `cursor` draws it), scaled by `k` and moved.
+fn cursor_shape(k: f32, dx: f32, dy: f32) -> Vec<(f32, f32)> {
+    soft(
+        &[(-6.6, -8.4), (7.6, -2.6), (1.4, 0.2), (-1.2, 7.6)],
+        1.6,
+        true,
+    )
+    .into_iter()
+    .map(|(x, y)| (x * k + dx, y * k + dy))
+    .collect()
+}
+
+/// A wave from `x0` to `x1` at height `y`, `amp` high, as points.
+fn wave(x0: f32, x1: f32, y: f32, amp: f32, n: usize) -> Vec<(f32, f32)> {
+    (0..=n)
+        .map(|i| {
+            let t = i as f32 / n as f32;
+            (
+                x0 + (x1 - x0) * t,
+                y - amp * (2.0 * std::f32::consts::PI * t).sin(),
+            )
+        })
+        .collect()
+}
+
 pub(crate) fn icons() -> Vec<IconDef> {
     // The path the join, break and simplify icons draw: a smile from upper left to upper right.
     let smile = ((-8.6, -3.6), (0.0, 10.2), (8.6, -3.6));
@@ -865,6 +890,274 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 body(ring(-4.4, -4.4, 2.8)),
                 body(rrect(1.8, 1.8, 5.0, 5.0, 1.3)),
             ],
+        ),
+        // ---- masks, constraints, corners
+        icon("mask", Design, &["mask", "clip", "clipping mask"], {
+            // A square, a circle on its corner: the overlap filled, the rest of the circle dashed.
+            let (c, r) = (2.6, 6.2);
+            let mut quarter = vec![(c, c)];
+            quarter.extend(arc(c, c, r, 180.0, 270.0));
+            let mut parts = vec![
+                outline(rrect(-8.6, -8.6, 11.2, 11.2, 2.2)),
+                fill(soft(&quarter, 0.8, true)),
+            ];
+            let rest = arc(c, c, r, 270.0, 540.0);
+            for k in 0..6 {
+                let from = k * rest.len() / 6;
+                let to = (from + rest.len() / 12).min(rest.len() - 1);
+                parts.push(line(&rest[from..=to]));
+            }
+            parts
+        }),
+        icon(
+            "constraints",
+            Design,
+            &["constraints", "pin", "responsive", "anchor"],
+            vec![
+                outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)),
+                body(rrect(-2.8, -2.8, 5.6, 5.6, 1.2)),
+                line(&[(0.0, -7.8), (0.0, -4.4)]),
+                line(&[(0.0, 4.4), (0.0, 7.8)]),
+                line(&[(-7.8, 0.0), (-4.4, 0.0)]),
+                line(&[(4.4, 0.0), (7.8, 0.0)]),
+            ],
+        ),
+        icon(
+            "corner-radius",
+            Design,
+            &["radius", "round corners", "rounding"],
+            vec![
+                bend(&[(-8.0, 9.0), (-8.0, -8.0), (9.0, -8.0)], 8.0),
+                line(&[(0.6, 0.6), (-4.6, -4.6)]),
+                dot(0.6, 0.6, 1.3),
+            ],
+        ),
+        icon(
+            "corners-independent",
+            Design,
+            &["individual corners", "per-corner radius"],
+            vec![
+                Part {
+                    points: arc(-4.6, -4.6, 4.4, 180.0, 270.0),
+                    closed: false,
+                    kind: Kind::Line,
+                },
+                Part {
+                    points: arc(4.6, -4.6, 4.4, 270.0, 360.0),
+                    closed: false,
+                    kind: Kind::Line,
+                },
+                Part {
+                    points: arc(4.6, 4.6, 4.4, 0.0, 90.0),
+                    closed: false,
+                    kind: Kind::Line,
+                },
+                Part {
+                    points: arc(-4.6, 4.6, 4.4, 90.0, 180.0),
+                    closed: false,
+                    kind: Kind::Line,
+                },
+                dot(-4.6, -4.6, 1.1),
+                dot(4.6, -4.6, 1.1),
+                dot(4.6, 4.6, 1.1),
+                dot(-4.6, 4.6, 1.1),
+            ],
+        ),
+        // ---- shape tools
+        icon(
+            "shape-rectangle",
+            Design,
+            &["rectangle", "box", "shape"],
+            vec![
+                outline(rrect(-8.6, -6.0, 17.2, 12.0, 1.8)),
+                node(-8.6, -6.0),
+                node(8.6, 6.0),
+            ],
+        ),
+        icon(
+            "shape-ellipse",
+            Design,
+            &["ellipse", "oval", "circle tool"],
+            {
+                let pts: Vec<(f32, f32)> = (0..48)
+                    .map(|i| {
+                        let a = i as f32 / 48.0 * std::f32::consts::TAU;
+                        (8.2 * a.cos(), 5.6 * a.sin())
+                    })
+                    .collect();
+                vec![outline(pts), node(-8.4, -6.6), node(8.4, 6.6)]
+            },
+        ),
+        icon(
+            "shape-triangle",
+            Design,
+            &["triangle", "polygon"],
+            vec![outline(soft(
+                &[(0.0, -8.6), (9.2, 7.4), (-9.2, 7.4)],
+                1.8,
+                true,
+            ))],
+        ),
+        icon("shape-polygon", Design, &["polygon", "hexagon", "sides"], {
+            let pts: Vec<(f32, f32)> = (0..6)
+                .map(|i| {
+                    let a = (-90.0 + 60.0 * i as f32).to_radians();
+                    (8.8 * a.cos(), 8.8 * a.sin())
+                })
+                .collect();
+            vec![outline(soft(&pts, 1.6, true)), node(0.0, -8.6)]
+        }),
+        icon(
+            "shape-star",
+            Design,
+            &["star tool", "star shape", "points"],
+            {
+                let pts: Vec<(f32, f32)> = (0..10)
+                    .map(|i| {
+                        let a = (-90.0 + 36.0 * i as f32).to_radians();
+                        let r = if i % 2 == 0 { 9.4 } else { 4.2 };
+                        (r * a.cos(), r * a.sin() + 0.6)
+                    })
+                    .collect();
+                let inner = pts[1];
+                vec![
+                    outline(soft(&pts, 0.9, true)),
+                    node(0.0, -8.6),
+                    node(inner.0, inner.1),
+                ]
+            },
+        ),
+        icon(
+            "shape-arrow",
+            Design,
+            &["arrow tool", "connector", "line arrow"],
+            vec![
+                line(&[(-7.6, 7.6), (3.6, -3.6)]),
+                fill(soft(&[(8.8, -8.8), (6.6, 0.4), (-0.4, -6.6)], 1.0, true)),
+                node(-7.6, 7.6),
+            ],
+        ),
+        icon(
+            "shape-line",
+            Design,
+            &["line", "segment", "straight line"],
+            vec![
+                line(&[(-6.6, 6.6), (6.6, -6.6)]),
+                hollow(-7.6, 7.6),
+                hollow(7.6, -7.6),
+            ],
+        ),
+        icon(
+            "shape-builder",
+            Design,
+            &["shape builder", "merge shapes", "combine"],
+            vec![
+                outline(ring(-3.4, -2.2, 5.4)),
+                outline(ring(2.4, -2.2, 5.4)),
+                line(&[(-2.4, -2.2), (1.4, -2.2)]),
+                line(&[(-0.5, -4.1), (-0.5, -0.3)]),
+                body(cursor_shape(0.52, 5.6, 5.4)),
+            ],
+        ),
+        icon(
+            "direct-select",
+            Design,
+            &["direct select", "node select", "white arrow"],
+            vec![outline(cursor_shape(0.95, 0.6, 0.6)), node(-5.6, -7.4)],
+        ),
+        icon("hand", Design, &["hand", "pan", "grab", "scroll canvas"], {
+            let pts = [
+                (-3.8, 9.0),
+                (-5.0, 6.0),
+                (-6.6, 3.6),
+                (-9.0, 0.2),
+                (-8.6, -1.0),
+                (-7.4, -0.8),
+                (-5.6, 1.0),
+                (-5.6, -6.8),
+                (-4.5, -8.0),
+                (-3.4, -6.8),
+                (-3.4, -2.6),
+                (-2.4, -2.6),
+                (-2.4, -8.0),
+                (-1.3, -9.2),
+                (-0.2, -8.0),
+                (-0.2, -2.6),
+                (0.8, -2.6),
+                (0.8, -7.2),
+                (1.9, -8.4),
+                (3.0, -7.2),
+                (3.0, -2.6),
+                (4.0, -2.6),
+                (4.0, -5.0),
+                (5.1, -6.2),
+                (6.2, -5.0),
+                (6.2, 3.0),
+                (5.0, 6.4),
+                (4.4, 9.0),
+            ];
+            vec![body(soft(&pts, 0.8, true))]
+        }),
+        // ---- transform
+        icon(
+            "skew",
+            Design,
+            &["skew", "shear", "slant"],
+            vec![
+                outline(soft(
+                    &[(-4.6, -3.6), (9.0, -3.6), (4.6, 7.4), (-9.0, 7.4)],
+                    1.6,
+                    true,
+                )),
+                line(&[(-3.0, -8.2), (4.6, -8.2)]),
+                head((6.0, -8.2), (1.0, 0.0), 1.7),
+            ],
+        ),
+        icon(
+            "perspective",
+            Design,
+            &["perspective", "distort", "trapezoid"],
+            vec![
+                outline(soft(
+                    &[(-4.8, -6.6), (4.8, -6.6), (8.6, 6.6), (-8.6, 6.6)],
+                    1.2,
+                    true,
+                )),
+                node(-4.8, -6.6),
+                node(4.8, -6.6),
+                node(8.6, 6.6),
+                node(-8.6, 6.6),
+            ],
+        ),
+        icon("warp", Design, &["warp", "distort", "envelope", "mesh"], {
+            let mut pts = wave(-8.6, 8.6, -6.4, 1.6, 20);
+            pts.extend(wave(8.6, -8.6, 6.4, -1.6, 20));
+            vec![
+                outline(soft(&pts, 1.2, true)),
+                Part {
+                    points: wave(-8.6, 8.6, 0.0, 1.6, 20),
+                    closed: false,
+                    kind: Kind::Line,
+                },
+            ]
+        }),
+        icon(
+            "reference-point",
+            Design,
+            &["origin", "anchor", "transform origin"],
+            {
+                let mut parts = Vec::new();
+                for y in [-6.6, 0.0, 6.6] {
+                    for x in [-6.6, 0.0, 6.6] {
+                        if x == 0.0 && y == 0.0 {
+                            parts.push(dot(0.0, 0.0, 2.3));
+                        } else {
+                            parts.push(dot(x, y, 1.2));
+                        }
+                    }
+                }
+                parts
+            },
         ),
     ]
 }
