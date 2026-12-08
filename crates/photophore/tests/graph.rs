@@ -957,3 +957,40 @@ fn the_mouse_on_a_port_leaves_no_focus_ring() {
         "Escape let the clicked wire go"
     );
 }
+
+mod common;
+
+#[test]
+fn a_broken_view_is_mended() {
+    for zoom in [0.0, -1.0, f32::NAN, f32::INFINITY] {
+        let mut h = graph(Theme::default());
+        h.state_mut().view = View {
+            pan: vec2(f32::NAN, 10.0),
+            zoom,
+        };
+        h.run();
+        let shapes = h.output().shapes.clone();
+        let bad = common::bad_points(&shapes);
+        assert!(
+            bad.is_empty(),
+            "zoom {zoom}: {:?}",
+            &bad[..bad.len().min(3)]
+        );
+        let v = view(&h);
+        assert!(
+            v.zoom >= 0.3 && v.zoom <= 3.0 && v.pan.x.is_finite(),
+            "{v:?}"
+        );
+    }
+}
+
+#[test]
+fn a_node_at_no_place_is_drawn_at_the_corner() {
+    let mut nodes = board();
+    nodes[0].at = pos2(f32::NAN, f32::INFINITY);
+    let mut h = graph_with(Theme::default(), nodes);
+    h.run();
+    let shapes = h.output().shapes.clone();
+    assert!(common::bad_points(&shapes).is_empty());
+    assert_eq!(out(&h).rect_of(1).unwrap().min, pos2(0.0, 0.0));
+}

@@ -4,10 +4,10 @@
 
 use egui::{Align2, Color32, Pos2, Rect, Shape, Stroke, Ui, pos2, vec2};
 
-use super::geometry::{dashes, wire_points};
-use super::{
+use super::editor::{
     End, Frame, HEAD, Laid, Node, PAD, PITCH, RADIUS, Side, TITLE, TITLE_AFTER_ICON, WORDS,
 };
+use super::geometry::{dashes, wire_points};
 use crate::palette::{contrast, mix};
 use crate::shape::outline;
 use crate::surface::{Role, surface};
