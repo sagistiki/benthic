@@ -16,6 +16,7 @@ mod security;
 mod stage;
 mod text;
 mod three_d;
+mod time;
 mod video;
 
 use super::geometry::{bend, dot, line, outline, ring, rrect, soft, turned};
@@ -56,6 +57,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(people::icons());
     every.extend(devices::icons());
     every.extend(security::icons());
+    every.extend(time::icons());
     every
 }
 

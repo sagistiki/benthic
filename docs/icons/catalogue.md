@@ -770,19 +770,19 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
-| calendar-range | the date-range picker in a filter or report | date range, from to, period | a calendar with a filled bar across three days of one row | calendar |
+| calendar-range | the date-range picker in a filter or report | date range, from to, period | a calendar with two dots joined by a line in its grid: from, to | calendar |
 | calendar-plus | "New event" or "Add to calendar" | add event, schedule, new | a calendar with a plus in the grid area | calendar, calendar-check |
 | calendar-check | a confirmed booking, a scheduled task done | booked, confirmed, attending | a calendar with a check in the grid area | calendar-plus, calendar-x |
 | calendar-x | a cancelled event or declined invite | cancelled, declined, no date | a calendar with an x in the grid area | calendar-check |
-| calendar-clock | "Schedule for later": publish, send or render at a set time | schedule, later, date and time, deadline | a calendar with a small clock overlapping its bottom right | clock, calendar |
+| calendar-clock | "Schedule for later": publish, send or render at a set time | schedule, later, date and time, deadline | a calendar with a small clock badge at its bottom right | clock, calendar |
 | calendar-day | the Day view in a calendar, and "Today" | day view, today, single day | a calendar with one large filled square in its grid | calendar-week, calendar |
 | calendar-week | the Week view in a calendar | week view, seven days | a calendar with one full row of the grid filled | calendar-day, calendar |
-| calendar-list | the Agenda (list) view in a calendar | agenda, schedule list, upcoming | a calendar with three short horizontal lines instead of a grid | calendar-week |
-| calendar-repeat | the recurrence picker on an event or a repeating task | recurring, repeat, every week | a calendar with two small arrows chasing in a circle inside | repeat |
+| calendar-list | the Agenda (list) view in a calendar | agenda, schedule list, upcoming | a calendar with two rows, each a dot and a line, instead of a grid | calendar-week |
+| calendar-repeat | the recurrence picker on an event or a repeating task | recurring, repeat, every week | a calendar with the kit's refresh arrow as a badge at its bottom right | repeat |
 | timer | a countdown: self-timer, slideshow interval, auto-save interval | countdown, timer, delay | a circle with a button on top and a filled pie wedge from twelve to four o'clock | stopwatch, hourglass |
-| snooze | "Remind me later" on a reminder or notification | snooze, later, remind | an alarm clock with a small "z" at its top right | alarm |
+| snooze | "Remind me later" on a reminder or notification | snooze, later, remind | the kit's alarm clock with a z on its face in place of the hands | alarm |
 | clock-alert | an overdue task, a missed deadline | overdue, late, deadline | a clock with an exclamation mark beside it at the right | clock |
-| time-zone | the time-zone setting on an event or in preferences | time zone, world clock, utc | a globe with a small clock overlapping its bottom right | globe, clock |
+| time-zone | the time-zone setting on an event or in preferences | time zone, world clock, utc | a globe with a small clock badge at its bottom right | globe, clock |
 
 ## 16. Commerce (17)
 
