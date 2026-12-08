@@ -59,7 +59,8 @@ impl Gallery {
             ui.add_space(12.0);
             self.bar(ui);
         });
-        ui.horizontal(|ui| {
+        // (The pages wrap onto a second line in a narrow window.)
+        ui.horizontal_wrapped(|ui| {
             ui.add_space(12.0);
             for (page, name) in [
                 (Page::Colour, "Colour"),

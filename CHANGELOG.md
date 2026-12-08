@@ -2,14 +2,16 @@
 
 Photophore UI, an open design and motion kit for Rust on egui. Local only so far; nothing published.
 
-## Unreleased (phase 4, under way)
+## 0.4.0 (2026-12-08): information, and the node graph
 
-- `photophore::people`: `Avatar` (Disc: initials, a colour from the name, a dot for who is here, blob characters from the approved engine) and `AvatarGroup`; `photophore::feedback::EmptyState`. (In the 0.3.0 tag already, not yet in a release of their own.)
+Phase 4 from the looks Sagi picked in phase 1 (rows 34, 37, 39, 41, 42), and phase 6's node graph (row 43), built in a session of its own; every part reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-4.md`, `docs/rulings-phase-6.md`).
+
+- `photophore::people`: `Avatar` (Disc: initials, a colour from the name, a dot for who is here, blob characters from the approved engine) and `AvatarGroup`; `photophore::feedback::EmptyState`.
 - `photophore::data::Table` (Lines; Hollow for a short list in a card): columns the app defines, the app's order and choice kept as items, sorting, choosing by click and keyboard (one Tab stop), rows opened by Enter or a double click, only the rows that show drawn, read by screen readers as a table.
 - `photophore::data::{BarChart, LineChart, Stat}` (Solid bars, Soft lines, number tiles; the app's words and number format; read by screen readers as figures).
 - `photophore::navigation::Inspector` (Plain): the properties of what is chosen, sections that fold; `photophore::widgets::Swatches`; `photophore::text::HexField`.
 - The check measures two tables stacked; only one table's own rows are spared the spacing rule.
-- `Segmented` keeps the focus as the arrows move it (a second arrow did nothing).
+- `Segmented` keeps the focus as the arrows move it (a second arrow did nothing); `ToggleSize::Compact` (40×24, the inspector's switch).
 - `photophore::graph::Graph` (Band, phase 6): a node graph the app describes; wires between ports of one kind; pan and pinch; the app makes the changes it asks for.
 
 ## 0.3.0 (2026-12-08): motion
