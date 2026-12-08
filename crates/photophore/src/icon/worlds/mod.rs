@@ -11,6 +11,7 @@ mod design;
 mod devices;
 mod files;
 mod interface;
+mod maps;
 mod paint;
 mod people;
 mod security;
@@ -60,6 +61,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(security::icons());
     every.extend(time::icons());
     every.extend(commerce::icons());
+    every.extend(maps::icons());
     every
 }
 

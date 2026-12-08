@@ -811,7 +811,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
 | navigate | "Directions" mode, or the current heading on a map | navigation, heading, gps, arrow | a solid arrowhead pointing up-right, notched at its tail | compass |
-| route | a planned route or path between two places | route, path, trip, waypoints | a winding dotted path from a small circle bottom left to a pin top right | map, pin |
+| route | a planned route or path between two places | route, path, trip, waypoints | a winding road from a small circle at the bottom left to the kit's pin at the top right | map, pin |
 | directions | "Get directions" on a place card | directions, turn, way | a diamond sign with a right-turn arrow inside | navigate |
 | car | driving directions, a travel-mode toggle | car, drive, vehicle | a car seen from the front: windshield, two lights, two wheels | bus |
 | bus | transit directions | bus, transit, public transport | a bus seen from the front, a wide windshield and two wheels | train |
@@ -821,7 +821,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | walk | walking directions | walk, pedestrian, on foot | a person mid-stride, seen from the side | bike |
 | ship | ferry route | ship, boat, ferry, cruise | a hull on short waves with a cabin on top | anchor |
 | luggage | a trip or travel event, a booking card | suitcase, travel, trip, luggage | an upright suitcase with a handle on top and two small wheels | briefcase |
-| bed | lodging or hotel, sleep mode | hotel, bed, sleep, stay | a bed side view: headboard on the left, mattress, a pillow | moon |
+| bed | lodging or hotel, sleep mode | hotel, bed, sleep, stay | a bed from the side: headboard on the left, mattress, a pillow, a leg at the foot | moon |
 | utensils | a restaurant or food place | restaurant, food, dining, eat | a fork and knife side by side, upright | coffee |
 
 ## 18. Weather and nature (10)
