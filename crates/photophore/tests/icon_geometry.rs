@@ -123,3 +123,35 @@ fn lookup_is_by_name() {
     assert!(get("nope").is_none());
     assert!(get("medal").is_some(), "block H is in");
 }
+
+#[test]
+fn align_names_are_text_and_objects() {
+    for name in [
+        "text-align-left",
+        "text-align-center",
+        "text-align-right",
+        "text-align-justify",
+        "distribute-h",
+        "align-top",
+        "align-bottom",
+    ] {
+        assert!(get(name).is_some(), "{name}");
+    }
+    for gone in ["justify", "distribute", "align-center"] {
+        assert!(get(gone).is_none(), "{gone} is renamed");
+    }
+    assert_eq!(
+        get("text-align-left").unwrap().group,
+        photophore::icon::Group::Text
+    );
+}
+
+#[test]
+fn old_names_are_gone_quietly() {
+    // An icon asked for by a name it no longer has draws nothing, and nothing panics.
+    let mut h = egui_kittest::Harness::new_ui(|ui| {
+        photophore::install(ui.ctx(), photophore::theme::Theme::default());
+        ui.add(photophore::icon::Icon::new("justify").size(20.0));
+    });
+    h.run();
+}

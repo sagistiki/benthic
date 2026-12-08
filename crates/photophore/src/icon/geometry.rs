@@ -1832,12 +1832,12 @@ pub(super) fn build() -> Vec<IconDef> {
             ],
         ),
         icon(
-            "align-left",
+            "text-align-left",
             EDIT,
             rows([(-8.0, 8.0), (-8.0, 2.0), (-8.0, 8.0), (-8.0, -1.0)]),
         ),
         icon(
-            "align-center",
+            "text-align-center",
             EDIT,
             rows([(-8.0, 8.0), (-5.0, 5.0), (-8.0, 8.0), (-3.6, 3.6)]),
         ),
@@ -2292,12 +2292,12 @@ pub(super) fn build() -> Vec<IconDef> {
             ],
         ),
         icon(
-            "align-right",
+            "text-align-right",
             EDIT2,
             rows_of([(-8.0, 8.0), (-2.0, 8.0), (-8.0, 8.0), (1.0, 8.0)]),
         ),
         icon(
-            "justify",
+            "text-align-justify",
             EDIT2,
             rows_of([(-8.0, 8.0), (-8.0, 8.0), (-8.0, 8.0), (-8.0, 8.0)]),
         ),
@@ -2477,7 +2477,7 @@ pub(super) fn build() -> Vec<IconDef> {
         icon("align-top", EDIT2, stood(1.0)),
         icon("align-bottom", EDIT2, stood(-1.0)),
         icon(
-            "distribute",
+            "distribute-h",
             EDIT2,
             vec![
                 line(&[(-8.4, -8.0), (-8.4, 8.0)]),
