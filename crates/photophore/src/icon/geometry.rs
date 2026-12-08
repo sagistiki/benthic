@@ -155,7 +155,7 @@ impl Group {
     }
 }
 
-fn arc(cx: f32, cy: f32, r: f32, from: f32, to: f32) -> Vec<(f32, f32)> {
+pub(crate) fn arc(cx: f32, cy: f32, r: f32, from: f32, to: f32) -> Vec<(f32, f32)> {
     let steps = (((to - from).abs() / 9.0).ceil() as usize).max(2);
     (0..=steps)
         .map(|i| {
@@ -165,7 +165,7 @@ fn arc(cx: f32, cy: f32, r: f32, from: f32, to: f32) -> Vec<(f32, f32)> {
         .collect()
 }
 
-fn ring(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
+pub(crate) fn ring(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
     let mut pts = arc(cx, cy, r, 0.0, 360.0);
     pts.pop();
     pts
@@ -316,7 +316,7 @@ fn ease(
     out
 }
 
-fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<(f32, f32)> {
+pub(crate) fn rrect(x: f32, y: f32, w: f32, h: f32, r: f32) -> Vec<(f32, f32)> {
     soft(&[(x, y), (x + w, y), (x + w, y + h), (x, y + h)], r, true)
 }
 
@@ -329,7 +329,7 @@ pub(crate) fn line(points: &[(f32, f32)]) -> Part {
 }
 
 /// An open path with eased corners.
-fn bend(points: &[(f32, f32)], radius: f32) -> Part {
+pub(crate) fn bend(points: &[(f32, f32)], radius: f32) -> Part {
     Part {
         points: soft(points, radius, false),
         closed: false,
@@ -355,7 +355,7 @@ pub(crate) fn fill(points: Vec<(f32, f32)>) -> Part {
     }
 }
 
-fn outline(points: Vec<(f32, f32)>) -> Part {
+pub(crate) fn outline(points: Vec<(f32, f32)>) -> Part {
     Part {
         points,
         closed: true,
@@ -363,14 +363,14 @@ fn outline(points: Vec<(f32, f32)>) -> Part {
     }
 }
 
-fn cut(part: Part) -> Part {
+pub(crate) fn cut(part: Part) -> Part {
     Part {
         kind: Kind::Cut,
         ..part
     }
 }
 
-fn dot(cx: f32, cy: f32, r: f32) -> Part {
+pub(crate) fn dot(cx: f32, cy: f32, r: f32) -> Part {
     Part {
         points: ring(cx, cy, r),
         closed: true,
@@ -390,7 +390,20 @@ fn icon(name: &'static str, _block: Block, parts: Vec<Part>) -> IconDef {
 }
 
 /// Moves and scales parts: each point becomes `(x * k + dx, y * k + dy)`.
-fn placed(parts: Vec<Part>, k: f32, dx: f32, dy: f32) -> Vec<Part> {
+/// A part turned by `deg` degrees about the centre.
+pub(crate) fn turned(part: Part, deg: f32) -> Part {
+    let (sin, cos) = deg.to_radians().sin_cos();
+    Part {
+        points: part
+            .points
+            .iter()
+            .map(|&(x, y)| (x * cos - y * sin, x * sin + y * cos))
+            .collect(),
+        ..part
+    }
+}
+
+pub(crate) fn placed(parts: Vec<Part>, k: f32, dx: f32, dy: f32) -> Vec<Part> {
     parts
         .into_iter()
         .map(|part| Part {

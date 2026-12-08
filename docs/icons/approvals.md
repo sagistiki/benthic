@@ -8,3 +8,4 @@ Worlds done:
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
+| Design 1 | 2026-12-08 | pen-tool, pen-add, pen-remove, pen-curvature, node-convert, node-corner, node-smooth, node-mirror, path-join, path-break, path-close, path-reverse, path-simplify, path-offset | — | all 14 |
