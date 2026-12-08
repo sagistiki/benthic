@@ -346,13 +346,15 @@ pub(crate) fn icons() -> Vec<IconDef> {
             rotate_90(-1.0),
         ),
         icon("rotate", Arrows, &["rotate tool", "angle", "spin"], {
-            // An arc turning round a centre point, open at its upper left, one head.
-            let (cx, r) = (0.8, 7.2);
-            let (b, wb) = on_circle(cx, 0.0, r, 573.0);
+            // The rotate cursor: a quarter arc round a pivot at the lower left, a head at each end.
+            let (cx, cy, r) = (-6.0, 6.0, 12.0);
+            let (a, wa) = on_circle(cx, cy, r, 265.0);
+            let (b, wb) = on_circle(cx, cy, r, 365.0);
             vec![
-                open_arc(cx, 0.0, r, 305.0, 570.0),
-                tip_head(b, wb, 3.2),
-                dot(cx, 0.0, 1.8),
+                open_arc(cx, cy, r, 268.0, 362.0),
+                tip_head(a, (-wa.0, -wa.1), 3.4),
+                tip_head(b, wb, 3.4),
+                dot(cx, cy, 1.8),
             ]
         }),
         // ---- fitting and resizing

@@ -254,7 +254,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | corner-left-up | Go up to the enclosing folder or parent level (Cmd+↑) | parent, up a level, enclosing | A line that runs left, then turns up into an arrowhead | folder-up |
 | rotate-cw | Image → Rotate 90° clockwise in a photo editor or viewer | rotate right, 90, clockwise | A rounded square whose own outline turns: its top edge runs into a head pointing clockwise, with gaps on the top and the left | rotate-ccw, flip-h |
 | rotate-ccw | Rotate 90° counter-clockwise | rotate left, 90, counter-clockwise | The same drawing mirrored, the head pointing counter-clockwise | rotate-cw |
-| rotate | The free-rotate tool or the rotation field in a transform panel | rotate tool, angle, spin | An arc turning round a centre dot, open at its upper left, with one head | rotate-cw, move, resize |
+| rotate | The free-rotate tool or the rotation field in a transform panel | rotate tool, angle, spin | The rotate cursor: a quarter arc with a head at each end, turning round a pivot dot at the lower left | rotate-cw, move, resize |
 | fit-width | Fit to width in a timeline, or fit page width in a viewer | fit width, stretch horizontal | Two arrows pointing out from the centre to short vertical bars at the left and right | fit-height, zoom-fit |
 | fit-height | Fit to height in a waveform, track or page view | fit height, stretch vertical | Two arrows pointing out from the centre to short horizontal bars at the top and bottom | fit-width |
 | shrink | Restore a maximised pane back to its slot, or scale down | minimize, reduce, inward | Two short diagonal arrows that point in toward the centre from opposite corners | resize, collapse |
