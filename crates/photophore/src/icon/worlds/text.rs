@@ -134,6 +134,15 @@ pub(crate) fn glyph(ch: char, x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
                 })
                 .collect(),
         )],
+        'C' => vec![open(
+            (0..=30)
+                .map(|i| {
+                    let t = (45.0 + 270.0 * i as f32 / 30.0).to_radians();
+                    (x + (0.5 + 0.5 * t.cos()) * w, y + (0.5 + 0.5 * t.sin()) * h)
+                })
+                .collect(),
+        )],
+        '0' => vec![outline(ring_at(0.5, 0.5, 0.5, 0.5))],
         '1' => vec![bend(&m(&[(0.15, 0.28), (0.65, 0.0), (0.65, 1.0)]), r * 0.6)],
         '2' => vec![bend(
             &m(&[

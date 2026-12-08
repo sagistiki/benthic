@@ -14,6 +14,7 @@ mod interface;
 mod maps;
 mod paint;
 mod people;
+mod playback;
 mod security;
 mod stage;
 mod status;
@@ -66,6 +67,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(maps::icons());
     every.extend(weather::icons());
     every.extend(status::icons());
+    every.extend(playback::icons());
     every
 }
 
