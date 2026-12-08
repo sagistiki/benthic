@@ -39,13 +39,48 @@ const BEAT: f64 = 60.0 / 144.0;
 
 /// The shots in order: key, what it is, first beat, length in beats. 96 beats = 40 s.
 const SHOTS: [(&str, &str, u32, u32); 7] = [
-    ("a", "A: \"Soft.\" lands, the glass card slides in, its controls move on the beat", 0, 12),
-    ("words", "A: the words, one a bar: \"1013 icons.\", \"67 components.\"", 12, 8),
-    ("wall", "B: the wall sweeps, cards light on the beat, the look changes each bar; the blob avatars; the Studio bento changing looks", 20, 28),
-    ("glass", "C: \"Glass.\": the lens over the word, the tab bar bending", 48, 14),
-    ("flip", "E: \"Night. Day.\": the diagonal wipe, then the colour sets flipping", 62, 12),
-    ("code", "D: \"Three lines. Real UI.\": the code types itself, the interface appears", 74, 14),
-    ("end", "End: the Glass bubbles, \"Benthic · a design system for Rust\", the command, the link", 88, 8),
+    (
+        "a",
+        "A: \"Soft.\" lands, the glass card slides in, its controls move on the beat",
+        0,
+        12,
+    ),
+    (
+        "words",
+        "A: the words, one a bar: \"1013 icons.\", \"67 components.\"",
+        12,
+        8,
+    ),
+    (
+        "wall",
+        "B: the wall sweeps, cards light on the beat, the look changes each bar; the blob avatars; the Studio bento changing looks",
+        20,
+        28,
+    ),
+    (
+        "glass",
+        "C: \"Glass.\": the lens over the word, the tab bar bending",
+        48,
+        14,
+    ),
+    (
+        "flip",
+        "E: \"Night. Day.\": the diagonal wipe, then the colour sets flipping",
+        62,
+        12,
+    ),
+    (
+        "code",
+        "D: \"Three lines. Real UI.\": the code types itself, the interface appears",
+        74,
+        14,
+    ),
+    (
+        "end",
+        "End: the Glass bubbles, \"Benthic · a design system for Rust\", the command, the link",
+        88,
+        8,
+    ),
 ];
 
 fn dir() -> PathBuf {
@@ -193,7 +228,16 @@ fn paint_runs(ui: &Ui, pos: Pos2, anchor: Align2, runs: &[(String, u16, f32, Col
 }
 
 /// A big word landing at beat `at`: it grows in from a little larger and fades up.
-fn land(ui: &Ui, b: f64, at: f64, pos: Pos2, anchor: Align2, text: &str, size: f32, colour: Color32) {
+fn land(
+    ui: &Ui,
+    b: f64,
+    at: f64,
+    pos: Pos2,
+    anchor: Align2,
+    text: &str,
+    size: f32,
+    colour: Color32,
+) {
     if b < at {
         return;
     }
@@ -211,7 +255,13 @@ fn land(ui: &Ui, b: f64, at: f64, pos: Pos2, anchor: Align2, text: &str, size: f
                 match piece.strip_suffix('.') {
                     Some(word) => {
                         runs.push((word.to_owned(), 800, size, c, -0.045));
-                        runs.push((".".to_owned(), 800, size, mix(accent, Color32::WHITE, 0.25).gamma_multiply(k), -0.045));
+                        runs.push((
+                            ".".to_owned(),
+                            800,
+                            size,
+                            mix(accent, Color32::WHITE, 0.25).gamma_multiply(k),
+                            -0.045,
+                        ));
                     }
                     None => runs.push((piece.to_owned(), 800, size, c, -0.045)),
                 }
@@ -245,13 +295,28 @@ fn land(ui: &Ui, b: f64, at: f64, pos: Pos2, anchor: Align2, text: &str, size: f
             ui,
             pos2(left + 50.0, y),
             Align2::LEFT_CENTER,
-            &[("BENTHIC".to_owned(), 300, 15.0, colour.gamma_multiply(0.7 * k), 0.32)],
+            &[(
+                "BENTHIC".to_owned(),
+                300,
+                15.0,
+                colour.gamma_multiply(0.7 * k),
+                0.32,
+            )],
         );
     }
 }
 
 /// A quiet line fading up at beat `at`.
-fn line(ui: &Ui, b: f64, at: f64, pos: Pos2, anchor: Align2, text: &str, size: f32, colour: Color32) {
+fn line(
+    ui: &Ui,
+    b: f64,
+    at: f64,
+    pos: Pos2,
+    anchor: Align2,
+    text: &str,
+    size: f32,
+    colour: Color32,
+) {
     if b < at {
         return;
     }
@@ -282,10 +347,12 @@ fn place(ui: &mut Ui, salt: &str, rect: Rect, gap: f32, inner: impl FnOnce(&mut 
 }
 
 fn palette() -> Vec<Color32> {
-    [0x3e7da0, 0x8e7dbe, 0xe4c1f9, 0xd88c9a, 0xee6055, 0xffd97d, 0x60d394, 0xa9def9]
-        .iter()
-        .map(|c: &u32| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, *c as u8))
-        .collect()
+    [
+        0x3e7da0, 0x8e7dbe, 0xe4c1f9, 0xd88c9a, 0xee6055, 0xffd97d, 0x60d394, 0xa9def9,
+    ]
+    .iter()
+    .map(|c: &u32| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, *c as u8))
+    .collect()
 }
 
 /// The preferences card: real controls, each moving on the beat.
@@ -352,7 +419,16 @@ fn shot_a(ui: &mut Ui, t: f64) {
     let look = benthic::look(ui);
     let tk = look.tokens;
     toolbar(ui, b);
-    land(ui, b, 1.0, pos2(150.0, 470.0), Align2::LEFT_CENTER, "Soft.", 260.0, tk.text);
+    land(
+        ui,
+        b,
+        1.0,
+        pos2(150.0, 470.0),
+        Align2::LEFT_CENTER,
+        "Soft.",
+        260.0,
+        tk.text,
+    );
     line(
         ui,
         b,
@@ -369,7 +445,9 @@ fn shot_a(ui: &mut Ui, t: f64) {
         let x = W + 40.0 + (1180.0 - W - 40.0) * k;
         let card = Rect::from_min_size(pos2(x, 290.0), vec2(560.0, 430.0));
         floating(ui, &look, card, 28.0, Role::Surface, 0.6);
-        place(ui, "a-card", card.shrink(36.0), 22.0, |ui| preferences(ui, b, 488.0));
+        place(ui, "a-card", card.shrink(36.0), 22.0, |ui| {
+            preferences(ui, b, 488.0)
+        });
     }
 }
 
@@ -389,7 +467,16 @@ fn shot_words(ui: &mut Ui, t: f64) {
     } else {
         ("67 components.".to_owned(), 4.0)
     };
-    land(ui, b, at, pos2(150.0, 500.0), Align2::LEFT_CENTER, &word, 120.0, tk.text);
+    land(
+        ui,
+        b,
+        at,
+        pos2(150.0, 500.0),
+        Align2::LEFT_CENTER,
+        &word,
+        120.0,
+        tk.text,
+    );
     let card = Rect::from_min_size(pos2(1180.0, 290.0), vec2(560.0, 430.0));
     floating(ui, &look, card, 28.0, Role::Surface, 0.6);
     let inner = card.shrink(36.0);
@@ -418,7 +505,11 @@ fn shot_words(ui: &mut Ui, t: f64) {
             1 => {
                 ui.add(Text::new("Spring campaign").style(TextStyle::Heading));
                 ui.add(AvatarGroup::new(&team).most(5));
-                ui.add(Progress::fill(0.72).label("Landing page").detail("72% done"));
+                ui.add(
+                    Progress::fill(0.72)
+                        .label("Landing page")
+                        .detail("72% done"),
+                );
                 ui.horizontal(|ui| {
                     ui.add(Badge::new("Synced").tone(Tone::Good));
                     ui.add(Badge::new("Draft"));
@@ -457,111 +548,190 @@ type Card = (&'static str, Box<dyn Fn(&mut Ui, f64)>);
 fn wall_cards() -> Vec<Card> {
     let colours = palette();
     vec![
-        ("Toggle", Box::new(|ui: &mut Ui, b: f64| {
-            let mut a = (b as i64 / 2) % 2 == 0;
-            let mut c = (b as i64 / 3) % 2 == 1;
-            ui.add(Toggle::new(&mut a).label("Wi-Fi"));
-            ui.add(Toggle::new(&mut c).label("Bluetooth"));
-        })),
-        ("Slider", Box::new(|ui: &mut Ui, b: f64| {
-            let mut v = on_beats(b, &[0.3, 0.7, 0.5, 0.9]);
-            ui.add(Slider::new(&mut v, 0.0..=1.0).length(250.0).label("Volume"));
-        })),
-        ("Segmented", Box::new(|ui: &mut Ui, b: f64| {
-            let mut v = ((b as i64) % 3) as u8;
-            ui.add(Segmented::new(&mut v).width(250.0).item(0, "List").item(1, "Grid").item(2, "Board"));
-        })),
-        ("Buttons", Box::new(|ui: &mut Ui, _| {
-            ui.add(Button::new("Save").icon("check"));
-            ui.add(Button::secondary("Cancel"));
-        })),
-        ("Badges", Box::new(|ui: &mut Ui, _| {
-            ui.horizontal(|ui| {
-                ui.add(Badge::new("Live").tone(Tone::Good));
-                ui.add(Badge::new("Draft"));
-                ui.add(Badge::new("Beta").tone(Tone::Accent));
-            });
-            ui.horizontal(|ui| {
-                let _ = Chip::new("Design").removable(true).show(ui);
-                let _ = Chip::new("Personal").show(ui);
-            });
-        })),
-        ("Checkbox & radio", Box::new(|ui: &mut Ui, b: f64| {
-            let (mut a, mut v) = ((b as i64) % 2 == 0, 1 + ((b as i64 / 2) % 2) as u8);
-            ui.add(Checkbox::new(&mut a).label("Remember me"));
-            ui.add(Radio::new(&mut v, 1, "Grid"));
-            ui.add(Radio::new(&mut v, 2, "List"));
-        })),
-        ("Bar chart", Box::new(|ui: &mut Ui, b: f64| {
-            ui.add(
-                BarChart::new(&[10.0, 14.0, 12.0, 18.0, 23.0, 16.0, 9.0])
-                    .labels(&["M", "T", "W", "T", "F", "S", "S"])
-                    .hot(Some((b as usize) % 7))
-                    .card(false),
-            );
-        })),
-        ("Swatches", Box::new(move |ui: &mut Ui, b: f64| {
-            let mut c = (b as usize) % 6;
-            ui.add(Swatches::new(&mut c, &colours[..6]));
-        })),
-        ("Avatars", Box::new(|ui: &mut Ui, _| {
-            let team: Vec<Avatar> = ["Noa Levi", "Dan Mor", "Lia Ben", "Omer Tal", "Yael Gal"]
-                .iter()
-                .map(|n| Avatar::blob_of(n).size(36.0))
-                .collect();
-            ui.add(AvatarGroup::new(&team).most(4));
-            ui.add(Avatar::blob_of("Noa Levi").size(56.0));
-        })),
-        ("Progress", Box::new(|ui: &mut Ui, b: f64| {
-            let p = 0.2 + 0.7 * ((b / 16.0) as f32).fract();
-            ui.add(Progress::fill(p).label("Uploading").detail(&format!("{}%", (p * 100.0) as i32)));
-            ui.add(Loader::new().size(22.0));
-        })),
-        ("Search", Box::new(|ui: &mut Ui, _| {
-            let mut q = String::from("Friday");
-            ui.add(SearchField::new(&mut q).hint("Search"));
-        })),
-        ("Number tile", Box::new(|ui: &mut Ui, _| {
-            ui.add(
-                Stat::new("Visitors", "12,480")
-                    .moved("+8%", Tone::Good)
-                    .trend(&[30.0, 42.0, 38.0, 55.0, 50.0, 72.0, 86.0])
-                    .card(false),
-            );
-        })),
-        ("Icons", Box::new(|ui: &mut Ui, b: f64| {
-            let look = benthic::look(ui);
-            let names: Vec<&str> = benthic::icon::names().collect();
-            let r = ui.max_rect();
-            let start = (b as usize) * 24;
-            for i in 0..24 {
-                let c = pos2(r.left() + 14.0 + (i % 8) as f32 * 32.0, r.top() + 14.0 + (i / 8) as f32 * 34.0);
-                Icon::new(names[(start + i * 7) % names.len()]).paint(ui, Rect::from_center_size(c, Vec2::splat(20.0)), look.tokens.text);
-            }
-        })),
-        ("Line chart", Box::new(|ui: &mut Ui, _| {
-            ui.add(
-                LineChart::new()
-                    .series("Visits", &[20.0, 28.0, 24.0, 40.0, 46.0, 42.0, 60.0, 56.0, 70.0])
-                    .series("Signups", &[50.0, 44.0, 52.0, 48.0, 36.0, 42.0, 30.0, 38.0, 34.0])
-                    .card(false),
-            );
-        })),
-        ("Breadcrumbs", Box::new(|ui: &mut Ui, _| {
-            let _ = Breadcrumbs::new(&["Projects", "Spring campaign", "Landing page"]).show(ui);
-            ui.add(Button::new("Publish"));
-        })),
-        ("Table", Box::new(|ui: &mut Ui, b: f64| {
-            let mut chosen = vec![(b as usize) % 3];
-            Table::new("wall-table", 3)
-                .column(TableColumn::text("Task").grow())
-                .column(TableColumn::number("Hours").width(50.0))
-                .chosen(&mut chosen)
-                .show(ui, |cell| {
-                    let rows = [("Write the brief", "3"), ("Review designs", "5"), ("Plan the launch", "2")];
-                    if cell.column == 0 { cell.text(rows[cell.row].0) } else { cell.number(rows[cell.row].1) }
+        (
+            "Toggle",
+            Box::new(|ui: &mut Ui, b: f64| {
+                let mut a = (b as i64 / 2) % 2 == 0;
+                let mut c = (b as i64 / 3) % 2 == 1;
+                ui.add(Toggle::new(&mut a).label("Wi-Fi"));
+                ui.add(Toggle::new(&mut c).label("Bluetooth"));
+            }),
+        ),
+        (
+            "Slider",
+            Box::new(|ui: &mut Ui, b: f64| {
+                let mut v = on_beats(b, &[0.3, 0.7, 0.5, 0.9]);
+                ui.add(Slider::new(&mut v, 0.0..=1.0).length(250.0).label("Volume"));
+            }),
+        ),
+        (
+            "Segmented",
+            Box::new(|ui: &mut Ui, b: f64| {
+                let mut v = ((b as i64) % 3) as u8;
+                ui.add(
+                    Segmented::new(&mut v)
+                        .width(250.0)
+                        .item(0, "List")
+                        .item(1, "Grid")
+                        .item(2, "Board"),
+                );
+            }),
+        ),
+        (
+            "Buttons",
+            Box::new(|ui: &mut Ui, _| {
+                ui.add(Button::new("Save").icon("check"));
+                ui.add(Button::secondary("Cancel"));
+            }),
+        ),
+        (
+            "Badges",
+            Box::new(|ui: &mut Ui, _| {
+                ui.horizontal(|ui| {
+                    ui.add(Badge::new("Live").tone(Tone::Good));
+                    ui.add(Badge::new("Draft"));
+                    ui.add(Badge::new("Beta").tone(Tone::Accent));
                 });
-        })),
+                ui.horizontal(|ui| {
+                    let _ = Chip::new("Design").removable(true).show(ui);
+                    let _ = Chip::new("Personal").show(ui);
+                });
+            }),
+        ),
+        (
+            "Checkbox & radio",
+            Box::new(|ui: &mut Ui, b: f64| {
+                let (mut a, mut v) = ((b as i64) % 2 == 0, 1 + ((b as i64 / 2) % 2) as u8);
+                ui.add(Checkbox::new(&mut a).label("Remember me"));
+                ui.add(Radio::new(&mut v, 1, "Grid"));
+                ui.add(Radio::new(&mut v, 2, "List"));
+            }),
+        ),
+        (
+            "Bar chart",
+            Box::new(|ui: &mut Ui, b: f64| {
+                ui.add(
+                    BarChart::new(&[10.0, 14.0, 12.0, 18.0, 23.0, 16.0, 9.0])
+                        .labels(&["M", "T", "W", "T", "F", "S", "S"])
+                        .hot(Some((b as usize) % 7))
+                        .card(false),
+                );
+            }),
+        ),
+        (
+            "Swatches",
+            Box::new(move |ui: &mut Ui, b: f64| {
+                let mut c = (b as usize) % 6;
+                ui.add(Swatches::new(&mut c, &colours[..6]));
+            }),
+        ),
+        (
+            "Avatars",
+            Box::new(|ui: &mut Ui, _| {
+                let team: Vec<Avatar> = ["Noa Levi", "Dan Mor", "Lia Ben", "Omer Tal", "Yael Gal"]
+                    .iter()
+                    .map(|n| Avatar::blob_of(n).size(36.0))
+                    .collect();
+                ui.add(AvatarGroup::new(&team).most(4));
+                ui.add(Avatar::blob_of("Noa Levi").size(56.0));
+            }),
+        ),
+        (
+            "Progress",
+            Box::new(|ui: &mut Ui, b: f64| {
+                let p = 0.2 + 0.7 * ((b / 16.0) as f32).fract();
+                ui.add(
+                    Progress::fill(p)
+                        .label("Uploading")
+                        .detail(&format!("{}%", (p * 100.0) as i32)),
+                );
+                ui.add(Loader::new().size(22.0));
+            }),
+        ),
+        (
+            "Search",
+            Box::new(|ui: &mut Ui, _| {
+                let mut q = String::from("Friday");
+                ui.add(SearchField::new(&mut q).hint("Search"));
+            }),
+        ),
+        (
+            "Number tile",
+            Box::new(|ui: &mut Ui, _| {
+                ui.add(
+                    Stat::new("Visitors", "12,480")
+                        .moved("+8%", Tone::Good)
+                        .trend(&[30.0, 42.0, 38.0, 55.0, 50.0, 72.0, 86.0])
+                        .card(false),
+                );
+            }),
+        ),
+        (
+            "Icons",
+            Box::new(|ui: &mut Ui, b: f64| {
+                let look = benthic::look(ui);
+                let names: Vec<&str> = benthic::icon::names().collect();
+                let r = ui.max_rect();
+                let start = (b as usize) * 24;
+                for i in 0..24 {
+                    let c = pos2(
+                        r.left() + 14.0 + (i % 8) as f32 * 32.0,
+                        r.top() + 14.0 + (i / 8) as f32 * 34.0,
+                    );
+                    Icon::new(names[(start + i * 7) % names.len()]).paint(
+                        ui,
+                        Rect::from_center_size(c, Vec2::splat(20.0)),
+                        look.tokens.text,
+                    );
+                }
+            }),
+        ),
+        (
+            "Line chart",
+            Box::new(|ui: &mut Ui, _| {
+                ui.add(
+                    LineChart::new()
+                        .series(
+                            "Visits",
+                            &[20.0, 28.0, 24.0, 40.0, 46.0, 42.0, 60.0, 56.0, 70.0],
+                        )
+                        .series(
+                            "Signups",
+                            &[50.0, 44.0, 52.0, 48.0, 36.0, 42.0, 30.0, 38.0, 34.0],
+                        )
+                        .card(false),
+                );
+            }),
+        ),
+        (
+            "Breadcrumbs",
+            Box::new(|ui: &mut Ui, _| {
+                let _ = Breadcrumbs::new(&["Projects", "Spring campaign", "Landing page"]).show(ui);
+                ui.add(Button::new("Publish"));
+            }),
+        ),
+        (
+            "Table",
+            Box::new(|ui: &mut Ui, b: f64| {
+                let mut chosen = vec![(b as usize) % 3];
+                Table::new("wall-table", 3)
+                    .column(TableColumn::text("Task").grow())
+                    .column(TableColumn::number("Hours").width(50.0))
+                    .chosen(&mut chosen)
+                    .show(ui, |cell| {
+                        let rows = [
+                            ("Write the brief", "3"),
+                            ("Review designs", "5"),
+                            ("Plan the launch", "2"),
+                        ];
+                        if cell.column == 0 {
+                            cell.text(rows[cell.row].0)
+                        } else {
+                            cell.number(rows[cell.row].1)
+                        }
+                    });
+            }),
+        ),
     ]
 }
 
@@ -612,11 +782,17 @@ fn the_wall(ui: &mut Ui, b: f64, cards: &[Card]) {
     let k = ease_in_out(b / 16.0);
     let origin = pos2(-60.0, -40.0) + vec2(-1080.0, -420.0) * k;
     let at = |c: usize, r: usize| {
-        Rect::from_min_size(origin + vec2(c as f32 * (cw + gap), r as f32 * (ch + gap)), vec2(cw, ch))
+        Rect::from_min_size(
+            origin + vec2(c as f32 * (cw + gap), r as f32 * (ch + gap)),
+            vec2(cw, ch),
+        )
     };
     // A card near the middle of the frame lights on each beat.
     let beat = b.floor().max(0.0) as usize;
-    let aim = pos2(W / 2.0 + [-300.0, 200.0, -80.0, 340.0, 60.0, -220.0][beat % 6], H / 2.0 + [-120.0, 90.0, 140.0, -80.0, 0.0, 120.0][beat % 6]);
+    let aim = pos2(
+        W / 2.0 + [-300.0, 200.0, -80.0, 340.0, 60.0, -220.0][beat % 6],
+        H / 2.0 + [-120.0, 90.0, 140.0, -80.0, 0.0, 120.0][beat % 6],
+    );
     let glow = 1.0 - ease(b.fract() * 1.2) * 0.6;
     let screen = Rect::from_min_size(Pos2::ZERO, vec2(W, H));
     let mut k = 0;
@@ -625,7 +801,11 @@ fn the_wall(ui: &mut Ui, b: f64, cards: &[Card]) {
             let rect = at(c, r);
             if rect.intersects(screen.expand(20.0)) {
                 let (name, draw) = &cards[k % cards.len()];
-                let lit = if rect.expand(gap / 2.0).contains(aim) { glow } else { 0.0 };
+                let lit = if rect.expand(gap / 2.0).contains(aim) {
+                    glow
+                } else {
+                    0.0
+                };
                 cell(ui, k, rect, name, lit, |ui| draw(ui, b));
             }
             k += 1;
@@ -637,8 +817,19 @@ fn the_blobs(ui: &mut Ui, b: f64) {
     let preset = look_of("rose-day-soft-soft-snappy");
     page(ui, &preset);
     let tk = benthic::look(ui).tokens;
-    land(ui, b, 0.0, pos2(W / 2.0, 200.0), Align2::CENTER_CENTER, "Faces from names.", 96.0, tk.text);
-    let names = ["Noa Levi", "Dan Mor", "Lia Ben", "Omer Tal", "Yael Gal", "Avi Ron"];
+    land(
+        ui,
+        b,
+        0.0,
+        pos2(W / 2.0, 200.0),
+        Align2::CENTER_CENTER,
+        "Faces from names.",
+        96.0,
+        tk.text,
+    );
+    let names = [
+        "Noa Levi", "Dan Mor", "Lia Ben", "Omer Tal", "Yael Gal", "Avi Ron",
+    ];
     for (i, name) in names.iter().enumerate() {
         let at = 0.25 + i as f64 * 0.5;
         if b < at {
@@ -650,7 +841,16 @@ fn the_blobs(ui: &mut Ui, b: f64) {
             Rect::from_center_size(centre, Vec2::splat(s.max(1.0))),
             Avatar::blob_of(name).size(s.max(1.0)),
         );
-        line(ui, b, at + 0.5, centre + vec2(0.0, 170.0), Align2::CENTER_CENTER, name, 26.0, tk.muted);
+        line(
+            ui,
+            b,
+            at + 0.5,
+            centre + vec2(0.0, 170.0),
+            Align2::CENTER_CENTER,
+            name,
+            26.0,
+            tk.muted,
+        );
     }
 }
 
@@ -689,7 +889,16 @@ fn shot_glass(ui: &mut Ui, t: f64) {
     let b = beats(t);
     let look = benthic::look(ui);
     let tk = look.tokens;
-    land(ui, b, 0.0, pos2(W / 2.0, 330.0), Align2::CENTER_CENTER, "Glass.", 220.0, tk.text);
+    land(
+        ui,
+        b,
+        0.0,
+        pos2(W / 2.0, 330.0),
+        Align2::CENTER_CENTER,
+        "Glass.",
+        220.0,
+        tk.text,
+    );
     line(
         ui,
         b,
@@ -701,11 +910,20 @@ fn shot_glass(ui: &mut Ui, t: f64) {
         mix(tk.text, tk.muted, 0.3),
     );
     // Glass at three depths, drifting at three speeds.
-    let drift = |depth: f32| vec2((t as f32 * 0.9).sin() * 14.0 * depth, (t as f32 * 0.7).cos() * 10.0 * depth);
+    let drift = |depth: f32| {
+        vec2(
+            (t as f32 * 0.9).sin() * 14.0 * depth,
+            (t as f32 * 0.7).cos() * 10.0 * depth,
+        )
+    };
     let far = Rect::from_min_size(pos2(170.0, 140.0), vec2(300.0, 180.0)).translate(drift(0.5));
     floating(ui, &look, far, 24.0, Role::Surface, 0.4);
     place(ui, "far", far.shrink(24.0), 12.0, |ui| {
-        ui.add(Stat::new("Active users", "2,480").moved("+12%", Tone::Good).card(false));
+        ui.add(
+            Stat::new("Active users", "2,480")
+                .moved("+12%", Tone::Good)
+                .card(false),
+        );
     });
     let mid = Rect::from_min_size(pos2(1420.0, 170.0), vec2(360.0, 230.0)).translate(drift(1.0));
     floating(ui, &look, mid, 26.0, Role::Surface, 0.5);
@@ -713,7 +931,11 @@ fn shot_glass(ui: &mut Ui, t: f64) {
         let mut on = (b as i64 / 4) % 2 == 0;
         let mut level = on_beats(b, &[0.4, 0.7, 0.55, 0.85]);
         ui.add(Toggle::new(&mut on).label("Notifications"));
-        ui.add(Slider::new(&mut level, 0.0..=1.0).length(300.0).label("Volume"));
+        ui.add(
+            Slider::new(&mut level, 0.0..=1.0)
+                .length(300.0)
+                .label("Volume"),
+        );
     });
     let near = Rect::from_min_size(pos2(240.0, 580.0), vec2(620.0, 300.0)).translate(drift(1.8));
     floating(ui, &look, near, 30.0, Role::Surface, 0.7);
@@ -731,7 +953,13 @@ fn shot_glass(ui: &mut Ui, t: f64) {
     place(ui, "side", side.shrink(30.0), 18.0, |ui| {
         let mut v = ((b as i64 / 2) % 3) as u8;
         let mut c = (b as usize / 2) % 8;
-        ui.add(Segmented::new(&mut v).width(440.0).item(0, "Day").item(1, "Week").item(2, "Month"));
+        ui.add(
+            Segmented::new(&mut v)
+                .width(440.0)
+                .item(0, "Day")
+                .item(1, "Week")
+                .item(2, "Month"),
+        );
         ui.add(Swatches::new(&mut c, &palette()));
     });
     // The tab bar: the chosen tab moves every two beats, and the glass bends to follow.
@@ -739,7 +967,10 @@ fn shot_glass(ui: &mut Ui, t: f64) {
     let mut bar = ui.new_child(
         UiBuilder::new()
             .id_salt("tabs")
-            .max_rect(Rect::from_center_size(pos2(W / 2.0, H - 80.0), vec2(320.0, 62.0))),
+            .max_rect(Rect::from_center_size(
+                pos2(W / 2.0, H - 80.0),
+                vec2(320.0, 62.0),
+            )),
     );
     TabBar::new("promo-tabs", &mut tab)
         .tab("home", "Home")
@@ -749,7 +980,10 @@ fn shot_glass(ui: &mut Ui, t: f64) {
         .show(&mut bar);
     // The lens sweeps over the word and back.
     let sweep = ease_in_out(if b < 7.0 { b / 7.0 } else { 2.0 - b / 7.0 });
-    let mut at = pos2(W / 2.0 - 420.0 + 840.0 * sweep, 330.0 + ((t * 2.2).sin() as f32) * 24.0);
+    let mut at = pos2(
+        W / 2.0 - 420.0 + 840.0 * sweep,
+        330.0 + ((t * 2.2).sin() as f32) * 24.0,
+    );
     Lens::new(&mut at).radius(110.0).name("Lens").show(ui);
 }
 
@@ -776,11 +1010,21 @@ fn shot_flip(day: bool, ui: &mut Ui, t: f64) {
     let full = Rect::from_min_size(Pos2::ZERO, vec2(W, H));
     Material::of_theme(ui.ctx()).paint(ui, full);
     if !day {
-        ui.painter().rect_filled(full, 0.0, Color32::from_black_alpha(150));
+        ui.painter()
+            .rect_filled(full, 0.0, Color32::from_black_alpha(150));
     }
     let look = benthic::look(ui);
     let tk = look.tokens;
-    land(ui, b, 0.0, pos2(W / 2.0, 150.0), Align2::CENTER_CENTER, "Night. Day.", 96.0, tk.text);
+    land(
+        ui,
+        b,
+        0.0,
+        pos2(W / 2.0, 150.0),
+        Align2::CENTER_CENTER,
+        "Night. Day.",
+        96.0,
+        tk.text,
+    );
     let card = Rect::from_center_size(pos2(W / 2.0, H / 2.0 + 60.0), vec2(760.0, 560.0));
     floating(ui, &look, card, 30.0, Role::Surface, 0.6);
     place(ui, "flip-card", card.shrink(48.0), 22.0, |ui| {
@@ -820,26 +1064,50 @@ fn shot_code(ui: &mut Ui, t: f64) {
     let green = Color32::from_rgb(0x60, 0xd3, 0x94);
     let panel = Rect::from_min_size(pos2(90.0, 230.0), vec2(930.0, 520.0));
     surface(ui, &look, panel, 28.0, Role::Well, 0.0);
-    land(ui, b, 0.0, pos2(panel.left(), 140.0), Align2::LEFT_CENTER, "Three lines.", 72.0, tk.text);
+    land(
+        ui,
+        b,
+        0.0,
+        pos2(panel.left(), 140.0),
+        Align2::LEFT_CENTER,
+        "Three lines.",
+        72.0,
+        tk.text,
+    );
     let mono = FontId::new(21.0, FontFamily::Monospace);
     let mut cursor = None;
     for (i, (text, (from, to))) in CODE.iter().zip(TYPING).enumerate() {
         if b < from {
             break;
         }
-        let shown = if to <= from { 1.0 } else { clamp01((b - from) / (to - from)) };
+        let shown = if to <= from {
+            1.0
+        } else {
+            clamp01((b - from) / (to - from))
+        };
         let n = (text.chars().count() as f32 * shown).round() as usize;
         let s: String = text.chars().take(n).collect();
-        let colour = if i == 2 { tk.muted } else if i >= 4 { green } else { tk.text };
+        let colour = if i == 2 {
+            tk.muted
+        } else if i >= 4 {
+            green
+        } else {
+            tk.text
+        };
         let at = pos2(panel.left() + 44.0, panel.top() + 64.0 + i as f32 * 58.0);
         let galley = ui.painter().layout_no_wrap(s, mono.clone(), colour);
         let end = at.x + galley.size().x;
-        ui.painter().galley(at - vec2(0.0, galley.size().y / 2.0), galley, colour);
+        ui.painter()
+            .galley(at - vec2(0.0, galley.size().y / 2.0), galley, colour);
         cursor = Some(pos2(end + 3.0, at.y));
     }
     if let Some(c) = cursor {
         if (b * 2.0).floor() as i64 % 2 == 0 {
-            ui.painter().rect_filled(Rect::from_min_size(c - vec2(0.0, 13.0), vec2(11.0, 26.0)), 2.0, tk.accent);
+            ui.painter().rect_filled(
+                Rect::from_min_size(c - vec2(0.0, 13.0), vec2(11.0, 26.0)),
+                2.0,
+                tk.accent,
+            );
         }
     }
     Icon::new("arrow-right").paint(
@@ -847,11 +1115,27 @@ fn shot_code(ui: &mut Ui, t: f64) {
         Rect::from_center_size(pos2(1080.0, 490.0), Vec2::splat(52.0)),
         tk.accent.gamma_multiply(ease((b - 4.5) * 2.0)),
     );
-    land(ui, b, 5.0, pos2(1140.0, 140.0), Align2::LEFT_CENTER, "Real UI.", 72.0, tk.accent);
+    land(
+        ui,
+        b,
+        5.0,
+        pos2(1140.0, 140.0),
+        Align2::LEFT_CENTER,
+        "Real UI.",
+        72.0,
+        tk.accent,
+    );
     let card = Rect::from_min_size(pos2(1140.0, 300.0), vec2(660.0, 380.0));
     let k = ease((b - 5.0) * 1.5);
     if k > 0.0 {
-        surface(ui, &look, card.translate(vec2(0.0, 30.0 * (1.0 - k))), 30.0, Role::Raised, 0.5);
+        surface(
+            ui,
+            &look,
+            card.translate(vec2(0.0, 30.0 * (1.0 - k))),
+            30.0,
+            Role::Raised,
+            0.5,
+        );
     }
     // Each line's piece appears as the line is done, and then does its thing.
     let mut child = ui.new_child(
@@ -867,7 +1151,11 @@ fn shot_code(ui: &mut Ui, t: f64) {
     }
     if b >= 8.0 {
         let mut volume = 0.25 + 0.5 * ease((b - 8.5) / 1.5);
-        child.add(Slider::new(&mut volume, 0.0..=1.0).length(564.0).label("Volume"));
+        child.add(
+            Slider::new(&mut volume, 0.0..=1.0)
+                .length(564.0)
+                .label("Volume"),
+        );
     }
     if b >= 10.0 {
         child.add(Button::new("Save").icon("check"));
@@ -891,11 +1179,14 @@ fn app_icon(ui: &Ui) -> egui::TextureHandle {
     if let Some(t) = ui.ctx().data(|d| d.get_temp::<egui::TextureHandle>(id)) {
         return t;
     }
-    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../site/assets/brand/app-icon.png");
+    let path =
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../site/assets/brand/app-icon.png");
     let image = image::open(path).expect("app icon").to_rgba8();
     let size = [image.width() as usize, image.height() as usize];
     let colour = egui::ColorImage::from_rgba_unmultiplied(size, image.as_raw());
-    let texture = ui.ctx().load_texture("app-icon", colour, egui::TextureOptions::LINEAR);
+    let texture = ui
+        .ctx()
+        .load_texture("app-icon", colour, egui::TextureOptions::LINEAR);
     ui.ctx().data_mut(|d| d.insert_temp(id, texture.clone()));
     texture
 }
@@ -917,11 +1208,30 @@ fn shot_end(ui: &mut Ui, t: f64) {
             Color32::WHITE,
         );
     }
-    land(ui, b, 1.0, pos2(W / 2.0, 545.0), Align2::CENTER_CENTER, "Benthic", 150.0, tk.text);
-    line(ui, b, 2.0, pos2(W / 2.0, 650.0), Align2::CENTER_CENTER, "a design system for Rust", 40.0, mix(tk.text, tk.muted, 0.3));
+    land(
+        ui,
+        b,
+        1.0,
+        pos2(W / 2.0, 545.0),
+        Align2::CENTER_CENTER,
+        "Benthic",
+        150.0,
+        tk.text,
+    );
+    line(
+        ui,
+        b,
+        2.0,
+        pos2(W / 2.0, 650.0),
+        Align2::CENTER_CENTER,
+        "a design system for Rust",
+        40.0,
+        mix(tk.text, tk.muted, 0.3),
+    );
     let k = ease((b - 3.0) * 2.0);
     if k > 0.0 {
-        let pill = Rect::from_center_size(pos2(W / 2.0, 770.0 + 16.0 * (1.0 - k)), vec2(560.0, 76.0));
+        let pill =
+            Rect::from_center_size(pos2(W / 2.0, 770.0 + 16.0 * (1.0 - k)), vec2(560.0, 76.0));
         surface(ui, &look, pill, 24.0, Role::Well, 0.0);
         ui.painter().text(
             pill.center(),
@@ -931,7 +1241,16 @@ fn shot_end(ui: &mut Ui, t: f64) {
             Color32::from_rgb(0xd3, 0xf8, 0xe2).gamma_multiply(k),
         );
     }
-    line(ui, b, 4.0, pos2(W / 2.0, 890.0), Align2::CENTER_CENTER, "github.com/sagistiki/benthic", 34.0, tk.text);
+    line(
+        ui,
+        b,
+        4.0,
+        pos2(W / 2.0, 890.0),
+        Align2::CENTER_CENTER,
+        "github.com/sagistiki/benthic",
+        34.0,
+        tk.text,
+    );
 }
 
 // ----- recording -----
@@ -952,7 +1271,9 @@ fn record_shot(key: &str, length: u32) {
         "words" => film::record(&part(key), size, s, FPS, false, shot_words),
         "wall" => {
             let cards = wall_cards();
-            film::record(&part(key), size, s, FPS, false, move |ui, t| shot_wall(&cards, ui, t));
+            film::record(&part(key), size, s, FPS, false, move |ui, t| {
+                shot_wall(&cards, ui, t)
+            });
         }
         "glass" => film::record(&part(key), size, s, FPS, false, shot_glass),
         "flip" => {
@@ -966,9 +1287,20 @@ fn record_shot(key: &str, length: u32) {
                 "[0:v][1:v]blend=all_expr='if(lte(X+0.6*Y\\,(W+0.6*H)*clip((T-{from:.4})/{over:.4}\\,0\\,1))\\,B\\,A)',format=yuv420p"
             );
             ffmpeg(&[
-                "-i", night.to_str().unwrap(), "-i", day.to_str().unwrap(),
-                "-filter_complex", &wipe,
-                "-c:v", "libx264", "-crf", "20", "-preset", "slow", "-r", "60",
+                "-i",
+                night.to_str().unwrap(),
+                "-i",
+                day.to_str().unwrap(),
+                "-filter_complex",
+                &wipe,
+                "-c:v",
+                "libx264",
+                "-crf",
+                "20",
+                "-preset",
+                "slow",
+                "-r",
+                "60",
                 part(key).to_str().unwrap(),
             ]);
             let _ = std::fs::remove_file(night);
@@ -1000,8 +1332,13 @@ fn click_track(out: &Path) {
         beat = BEAT
     );
     ffmpeg(&[
-        "-f", "lavfi", "-i", &format!("aevalsrc={expr}:s=48000:d=40"),
-        "-c:a", "pcm_s16le", out.to_str().unwrap(),
+        "-f",
+        "lavfi",
+        "-i",
+        &format!("aevalsrc={expr}:s=48000:d=40"),
+        "-c:a",
+        "pcm_s16le",
+        out.to_str().unwrap(),
     ]);
 }
 
@@ -1023,8 +1360,18 @@ fn shot_list(out: &Path) {
     md.push_str("| 40.00 | 25.1 | (the end) |\n");
     // B's own cuts: the wall for four bars, the blob avatars for one, the bento for two.
     md.push_str("\nInside B:\n\n| Starts (s) | Bar.beat | Shot |\n|---|---|---|\n");
-    for (beat, what) in [(20_u32, "the wall"), (36, "the blob avatars: \"Faces from names.\""), (40, "the Studio bento, a new look every two beats")] {
-        md.push_str(&format!("| {:.2} | {}.{} | {} |\n", beat as f64 * BEAT, beat / 4 + 1, beat % 4 + 1, what));
+    for (beat, what) in [
+        (20_u32, "the wall"),
+        (36, "the blob avatars: \"Faces from names.\""),
+        (40, "the Studio bento, a new look every two beats"),
+    ] {
+        md.push_str(&format!(
+            "| {:.2} | {}.{} | {} |\n",
+            beat as f64 * BEAT,
+            beat / 4 + 1,
+            beat % 4 + 1,
+            what
+        ));
     }
     md.push_str("\nThe type: Editorial (Sagi, 8.12): Manrope 800 for the big words, their full stops in the accent, a hairline kicker over them; Manrope 300 for the lines under them.\n");
     std::fs::write(out, md).unwrap();
@@ -1038,7 +1385,11 @@ fn the_shots_fill_forty_seconds_on_the_beat() {
         next += length;
     }
     assert_eq!(next * BEAT_FRAMES, 40 * FPS, "96 beats are 40 seconds");
-    assert_eq!(benthic::icon::names().count(), 1013, "the words say 1013 icons");
+    assert_eq!(
+        benthic::icon::names().count(),
+        1013,
+        "the words say 1013 icons"
+    );
 }
 
 /// The three treatments of the promo's type, each as one sheet of three stills from the film
@@ -1059,16 +1410,35 @@ fn the_type_options() {
         for (key, shot, at) in stills {
             // A third of a second held at one moment, so the kit's springs settle; its last frame.
             let clip = tmp.join(format!("still-{key}.mp4"));
-            film::record(&clip, vec2(W, H), 0.35, FPS, false, move |ui, _| shot(ui, at));
+            film::record(&clip, vec2(W, H), 0.35, FPS, false, move |ui, _| {
+                shot(ui, at)
+            });
             let png = tmp.join(format!("still-{n}-{key}.png"));
-            ffmpeg(&["-sseof", "-0.05", "-i", clip.to_str().unwrap(), "-frames:v", "1", "-vf", "scale=960:-1", png.to_str().unwrap()]);
+            ffmpeg(&[
+                "-sseof",
+                "-0.05",
+                "-i",
+                clip.to_str().unwrap(),
+                "-frames:v",
+                "1",
+                "-vf",
+                "scale=960:-1",
+                png.to_str().unwrap(),
+            ]);
             let _ = std::fs::remove_file(clip);
             pngs.push(png);
         }
         let out = boards.join(format!("type-{n}.png"));
         ffmpeg(&[
-            "-i", pngs[0].to_str().unwrap(), "-i", pngs[1].to_str().unwrap(), "-i", pngs[2].to_str().unwrap(),
-            "-filter_complex", "[0][1][2]vstack=inputs=3", out.to_str().unwrap(),
+            "-i",
+            pngs[0].to_str().unwrap(),
+            "-i",
+            pngs[1].to_str().unwrap(),
+            "-i",
+            pngs[2].to_str().unwrap(),
+            "-filter_complex",
+            "[0][1][2]vstack=inputs=3",
+            out.to_str().unwrap(),
         ]);
         for p in pngs {
             let _ = std::fs::remove_file(p);
@@ -1089,12 +1459,24 @@ fn the_promo() {
         return;
     }
     let list = dir().join("parts/list.txt");
-    let lines: String = SHOTS.iter().map(|(k, ..)| format!("file '{k}.mp4'\n")).collect();
+    let lines: String = SHOTS
+        .iter()
+        .map(|(k, ..)| format!("file '{k}.mp4'\n"))
+        .collect();
     std::fs::write(&list, lines).unwrap();
     let film = dir().join("benthic-promo.mp4");
     ffmpeg(&[
-        "-f", "concat", "-safe", "0", "-i", list.to_str().unwrap(),
-        "-c", "copy", "-movflags", "+faststart", film.to_str().unwrap(),
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        list.to_str().unwrap(),
+        "-c",
+        "copy",
+        "-movflags",
+        "+faststart",
+        film.to_str().unwrap(),
     ]);
     let (secs, w, h) = film::probe(&film);
     assert_eq!((w, h), (1920, 1080));

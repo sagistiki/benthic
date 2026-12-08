@@ -1,8 +1,6 @@
 //! Design and vector (world 5), drawn from its rows of `docs/icons/catalogue.md`.
 
-use super::{
-    all_turned, clear, cursor_shape, dashed, head, hollow, icon, node, quad, wave,
-};
+use super::{all_turned, clear, cursor_shape, dashed, head, hollow, icon, node, quad, wave};
 use crate::icon::Group::Design;
 use crate::icon::geometry::{
     arc, bend, body, cut, dot, fill, line, outline, placed, ring, rrect, soft, turned,

@@ -18,7 +18,9 @@ use benthic::palette::Scheme;
 use benthic::people::{Avatar, AvatarGroup};
 use benthic::shape::Softness;
 use benthic::surface::{Role, floating, surface};
-use benthic::text::{HexField, NumberField, SearchField, ShortcutField, Text, TextField, TextStyle};
+use benthic::text::{
+    HexField, NumberField, SearchField, ShortcutField, Text, TextField, TextStyle,
+};
 use benthic::theme::{Finish, Mode, Theme};
 use benthic::widgets::{
     Badge, Button, Checkbox, Chip, Divider, FileDrop, RangeSlider, Segmented, SegmentedLook,
@@ -130,8 +132,10 @@ fn draw_aether_modular(ui: &mut Ui) {
     let t = look.tokens;
 
     // Top unified bar
-    ui.painter()
-        .line_segment([pos2(0.0, 60.0), pos2(W, 60.0)], egui::Stroke::new(1.0, t.line));
+    ui.painter().line_segment(
+        [pos2(0.0, 60.0), pos2(W, 60.0)],
+        egui::Stroke::new(1.0, t.line),
+    );
     window_dots(ui, pos2(24.0, 30.0), true);
 
     place(
@@ -281,7 +285,12 @@ fn draw_aether_modular(ui: &mut Ui) {
                         (&mut f4, "Verb"),
                     ] {
                         ui.vertical(|ui| {
-                            ui.add(Slider::new(val, 0.0..=1.0).vertical().length(176.0).label(name));
+                            ui.add(
+                                Slider::new(val, 0.0..=1.0)
+                                    .vertical()
+                                    .length(176.0)
+                                    .label(name),
+                            );
                             ui.add_space(4.0);
                             label_muted(ui, name);
                         });
@@ -496,9 +505,8 @@ fn draw_tide_glass(ui: &mut Ui) {
         ];
         let mut chosen_col = 5usize;
         ui.add(
-            Swatches::new(&mut chosen_col, &palette).names(&[
-                "Blue", "Purple", "Lilac", "Rose", "Green", "Sky", "Yellow",
-            ]),
+            Swatches::new(&mut chosen_col, &palette)
+                .names(&["Blue", "Purple", "Lilac", "Rose", "Green", "Sky", "Yellow"]),
         );
 
         let mut col = rgb(0xa9def9);
@@ -728,8 +736,10 @@ fn draw_monolith_forge(ui: &mut Ui) {
     let t = look.tokens;
 
     // Top Crisp Bar with Breadcrumbs + Block Segmented
-    ui.painter()
-        .line_segment([pos2(0.0, 56.0), pos2(W, 56.0)], egui::Stroke::new(1.0, t.line));
+    ui.painter().line_segment(
+        [pos2(0.0, 56.0), pos2(W, 56.0)],
+        egui::Stroke::new(1.0, t.line),
+    );
     window_dots(ui, pos2(22.0, 28.0), true);
 
     place(
@@ -771,8 +781,10 @@ fn draw_monolith_forge(ui: &mut Ui) {
 
     // Left Crate Explorer Column
     let left_rect = Rect::from_min_max(pos2(0.0, 56.0), pos2(248.0, H));
-    ui.painter()
-        .line_segment([pos2(248.0, 56.0), pos2(248.0, H)], egui::Stroke::new(1.0, t.line));
+    ui.painter().line_segment(
+        [pos2(248.0, 56.0), pos2(248.0, H)],
+        egui::Stroke::new(1.0, t.line),
+    );
     place(ui, left_rect.shrink(16.0), 10.0, |ui| {
         let mut q = String::new();
         ui.add(SearchField::new(&mut q).hint("Filter symbols"));
@@ -875,7 +887,11 @@ fn draw_monolith_forge(ui: &mut Ui) {
                 ui.add(Toggle::new(&mut vsync).label("Mailbox VSync"));
                 ui.add(Toggle::new(&mut audit).label("A11y contrast gate"));
                 ui.add_space(8.0);
-                ui.add(Progress::fill(0.29).label("GPU frame time").detail("4.8 ms"));
+                ui.add(
+                    Progress::fill(0.29)
+                        .label("GPU frame time")
+                        .detail("4.8 ms"),
+                );
             })
             .show(ui);
     });
@@ -990,10 +1006,28 @@ fn draw_canopy_ops(ui: &mut Ui) {
             });
         });
         let rows = [
-            ("eu-central-fra", "41,200/s", "9.2 ms", "Healthy", Tone::Good),
+            (
+                "eu-central-fra",
+                "41,200/s",
+                "9.2 ms",
+                "Healthy",
+                Tone::Good,
+            ),
             ("eu-west-lhr", "38,940/s", "10.4 ms", "Healthy", Tone::Good),
-            ("us-east-iad", "32,110/s", "11.8 ms", "Scaling", Tone::Accent),
-            ("me-central-tlv", "18,450/s", "8.6 ms", "Healthy", Tone::Good),
+            (
+                "us-east-iad",
+                "32,110/s",
+                "11.8 ms",
+                "Scaling",
+                Tone::Accent,
+            ),
+            (
+                "me-central-tlv",
+                "18,450/s",
+                "8.6 ms",
+                "Healthy",
+                Tone::Good,
+            ),
             ("ap-south-sin", "12,100/s", "16.2 ms", "Warming", Tone::Care),
         ];
         let mut chosen = vec![0usize];

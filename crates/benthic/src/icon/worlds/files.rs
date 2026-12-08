@@ -301,10 +301,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["pdf", "export pdf", "print file"],
             // The classic PDF triangular ribbon loop cut cleanly into the page.
             page_with(vec![
-                cut(bend(
-                    &[(-3.4, 5.4), (0.0, -2.0), (3.4, 5.4)],
-                    1.2,
-                )),
+                cut(bend(&[(-3.4, 5.4), (0.0, -2.0), (3.4, 5.4)], 1.2)),
                 cut(line(&[(-3.6, 3.4), (3.6, 3.4)])),
             ]),
         ),

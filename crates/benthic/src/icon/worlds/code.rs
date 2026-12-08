@@ -296,7 +296,11 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     0.8,
                     true,
                 )),
-                of_kind(soft(&[(-1.6, 4.6), (1.6, 4.6), (0.0, 8.8)], 0.8, true), true, Kind::Dot),
+                of_kind(
+                    soft(&[(-1.6, 4.6), (1.6, 4.6), (0.0, 8.8)], 0.8, true),
+                    true,
+                    Kind::Dot,
+                ),
             ];
             placed(all_turned(r, 45.0), 0.95, 0.6, -0.6)
         }),

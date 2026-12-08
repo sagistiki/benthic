@@ -422,30 +422,28 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 fill(soft(&[(5.2, -8.8), (0.6, -5.6), (5.2, -2.4)], 0.8, true)),
             ],
         ),
-        icon(
-            "dissolve",
-            Video,
-            &["cross dissolve", "fade", "mix"],
-            {
-                let fade = |sign: f32| {
-                    cut(of_kind(
-                        (0..=20)
-                            .map(|i| {
-                                let t = i as f32 / 20.0;
-                                (-6.8 + 13.6 * t, sign * 4.0 * (std::f32::consts::PI * t).cos())
-                            })
-                            .collect(),
-                        false,
-                        Kind::Line,
-                    ))
-                };
-                vec![
-                    body(rrect(-9.2, -6.6, 18.4, 13.2, 2.6)),
-                    fade(-1.0),
-                    fade(1.0),
-                ]
-            },
-        ),
+        icon("dissolve", Video, &["cross dissolve", "fade", "mix"], {
+            let fade = |sign: f32| {
+                cut(of_kind(
+                    (0..=20)
+                        .map(|i| {
+                            let t = i as f32 / 20.0;
+                            (
+                                -6.8 + 13.6 * t,
+                                sign * 4.0 * (std::f32::consts::PI * t).cos(),
+                            )
+                        })
+                        .collect(),
+                    false,
+                    Kind::Line,
+                ))
+            };
+            vec![
+                body(rrect(-9.2, -6.6, 18.4, 13.2, 2.6)),
+                fade(-1.0),
+                fade(1.0),
+            ]
+        }),
         icon(
             "retime",
             Video,

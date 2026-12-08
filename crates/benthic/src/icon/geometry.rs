@@ -2533,7 +2533,11 @@ pub(super) fn build() -> Vec<IconDef> {
             ],
         ),
         icon("bezier", EDIT2, {
-            let (a, c, b) = ((-7.2_f32, 4.6_f32), (0.0_f32, -11.4_f32), (7.2_f32, 4.6_f32));
+            let (a, c, b) = (
+                (-7.2_f32, 4.6_f32),
+                (0.0_f32, -11.4_f32),
+                (7.2_f32, 4.6_f32),
+            );
             let curve: Vec<(f32, f32)> = (0..=16)
                 .map(|i| {
                     let t = i as f32 / 16.0;
