@@ -255,7 +255,9 @@ fn glass(p: &Painter, look: &Look, rect: Rect, radius: f32, lift: f32, ink: Colo
                 let shown = crate::overlay::morph_rect(m.from, rect, o);
                 let r = crate::overlay::MORPH_FROM_RADIUS
                     + (radius - crate::overlay::MORPH_FROM_RADIUS) * o.clamp(0.0, 1.0);
-                let mut free = p.with_clip_rect(p.ctx().content_rect());
+                // (`with_clip_rect` would only narrow the clip.)
+                let mut free = p.clone();
+                free.set_clip_rect(p.ctx().content_rect());
                 free.set_opacity(1.0);
                 crate::glass::paint_pane(
                     &free,

@@ -84,6 +84,22 @@ impl egui::Plugin for GlassPlugin {
         let Some(gpu) = renderer.callback_resources.get_mut::<Gpu>() else {
             return;
         };
+        // The font atlas made before `install` (eframe makes it before the app): take it whole.
+        if gpu.beneath.texture(&TextureId::default()).is_none()
+            && let Some(options) = ctx
+                .tex_manager()
+                .read()
+                .meta(TextureId::default())
+                .map(|m| m.options)
+        {
+            let image = ctx.fonts(|f| f.image());
+            gpu.beneath.update_texture(
+                &self.state.device,
+                &self.state.queue,
+                TextureId::default(),
+                &egui::epaint::ImageDelta::full(image, options),
+            );
+        }
         mirror_textures(gpu, &self.state, output);
         gpu.pending = plan(ctx, output, &registered, &shared);
     }
