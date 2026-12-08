@@ -80,7 +80,7 @@ static CATALOGUE: [Entry; 67] = [
     e(
         "Icon",
         "icon",
-        "One of the 256 icons, fine or solid, plain or slashed, badged, in a circle or square",
+        "One of the 1013 icons in 22 worlds, fine or solid, plain or slashed, badged, in a circle or square; `icon::search(\"delete\")` finds one by what it is for",
         "Icon::new(\"heart\").size(20.0).solid(true)",
     ),
     e(

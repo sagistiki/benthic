@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git; Stage and lighting; AI and generation; Data and charts; Communication and people; Devices and connectivity; Security and privacy; Commerce; Weather and nature; Status, feedback and badges
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git; Stage and lighting; AI and generation; Data and charts; Communication and people; Devices and connectivity; Security and privacy; Commerce; Weather and nature; Status, feedback and badges; Media playback; Time and calendar; Maps, travel and transport
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -52,3 +52,6 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | Commerce 1 | 2026-12-08 | receipt, coins, banknote, store, truck, parcel, seal-percent, cart-plus, card-plus, barcode, donate, subscription, bank, calculator, refund, gem, briefcase | donate (hand looked weak; he picked a donation box from three options) | all 17 |
 | Weather | 2026-12-08 | sunset, cloud-moon, clouds, drizzle, storm, wind, tornado, flower, sprout, sun-moon | — | all 10 |
 | Status | 2026-12-08 | loader, pending, in-progress, blocked, seal, star-half, bell-ring, construction, party, laugh, angry | — | all 11 |
+| Playback | 2026-12-08 | fast-forward, rewind, forward-10, back-10, repeat-one, play-pause, replay, captions, picture-in-picture, podcast, playback-speed, lyrics | — | all 12 |
+| Time | 2026-12-08 | calendar-range, calendar-plus, calendar-check, calendar-x, calendar-clock, calendar-day, calendar-week, calendar-list, calendar-repeat, timer, snooze, clock-alert, time-zone | — | all 13 |
+| Maps 1 | 2026-12-08 | navigate, route, directions, car, bus, train, airplane, bike, walk, ship, luggage, bed, utensils | walk (now a sign pictogram) and ship (now a ship with portholes, no water), his picks of three each | all 13 |

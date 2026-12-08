@@ -6,6 +6,7 @@
 use eframe::egui::{
     self, Align2, Color32, Id, Rect, Sense, Shape, Stroke, Ui, UiBuilder, pos2, vec2,
 };
+use photophore::icon::Group;
 use photophore::layout::{Align, Column, Egui, Item, Piece, Reorder, Row, Space, Spacer, Stack};
 use photophore::motion::{Character, Pages, spring, spring_from};
 use photophore::palette::{DAY_PAGE, Scheme, Strength, TONE_STEPS, contrast, own_step};
@@ -953,9 +954,28 @@ fn components_page(ui: &mut Ui, look: &Look) {
                         count_on(ui, rect.center(), 22.0, 3);
                     });
                 }));
-            let mut icons = Row::wrapping().gap(Space::S12);
-            for name in photophore::icon::names() {
-                icons = icons.add(photophore::icon::Icon::new(name).size(20.0).solid(d.solid));
+            // The icons by world, each under its name and count.
+            let worlds: Vec<(Group, String)> = Group::ALL
+                .iter()
+                .map(|&g| {
+                    let name = if look.rtl { world_he(g) } else { g.title() };
+                    (
+                        g,
+                        format!("{name} · {}", photophore::icon::of_group(g).count()),
+                    )
+                })
+                .collect();
+            let mut icons = Column::new().gap(Space::S16).align(Align::Stretch);
+            for (g, label) in &worlds {
+                let mut row = Row::wrapping().gap(Space::S12);
+                for def in photophore::icon::of_group(*g) {
+                    row = row.add(
+                        photophore::icon::Icon::new(def.name)
+                            .size(20.0)
+                            .solid(d.solid),
+                    );
+                }
+                icons = icons.add(Text::new(label).style(TextStyle::Label)).add(row);
             }
             let mut solid = d.solid;
             Column::new()
@@ -989,6 +1009,34 @@ fn components_page(ui: &mut Ui, look: &Look) {
             d.solid = solid;
         });
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
+}
+
+/// A world's name in Hebrew, for the icons in the gallery.
+fn world_he(group: Group) -> &'static str {
+    match group {
+        Group::Interface => "ממשק וחלון",
+        Group::Arrows => "חצים וניווט",
+        Group::Files => "קבצים ומסמכים",
+        Group::Text => "טקסט וכתיבה",
+        Group::Design => "עיצוב ווקטור",
+        Group::Paint => "צבע, ציור וצילום",
+        Group::Video => "וידאו ועריכת תנועה",
+        Group::Audio => "אודיו והפקת מוזיקה",
+        Group::ThreeD => "תלת־ממד",
+        Group::Code => "קוד, פיתוח וגיט",
+        Group::People => "תקשורת ואנשים",
+        Group::Data => "נתונים וגרפים",
+        Group::Devices => "מכשירים וחיבורים",
+        Group::Security => "אבטחה ופרטיות",
+        Group::Time => "זמן ולוח שנה",
+        Group::Commerce => "מסחר",
+        Group::Maps => "מפות, נסיעות ותחבורה",
+        Group::Weather => "מזג אוויר וטבע",
+        Group::Status => "מצב, משוב ותגים",
+        Group::Playback => "ניגון מדיה",
+        Group::Ai => "בינה מלאכותית ויצירה",
+        Group::Stage => "במה ותאורה",
+    }
 }
 
 /// What the feedback page remembers between frames.

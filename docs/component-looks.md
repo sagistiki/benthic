@@ -180,6 +180,13 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 - Follow: the top page (the leaving one going back, the arriving one going forward) moves the whole width with the fingers, on a sheet of the theme's background (`.backing(..)` for pages on a surface); the page under it waits 30 back and under black at 35%, both easing to nothing as it shows. Mirrored in Hebrew.
 - Letting go past half the width, or a throw faster than 800 points a second the same way, finishes on the travel spring from where and how fast the fingers left it (the app's page is set then); otherwise it springs back. Reduced motion: a crossfade, no move.
 
+## Icons: 1013 in 22 worlds
+
+- The 24 grid, every point within ±10.5; round ends and eased corners (no point tighter than 0.2); one line weight, thick strokes drawn as outlined bands.
+- Fine: outlines at the fine stroke. Solid: bodies filled, details cut out of them as holes; an icon with a `Fill` keeps its bodies as outlines when solid, so a filled area keeps its meaning.
+- A second thing on an icon (a clock on a calendar, a plus on a cart) is a badge at a corner in a clear place of its own; the kit's own shapes are reused (`cloud`, `card`, `cart`, `heart`, `moon`, `bolt`, `refresh`, `user`).
+- Worlds and words: `icon::Group::ALL`, `IconDef::words`; `icon::search` for finding one.
+
 ## Icons that change state: Morph (row 63); built in 3c
 
 - `MorphIcon::new(from, to, t)`: at 0 the first icon itself, at 1 the second (the same textures as `Icon`); between, the moment in 64ths, rasterised like an icon (fine or solid) and kept in the icons' cache. Past 0 and 1 (a spring's overshoot) it goes on a little, at most a quarter.

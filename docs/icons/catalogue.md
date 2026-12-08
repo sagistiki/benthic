@@ -818,8 +818,8 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | train | rail directions | train, rail, metro, tram | a train seen from the front, rounded top and two rails below | bus |
 | airplane | flight details, airplane mode | plane, flight, travel, airplane mode | a plane seen from above, nose up-right | — |
 | bike | cycling directions | bike, bicycle, cycling | a bicycle side view, two wheels joined by a frame | walk |
-| walk | walking directions | walk, pedestrian, on foot | a person mid-stride, seen from the side | bike |
-| ship | ferry route | ship, boat, ferry, cruise | a hull on short waves with a cabin on top | anchor |
+| walk | walking directions | walk, pedestrian, on foot | a walker mid-stride as a sign pictogram: head and limbs as round-ended bands, filled | bike |
+| ship | ferry route | ship, boat, ferry, cruise | a ship from the side: a big hull with three portholes, a small cabin and a funnel, no water | anchor |
 | luggage | a trip or travel event, a booking card | suitcase, travel, trip, luggage | an upright suitcase with a handle on top and two small wheels | briefcase |
 | bed | lodging or hotel, sleep mode | hotel, bed, sleep, stay | a bed from the side: headboard on the left, mattress, a pillow, a leg at the foot | moon |
 | utensils | a restaurant or food place | restaurant, food, dining, eat | a fork and knife side by side, upright | coffee |

@@ -38,6 +38,7 @@ Layout and its rules: `reference/layout.md`.
 - **Text** only from the scale: `TextStyle::Title, Heading, Body, Label, Caption`.
 - **One primary button** per view (`Button::new`); the rest `secondary` or `quiet`. `danger` only for what cannot be undone.
 - **Segmented**: `Raised` is the quiet default; `Block` only for the one main choice of a screen, never beside a primary button.
+- **Icons** come from the kit, never drawn by hand or taken from another set: find one with `photophore::icon::search("what it is for")` (its words: "delete" finds `trash`) or in `reference/icons.md` (all 1013, by world). Off, new, or in a frame is a variant of the same icon (`Icon::new("bell").variant(Variant::Slashed)`), never a second drawing.
 - **Names**: every control has one (a visible label, or `IconButton::new(icon, label)`, or `.name(..)`).
 - **Right to left is automatic**: `Theme::direction(Direction::Auto | Ltr | Rtl)`. Never place things by hand from the left; use `Row`/`Column`, and "start"/"end" follow the language.
 - **Colour** from the theme (`photophore::look(ui).tokens`), never hard-coded; it must work in all 12 schemes, 3 finishes, night and day.

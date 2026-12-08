@@ -92,6 +92,13 @@ fn the_cache_is_reused_and_bounded() {
                 );
         }
     });
+    // Every icon of the frame keeps its texture until the frame is painted (a page of all
+    // the icons must not lose the ones drawn first, such as a button's); the next frame
+    // lets the old ones go.
+    assert_eq!(textures_kept(&ctx), 600);
+    frame(&ctx, |ui| {
+        ui.add(Icon::new("heart").size(20.0));
+    });
     assert!(textures_kept(&ctx) <= 512, "{}", textures_kept(&ctx));
 }
 

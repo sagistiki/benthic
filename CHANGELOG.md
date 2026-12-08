@@ -4,6 +4,7 @@ Photophore UI, an open design and motion kit for Rust on egui. Local only so far
 
 ## Unreleased
 
+- **1013 icons in 22 worlds** (757 new, drawn from `docs/icons/catalogue.md` and approved sheet by sheet; `docs/icons/approvals.md`). `icon::search(query)` finds icons by name or word, best first. A `Fill` kind keeps a meaning that is a filled area in both styles. New checks: no near twins at 48 px (`icon_twins`), every icon a catalogue row (`icon_catalogue`), words in lower case (`icon_worlds`). The skill lists every icon by world (`reference/icons.md`); the gallery shows them by world.
 - Icons are sorted into 22 worlds (`icon::Group`, `icon::of_group`), each with search words (`IconDef::words`). Renamed: `align-left`, `align-center`, `align-right` and `justify` are now `text-align-left`, `text-align-center`, `text-align-right` and `text-align-justify`; `distribute` is `distribute-h` (the plain `align-*` names are for aligning objects).
 - `photophore::glass` (phase 5, feature `glass`, on by default): glass as a finish of floating surfaces (Regular), things opened from a control grow out of it in glass (Morph), `TabBar` (Liquid), `Lens` (Clear), `Material` (Mesh with Fine grain, all twelve colour sets). Rulings: `docs/rulings-phase-5.md`.
 

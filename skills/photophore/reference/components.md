@@ -40,7 +40,7 @@ Made from `photophore::catalogue()`; do not edit by hand.
 
 ## `photophore::icon`
 
-- **`Icon`**: One of the 256 icons, fine or solid, plain or slashed, badged, in a circle or square.
+- **`Icon`**: One of the 1013 icons in 22 worlds, fine or solid, plain or slashed, badged, in a circle or square; `icon::search("delete")` finds one by what it is for.
   `Icon::new("heart").size(20.0).solid(true)`
 - **`MorphIcon`**: One icon bending into another as a state changes (Morph): at 0 the first, at 1 the second; eight pairs drawn by hand, any two by the general rule.
   `MorphIcon::new("play", "pause", t).size(20.0)`

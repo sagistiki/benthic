@@ -36,6 +36,37 @@ pub fn get(name: &str) -> Option<&'static IconDef> {
     map.get(name).map(|i| &all()[*i])
 }
 
+/// The icons for what someone typed ("delete" finds `trash`): by name or by one of their
+/// words, whole or in part, case and spaces around ignored. The best first: the exact name,
+/// then an exact word, then a name that starts with it, then any part of a name or word.
+/// Nothing typed finds nothing.
+pub fn search(query: &str) -> Vec<&'static IconDef> {
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return Vec::new();
+    }
+    let rank = |d: &IconDef| -> Option<u8> {
+        if d.name == q {
+            Some(0)
+        } else if d.words.iter().any(|w| *w == q) {
+            Some(1)
+        } else if d.name.starts_with(q.as_str()) {
+            Some(2)
+        } else if d.name.contains(q.as_str()) || d.words.iter().any(|w| w.contains(q.as_str())) {
+            Some(3)
+        } else {
+            None
+        }
+    };
+    let mut hits: Vec<(u8, usize, &'static IconDef)> = all()
+        .iter()
+        .enumerate()
+        .filter_map(|(i, d)| rank(d).map(|r| (r, i, d)))
+        .collect();
+    hits.sort_by_key(|&(r, i, _)| (r, i));
+    hits.into_iter().map(|(_, _, d)| d).collect()
+}
+
 /// Every icon's name, in the order they were approved.
 pub fn names() -> impl Iterator<Item = &'static str> {
     all().iter().map(|d| d.name)

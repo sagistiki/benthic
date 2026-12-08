@@ -29,20 +29,6 @@ fn tear(cy: f32, r: f32, tip: f32, round: f32) -> Vec<Pt> {
     soft(&pts, round, true)
 }
 
-/// Short waves along `y`, from `x0` to `x1`, `n` crests.
-fn waves(x0: f32, x1: f32, y: f32, amp: f32, n: usize) -> Vec<Pt> {
-    let steps = n * 12;
-    (0..=steps)
-        .map(|i| {
-            let t = i as f32 / steps as f32;
-            (
-                x0 + (x1 - x0) * t,
-                y - amp * (std::f32::consts::TAU * n as f32 * t).sin(),
-            )
-        })
-        .collect()
-}
-
 pub(crate) fn icons() -> Vec<IconDef> {
     vec![
         icon(
@@ -204,40 +190,43 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 bend(&[(3.6, -2.4), (2.8, -5.6), (4.8, -5.6)], 0.6),
             ],
         ),
-        icon(
-            "walk",
-            Maps,
-            &["walk", "pedestrian", "on foot"],
-            // A person mid-stride, seen from the side, walking to the right.
+        icon("walk", Maps, &["walk", "pedestrian", "on foot"], {
+            // A walker as a sign pictogram (his pick of three): head and limbs as round-ended bands, filled in both styles.
+            let cap = |a: Pt, b: Pt, r: f32| -> Part {
+                let ang = (b.1 - a.1).atan2(b.0 - a.0).to_degrees();
+                let mut pts = arc(b.0, b.1, r, ang - 90.0, ang + 90.0);
+                pts.extend(arc(a.0, a.1, r, ang + 90.0, ang + 270.0));
+                of_kind(pts, true, Kind::Dot)
+            };
             vec![
-                body(ring(1.6, -7.4, 2.0)),
-                bend(&[(0.8, -3.8), (-0.4, 1.6), (-3.4, 5.0), (-4.6, 9.0)], 0.8),
-                bend(&[(-0.4, 1.6), (2.2, 4.8), (3.6, 9.0)], 0.8),
-                bend(
-                    &[
-                        (-3.6, 0.0),
-                        (-2.0, -3.2),
-                        (0.8, -3.8),
-                        (3.0, -1.4),
-                        (5.6, -0.6),
-                    ],
-                    0.8,
-                ),
-            ],
-        ),
+                of_kind(ring(2.2, -7.4, 2.2), true, Kind::Dot),
+                cap((1.2, -3.6), (-0.6, 2.0), 1.7),
+                cap((-0.6, 2.0), (2.0, 5.2), 1.2),
+                cap((2.0, 5.2), (2.6, 9.0), 1.2),
+                cap((-0.6, 2.0), (-3.0, 5.4), 1.2),
+                cap((-3.0, 5.4), (-6.0, 8.0), 1.2),
+                cap((1.0, -3.0), (3.6, -0.6), 1.0),
+                cap((3.6, -0.6), (6.0, -1.6), 1.0),
+                cap((0.6, -2.6), (-2.2, -0.8), 1.0),
+                cap((-2.2, -0.8), (-3.6, 1.6), 1.0),
+            ]
+        }),
         icon(
             "ship",
             Maps,
             &["ship", "boat", "ferry", "cruise"],
-            // A hull with a cabin on top, riding short waves.
             vec![
-                body(rrect(-3.8, -7.6, 7.6, 6.4, 1.4)),
+                // A ship from the side, no water (his pick of three): a big hull with portholes, a small cabin and funnel.
                 body(soft(
-                    &[(-9.4, -0.4), (9.4, -0.4), (6.6, 4.6), (-6.6, 4.6)],
-                    1.2,
+                    &[(-9.6, -0.8), (9.8, -0.8), (6.8, 6.4), (-7.6, 6.4)],
+                    1.4,
                     true,
                 )),
-                of_kind(waves(-9.0, 9.0, 8.0, 0.9, 3), false, Kind::Line),
+                of_kind(ring(-4.0, 2.6, 1.0), true, Kind::CutDot),
+                of_kind(ring(0.0, 2.6, 1.0), true, Kind::CutDot),
+                of_kind(ring(4.0, 2.6, 1.0), true, Kind::CutDot),
+                body(rrect(-5.6, -5.8, 8.4, 3.6, 1.0)),
+                body(rrect(-2.6, -9.4, 2.8, 2.4, 0.8)),
             ],
         ),
         icon(

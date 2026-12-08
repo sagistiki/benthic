@@ -1,0 +1,1082 @@
+# Photophore icons
+
+Made from `photophore::icon::all()`; do not edit by hand. Find one in code with `photophore::icon::search("what it is for")`.
+
+## Interface and window (78)
+
+- `eye-off`: hide, hidden, invisible
+- `link-off`: unlink, broken link, detach
+- `plus-circle`: add, new, create
+- `minus-circle`: remove, less
+- `check-square`: checkbox, done, selected
+- `plus-square`: add, new item
+- `close-square`: close, cancel, remove
+- `clipboard`: paste, clipboard
+- `clipboard-check`: task done, checked, paste
+- `zoom-in`: zoom in, magnify, enlarge
+- `zoom-out`: zoom out, shrink, reduce
+- `collapse`: exit fullscreen, minimise, shrink
+- `scissors`: cut, scissors, clip
+- `check-all`: select all, all done, read
+- `target`: goal, aim, focus
+- `infinity`: infinite, loop, forever
+- `command`: command, shortcut, cmd, keyboard
+- `dice`: random, dice, chance
+- `accessibility`: accessibility, a11y, access
+- `expand`: fullscreen, maximise, enlarge
+- `sidebar`: panel, side, layout
+- `grid`: grid, tiles, gallery
+- `list`: list, rows, items
+- `grip`: drag, handle, reorder, move
+- `settings`: gear, preferences, options
+- `bookmark`: save, saved, favourite, mark
+- `tag`: label, category, price
+- `share`: share, export, send to
+- `plus`: add, new, create
+- `minus`: remove, subtract, less
+- `close`: x, cancel, dismiss
+- `check`: done, ok, confirm, tick
+- `search`: find, magnifier, look up
+- `menu`: hamburger, navigation, lines
+- `more`: more, ellipsis, options, dots
+- `sliders`: settings, adjust, controls, preferences
+- `filter`: funnel, narrow, refine
+- `home`: house, start, main
+- `eye`: show, view, visible, see
+- `trash`: delete, remove, bin, discard
+- `copy`: duplicate, copy, clone
+- `link`: url, chain, hyperlink
+- `sidebar-right`: inspector, properties, panel, right
+- `sidebar-collapse`: hide sidebar, close panel, fold
+- `sidebar-expand`: show sidebar, open panel, unfold
+- `sidebars`: panels, hide ui, both sides
+- `panel-bottom`: dock, console, bottom panel, status
+- `panel-top`: toolbar, header, ribbon
+- `panel-float`: undock, detach, float, pop out
+- `columns-2`: split right, side by side, two panes
+- `columns-3`: column view, three panes
+- `rows-2`: split down, stacked, two rows
+- `dashboard`: overview, tiles, widgets, home
+- `workspace`: layout, workspace, arrangement, preset
+- `grid-dense`: thumbnails small, dense grid, 3x3
+- `gallery`: filmstrip, loupe, carousel, preview
+- `list-tree`: outliner, hierarchy, tree, nested
+- `window`: app window, window menu
+- `window-plus`: new window, open window
+- `window-maximize`: maximize, zoom window, title bar
+- `window-restore`: restore, unmaximize, title bar
+- `tabs`: tab bar, documents, tabbed
+- `more-vertical`: kebab, overflow, options, ellipsis vertical
+- `grip-horizontal`: drag handle, reorder, horizontal
+- `resize-corner`: resize handle, corner, drag size
+- `toggle-left`: switch, off, boolean
+- `toggle-right`: switch, on, enabled
+- `apps`: launcher, waffle, all apps
+- `minimap`: navigator, overview, minimap
+- `zoom-fit`: fit screen, zoom to fit, fit all
+- `zoom-actual`: 100%, actual pixels, 1:1
+- `zoom-selection`: frame selected, zoom to selection
+- `drop-zone`: drag and drop, drop files, import area
+- `paste`: paste, clipboard
+- `present`: present, presentation, projector, play
+- `option`: alt, option key, modifier
+- `shift`: shift key, modifier
+- `backspace`: delete key, erase left
+
+## Arrows and navigation (50)
+
+- `arrow-right-circle`: next, go, continue
+- `swap`: swap, switch, exchange
+- `sync`: sync, synchronise, refresh
+- `arrow-left`: left, back, previous
+- `arrow-up`: up, top, increase
+- `arrow-down`: down, bottom, decrease
+- `chevron-left`: left, back, previous, caret
+- `chevron-up`: up, collapse, close, caret
+- `chevrons-vertical`: sort, up and down, select
+- `external`: open, new window, external link
+- `undo`: undo, back, revert
+- `redo`: redo, again, forward
+- `chevron-down`: down, expand, open, caret
+- `chevron-right`: right, next, forward, caret
+- `arrow-right`: right, next, forward
+- `refresh`: reload, update, again
+- `arrow-up-right`: diagonal, northeast, go to
+- `arrow-up-left`: diagonal, northwest
+- `arrow-down-right`: diagonal, southeast
+- `arrow-down-left`: diagonal, southwest
+- `arrow-left-right`: width, horizontal, both ways
+- `arrow-up-down`: height, vertical, both ways
+- `arrow-up-to-line`: to top, first, top
+- `arrow-down-to-line`: to bottom, last, end
+- `arrow-left-to-line`: to start, home, beginning
+- `arrow-right-to-line`: tab key, to end
+- `chevrons-left`: double chevron, first, rewind
+- `chevrons-right`: overflow, more tools, double chevron
+- `chevrons-up`: double up, raise
+- `chevrons-down`: double down, show more
+- `chevrons-horizontal`: scrub, stepper, horizontal
+- `chevrons-vertical-in`: collapse all, fold, inward
+- `chevron-first`: first page, start
+- `chevron-last`: last page, end
+- `caret-right`: disclosure, expand row, triangle
+- `caret-down`: disclosure open, dropdown
+- `caret-up`: sort indicator, increase
+- `caret-left`: disclosure rtl, decrease
+- `corner-down-left`: return, enter, newline
+- `corner-down-right`: child, nested, sub-item
+- `corner-left-up`: parent, up a level, enclosing
+- `rotate-cw`: rotate right, 90, clockwise
+- `rotate-ccw`: rotate left, 90, counter-clockwise
+- `rotate`: rotate tool, angle, spin
+- `fit-width`: fit width, stretch horizontal
+- `fit-height`: fit height, stretch vertical
+- `shrink`: minimize, reduce, inward
+- `arrows-merge`: merge, join, combine
+- `arrows-split`: split, fork, divide
+- `undo-all`: reset, revert, restore defaults
+
+## Files and documents (50)
+
+- `cloud-off`: offline, no connection
+- `cloud-up`: upload, backup, sync up
+- `cloud-down`: download, restore, sync down
+- `folder-open`: open folder, browse
+- `folder-plus`: new folder, add folder
+- `file-text`: document, text file, note
+- `file-plus`: new file, add file
+- `paperclip`: attach, attachment
+- `archive`: archive, box, store
+- `book`: book, read, docs, library
+- `cloud`: cloud, storage, online, sync
+- `folder`: directory, folder
+- `file`: document, page, file
+- `image`: picture, photo, image
+- `download`: download, save, get
+- `upload`: upload, send, put
+- `save`: save, floppy, disk
+- `save-all`: save all, floppies
+- `save-as`: save as, save copy, new name
+- `files`: multiple, documents, batch
+- `duplicate`: duplicate, clone, copy plus
+- `rename`: rename, edit name, label
+- `file-image`: picture file, png, jpg
+- `file-video`: movie file, clip, mp4
+- `file-audio`: sound file, wav, sample
+- `file-code`: source, script, code file
+- `file-archive`: zip, compressed, bundle
+- `file-pdf`: pdf, export pdf, print file
+- `file-font`: font file, ttf, otf
+- `file-3d`: model file, mesh, glb
+- `file-spreadsheet`: csv, sheet file, table
+- `file-vector`: svg, vector file, eps
+- `file-settings`: preset, config, preferences file
+- `file-missing`: offline, missing, not found
+- `file-minus`: remove, exclude
+- `file-info`: metadata, properties, exif
+- `file-template`: template, starter, preset document
+- `file-search`: find file, search files
+- `file-lock`: read-only, locked, protected
+- `file-link`: linked, reference, alias
+- `file-clock`: recent, versions, autosave
+- `file-revert`: revert, discard changes
+- `file-import`: import, bring in, place
+- `file-export`: export, output, save out
+- `folder-up`: parent folder, up, enclosing
+- `folder-move`: move to, relocate
+- `folder-minus`: remove folder, unwatch
+- `library`: library, assets, collection
+- `book-open`: manual, docs, read, guide
+- `trash-restore`: restore, undelete, put back
+
+## Text and writing (50)
+
+- `text`: type, text tool, font
+- `text-align-left`: align left, text left, paragraph
+- `text-align-center`: align centre, text centre, paragraph
+- `bold`: bold, strong, weight
+- `italic`: italic, slant, emphasis
+- `underline`: underline, underscore
+- `heading`: title, header, heading
+- `text-align-right`: align right, text right, paragraph
+- `text-align-justify`: justify, full width, paragraph
+- `checklist`: tasks, todo, checklist
+- `indent`: indent, tab, nest
+- `quote`: quote, citation, blockquote
+- `hash`: hashtag, number, channel
+- `edit`: pencil, write, change, rename
+- `strikethrough`: strike, cross out, deleted
+- `superscript`: superscript, exponent, raised
+- `subscript`: subscript, lowered, index
+- `font`: typeface, font family
+- `font-size`: text size, size, points
+- `text-case`: case, match case, aa
+- `all-caps`: uppercase, caps, tt
+- `small-caps`: small capitals, tt
+- `line-height`: leading, line spacing
+- `letter-spacing`: tracking, spacing, character spacing
+- `kerning`: kerning, pair, av
+- `paragraph-spacing`: paragraph space, gap
+- `baseline-shift`: baseline, shift, raise text
+- `text-wrap`: wrap, word wrap, soft wrap
+- `pilcrow`: paragraph mark, invisibles, ¶
+- `list-ordered`: numbered, ordered list, 1 2 3
+- `outdent`: outdent, dedent, decrease indent
+- `heading-1`: h1, title, heading 1
+- `heading-2`: h2, subtitle
+- `heading-3`: h3, subheading
+- `text-colour`: font colour, text colour, fill
+- `highlighter`: highlight, marker, mark
+- `replace`: replace, substitute, find
+- `whole-word`: whole word, word match
+- `regex`: regex, regular expression, pattern
+- `translate`: translate, language, localize
+- `spell-check`: spelling, proofing, abc
+- `text-cursor`: i-beam, caret, insert text
+- `text-box`: text frame, area type, text box
+- `text-path`: text on path, curve text
+- `text-rtl`: rtl, right to left, direction
+- `text-ltr`: ltr, left to right, direction
+- `text-auto-width`: auto width, hug, fit text
+- `text-auto-height`: auto height, grow down
+- `sticky-note`: note, annotation, memo
+- `glyphs`: special character, symbol, ω
+
+## Design and vector (117)
+
+- `move`: move, drag, position, pan
+- `flip-h`: mirror, flip horizontal, symmetry
+- `flip-v`: flip vertical, mirror
+- `select`: select, marquee, transform
+- `resize`: resize, scale, size
+- `ruler`: measure, ruler, length
+- `magnet`: snap, snapping, attract
+- `align-top`: align top, top edge
+- `align-bottom`: align bottom, bottom edge
+- `distribute-h`: distribute, space evenly, horizontal
+- `bezier`: curve, path, vector, handles
+- `shapes`: shapes, shape tool, geometry
+- `cursor`: pointer, select, arrow tool
+- `layers`: layers, stack, levels
+- `pen-tool`: pen, nib, vector, path, draw
+- `pen-add`: add point, anchor, node, plus
+- `pen-remove`: delete point, remove anchor, node
+- `pen-curvature`: curvature, smooth pen, curve tool
+- `node-convert`: convert, anchor, corner to smooth
+- `node-corner`: sharp, corner point, cusp
+- `node-smooth`: smooth point, tangent, curve point
+- `node-mirror`: symmetric, mirror handles, equal
+- `path-join`: join, connect, merge points
+- `path-break`: break, split, cut path, open
+- `path-close`: close path, closed, loop
+- `path-reverse`: reverse, direction, flip path
+- `path-simplify`: simplify, smooth, reduce nodes
+- `path-offset`: offset, contour, inset path, outset
+- `stroke-outline`: outline stroke, expand, convert stroke
+- `stroke-weight`: stroke width, thickness, line weight
+- `stroke-taper`: width tool, taper, profile, variable width
+- `stroke-dashed`: dash, dotted, dashed line
+- `stroke-inside`: inner stroke, align inside
+- `stroke-center`: centre stroke, align center
+- `stroke-outside`: outer stroke, align outside
+- `cap-butt`: butt cap, flat end, line cap
+- `cap-round`: round cap, rounded end, line cap
+- `cap-square`: square cap, projecting cap, line cap
+- `join-miter`: miter join, sharp corner, line join
+- `join-round`: round join, rounded corner, line join
+- `join-bevel`: bevel join, cut corner, line join
+- `boolean-union`: union, unite, merge shapes, add
+- `boolean-subtract`: subtract, minus front, cut out
+- `boolean-intersect`: intersect, overlap, common area
+- `boolean-exclude`: exclude, difference, xor
+- `boolean-divide`: divide, split shapes, pieces
+- `flatten`: flatten, merge paths, combine
+- `align-left`: align left, objects, left edges
+- `align-right`: align right, objects, right edges
+- `align-center-h`: align centre, horizontal centers, middle
+- `align-center-v`: align middle, vertical centers
+- `distribute-v`: distribute, vertical spacing, space evenly
+- `auto-layout-v`: auto layout, vertical stack, column
+- `auto-layout-h`: auto layout, horizontal stack, row
+- `auto-layout-wrap`: wrap, flow, auto layout wrap
+- `auto-layout-grid`: grid layout, auto layout grid, rows and columns
+- `gap`: gap, spacing, item spacing
+- `padding`: padding, inset, inner spacing
+- `size-hug`: hug contents, fit content, shrink
+- `size-fill`: fill container, stretch, full width
+- `size-fixed`: fixed size, fixed width, set size
+- `frame`: frame, artboard, board
+- `slice`: slice, export area, knife
+- `component`: component, main component, symbol
+- `instance`: instance, copy of component
+- `component-set`: variants, component set
+- `group`: group, combine, bundle
+- `ungroup`: ungroup, separate, release
+- `mask`: mask, clip, clipping mask
+- `constraints`: constraints, pin, responsive, anchor
+- `corner-radius`: radius, round corners, rounding
+- `corners-independent`: individual corners, per-corner radius
+- `shape-rectangle`: rectangle, box, shape
+- `shape-ellipse`: ellipse, oval, circle tool
+- `shape-triangle`: triangle, polygon
+- `shape-polygon`: polygon, hexagon, sides
+- `shape-star`: star tool, star shape, points
+- `shape-arrow`: arrow tool, connector, line arrow
+- `shape-line`: line, segment, straight line
+- `shape-builder`: shape builder, merge shapes, combine
+- `direct-select`: direct select, node select, white arrow
+- `hand`: hand, pan, grab, scroll canvas
+- `skew`: skew, shear, slant
+- `perspective`: perspective, distort, trapezoid
+- `warp`: warp, distort, envelope, mesh
+- `reference-point`: origin, anchor, transform origin
+- `guides`: guides, guidelines, ruler guides
+- `pixel-grid`: pixel grid, pixel preview, snap pixel
+- `column-grid`: layout grid, columns, gutters
+- `row-grid`: layout grid, rows, baseline grid
+- `dimension`: measure, distance, dimension, spacing
+- `angle`: rotation, angle, degrees
+- `crosshair`: crosshair, precise, aim, centre
+- `arrange-front`: bring to front, arrange, order, top
+- `arrange-forward`: bring forward, raise, order
+- `arrange-backward`: send backward, lower, order
+- `arrange-back`: send to back, bottom, order
+- `shadow-drop`: drop shadow, shadow, effect, elevation
+- `shadow-inner`: inner shadow, inset shadow, effect
+- `blur-background`: background blur, frosted, glass, backdrop
+- `prototype`: prototype, connection, noodle, link frames, interaction
+- `flow-start`: flow, starting point, start, entry
+- `smart-animate`: smart animate, magic move, morph, tween
+- `overlay-open`: overlay, modal, popup, open overlay
+- `scroll-overflow`: scroll, overflow, scrolling content
+- `token`: variable, token, design token, bind
+- `style`: style, shared style, text style, colour style
+- `instance-detach`: detach, unlink, break instance
+- `instance-swap`: swap, replace component, instance swap
+- `absolute-position`: absolute, ignore layout, float, position
+- `tidy-up`: tidy up, arrange grid, clean up spacing
+- `isolate`: isolate, isolation mode, focus, local view
+- `section`: section, area, group frames
+- `select-same`: select same, select matching, similar
+- `blend-steps`: blend, steps, interpolate shapes
+- `rasterize`: rasterize, flatten to pixels, bitmap
+- `image-trace`: trace, vectorize, auto trace
+
+## Colour, paint and photo (71)
+
+- `crop`: crop, trim, frame
+- `eraser`: erase, rubber, clear
+- `eyedropper`: pick colour, sample, pipette
+- `wand`: magic wand, auto, enhance
+- `colours`: palette, colours, theme
+- `colour-wheel`: hue, colour wheel, colour picker
+- `drop`: water, liquid, colour, ink
+- `brush`: brush, paintbrush, paint
+- `paint-bucket`: bucket, fill, flood fill
+- `airbrush`: airbrush, spray, spray can
+- `smudge`: smudge, blend, smear, finger
+- `blur`: blur, gaussian, soft, defocus
+- `sharpen`: sharpen, detail, crisp
+- `dodge`: dodge, lighten, exposure brush
+- `burn`: burn, darken
+- `sponge`: sponge, saturate, desaturate
+- `clone-stamp`: clone, stamp, copy pixels
+- `healing`: heal, spot remove, retouch, bandage
+- `patch-tool`: patch, repair area, content aware move
+- `red-eye`: red eye, pet eye, eye fix
+- `gradient-linear`: gradient, linear, fade
+- `gradient-radial`: radial, circular gradient
+- `gradient-angular`: angular, conic, sweep, angle
+- `gradient-diamond`: diamond, gradient
+- `gradient-reflected`: reflected gradient, mirror gradient
+- `fill-stroke`: fill, stroke, swatch, colour
+- `swatches`: swatches, palette, colour book
+- `palette`: palette, paint, artist
+- `blend-mode`: blend mode, multiply, screen, overlay
+- `opacity`: opacity, transparency, alpha
+- `pattern`: pattern, hatch, texture fill
+- `contrast`: contrast, adjustment, tone
+- `exposure`: exposure, ev, stops
+- `levels`: levels, input, black point
+- `curves`: curves, tone curve, rgb curve
+- `histogram`: histogram, distribution, tones
+- `saturation`: saturation, vibrance, colour intensity
+- `vignette`: vignette, edges, darken corners
+- `grain`: grain, film, noise, texture
+- `denoise`: denoise, noise reduction, clean
+- `compare`: before after, compare, split
+- `straighten`: straighten, level, angle, horizon
+- `aspect-ratio`: aspect ratio, ratio, proportions
+- `panorama`: panorama, wide, stitch
+- `aperture`: aperture, iris, lens, f-stop, bokeh
+- `lasso`: lasso, freehand select
+- `lasso-polygon`: polygonal lasso, straight select
+- `lasso-magnetic`: magnetic lasso, edge snap
+- `marquee`: marquee, rectangle select
+- `marquee-ellipse`: ellipse select, round selection
+- `quick-select`: quick select, brush select, paint selection
+- `select-subject`: select subject, object select, ai select
+- `refine-edge`: refine edge, select and mask, smooth edge, edge
+- `liquify`: liquify, push, forward warp, distort
+- `symmetry`: symmetry, mirror paint, mirror x
+- `generative-fill`: generative fill, ai fill, remove, content aware
+- `layer-mask`: layer mask, mask, hide
+- `mask-linear`: linear mask, graduated filter
+- `mask-radial`: radial mask, radial filter
+- `layer-add`: new layer, add layer
+- `layer-merge`: merge, combine layers, flatten
+- `brush-size`: brush size, diameter, tip
+- `brush-hardness`: hardness, soft edge, feather
+- `pen-pressure`: pressure, tablet, stylus
+- `white-balance`: white balance, wb, temperature, tint
+- `colour-grade`: colour grading, wheels, split toning, lift gamma gain
+- `invert`: invert, negative, reverse colours
+- `preset`: preset, look, filter, style
+- `lut`: lut, look up table, cube, look
+- `clipping`: clipping, clipped highlights, blown out, crushed
+- `smart-object`: smart object, linked, embedded, non destructive
+
+## Video and motion editing (71)
+
+- `broadcast`: live, stream, on air, broadcast
+- `video`: video, film, movie, camera
+- `keyframe`: keyframe, animation, key
+- `timeline`: timeline, tracks, sequence
+- `razor`: blade, cut, split, add edit
+- `ripple-edit`: ripple, trim, shift
+- `roll-edit`: roll, edit point
+- `slip`: slip, source offset
+- `slide`: slide, move clip
+- `rate-stretch`: stretch, retime, fit to fill
+- `trim-start`: trim, head, in edge
+- `trim-end`: trim, tail, out edge
+- `mark-in`: in point, mark, i
+- `mark-out`: out point, mark, o
+- `timeline-marker`: marker, locator, cue, note
+- `playhead`: playhead, current time, cti
+- `edit-insert`: insert, splice in
+- `edit-overwrite`: overwrite, replace
+- `ripple-delete`: close gap, delete gap
+- `film`: film, clip, footage, movie
+- `clapperboard`: slate, clapper, scene, take
+- `clip-compound`: compound, nest, precompose
+- `clips-linked`: link, linked selection, a/v
+- `multicam`: multicam, angle, cameras
+- `proxy`: proxy, optimized media, low res
+- `track-video`: video track, v1, lane
+- `freeze-frame`: freeze, hold frame, still
+- `frame-prev`: step back, previous frame, jog
+- `frame-next`: step forward, next frame, jog
+- `transition`: transition, wipe, effect
+- `dissolve`: cross dissolve, fade, mix
+- `retime`: speed, duration, retime
+- `speed-ramp`: ramp, time remap, slow motion
+- `ease-linear`: linear, interpolation
+- `ease-in`: ease in, slow start
+- `ease-out`: ease out, slow end
+- `ease-in-out`: ease in out, smooth, easy ease
+- `ease-hold`: hold, step, constant
+- `graph-editor`: graph editor, curves, value graph
+- `keyframe-prev`: previous keyframe
+- `keyframe-next`: next keyframe
+- `motion-path`: path, animation path, trajectory
+- `onion-skin`: onion skin, ghost frames
+- `anchor-point`: anchor point, pivot, origin
+- `tracker`: track, tracking, follow
+- `stabilize`: stabilize, steady, shake
+- `motion-blur`: motion blur, speed lines
+- `chroma-key`: chroma key, green screen, keyer
+- `scopes`: scopes, waveform monitor, levels
+- `safe-area`: safe margins, title safe, overlay
+- `reframe`: reframe, aspect, vertical video
+- `render`: render, deliver, encode
+- `render-queue`: queue, jobs, batch
+- `transcript`: transcript, speech to text
+- `title`: title, text, graphics
+- `fx`: fx, effects, filter
+- `null-object`: null, empty, controller
+- `pick-whip`: parent, pick whip, link layer
+- `roto-brush`: roto, rotoscope, magic mask, isolate subject
+- `timecode`: timecode, tc, smpte, time
+- `lift`: lift, remove leave gap
+- `match-frame`: match frame, reveal source, find source
+- `lower-third`: lower third, name title, caption bar
+- `edit-j-cut`: j cut, split edit, audio leads
+- `edit-l-cut`: l cut, split edit, audio trails
+- `edit-replace`: replace, swap clip
+- `edit-append`: append, add to end
+- `edit-place-top`: place on top, connect, overlay edit
+- `track-select`: track select, select forward
+- `marker-range`: duration marker, range marker, region
+- `tracker-planar`: planar, plane track, surface track
+
+## Audio and music production (71)
+
+- `mic-off`: mute, microphone off, silent
+- `waveform`: audio, wave, sound
+- `equalizer`: eq, levels, frequencies
+- `metronome`: tempo, bpm, click, beat
+- `headphones`: listen, monitor, audio
+- `speaker`: speaker, monitor, sound
+- `vinyl`: record, disc, album, lp
+- `mixer`: mixer, faders, console
+- `turntable`: turntable, dj, deck
+- `sine`: sine, wave, oscillator
+- `knob`: knob, dial, rotary, gain
+- `keys`: piano, keyboard, midi, keys
+- `crossfader`: crossfader, fade, dj
+- `mic`: microphone, record, voice
+- `music`: note, song, audio
+- `track-mute`: mute, m
+- `track-solo`: solo, s
+- `track-audio`: audio track, lane
+- `track-midi`: midi track, instrument track
+- `loop-region`: loop, cycle, region
+- `midi`: midi, din, controller
+- `piano-roll`: piano roll, midi editor, notes
+- `quantize`: quantize, snap to grid
+- `velocity`: velocity, dynamics
+- `drum-pads`: pads, drum rack, sampler pads
+- `step-sequencer`: step sequencer, steps, pattern
+- `arpeggiator`: arpeggiator, arp
+- `plugin`: plugin, device, vst, au, insert
+- `plugin-rack`: rack, chain, container
+- `mix-bus`: bus, group, submix, sum
+- `aux-send`: send, aux, return
+- `sidechain`: sidechain, key input, ducking
+- `tempo`: tempo, bpm
+- `tap-tempo`: tap, tap tempo
+- `automation`: automation, envelope, breakpoints
+- `adsr`: adsr, envelope, attack, release
+- `wave-square`: square wave, pulse, oscillator
+- `wave-saw`: saw, sawtooth, oscillator
+- `wave-triangle`: triangle wave, oscillator
+- `eq-low-cut`: low cut, high-pass, hpf
+- `eq-high-cut`: high cut, low-pass, lpf
+- `eq-low-shelf`: low shelf, bass
+- `eq-high-shelf`: high shelf, treble
+- `eq-bell`: bell, peak, parametric
+- `compressor`: compressor, dynamics, ratio
+- `level-meter`: meter, peak, vu, level
+- `panner`: pan, balance, left right
+- `stereo`: stereo, width, mono
+- `bounce`: bounce, render audio, consolidate
+- `time-stretch`: warp, flex, time stretch
+- `tuner`: tuner, tuning, pitch
+- `drum`: drums, kit, percussion
+- `guitar`: guitar, amp, strings
+- `fade-in`: fade in
+- `fade-out`: fade out
+- `crossfade`: crossfade, overlap
+- `input-monitor`: monitor, input monitoring, hear input
+- `audio-to-midi`: audio to midi, convert, extract notes
+- `groove`: groove, swing, shuffle, feel
+- `sampler`: sampler, simpler, sample, instrument
+- `transpose`: transpose, pitch, semitones
+- `reverb`: reverb, room, hall, space
+- `delay`: delay, echo, repeats
+- `distortion`: distortion, drive, saturation, overdrive
+- `lfo`: lfo, modulation, modulator
+- `limiter`: limiter, ceiling, maximizer
+- `chord`: chord, harmony, triad
+- `takes`: takes, comping, take folder, lanes
+- `punch-in`: punch in, punch out, autopunch
+- `capture-midi`: capture, retrospective record, recall
+- `clip-launcher`: session, clip launcher, scenes, slots
+
+## 3D (48)
+
+- `cube`: 3d, box, object, primitive
+- `sphere`: sphere, ball, primitive
+- `cylinder`: cylinder, tube, primitive
+- `cone`: cone, primitive
+- `torus`: torus, donut, ring, primitive
+- `plane`: plane, quad, ground, primitive
+- `mesh`: mesh, polygon, geometry, triangles
+- `mesh-vertex`: vertex, point, select mode
+- `mesh-edge`: edge, select mode
+- `mesh-face`: face, polygon, select mode
+- `extrude`: extrude, pull, push out
+- `inset`: inset, inner face
+- `bevel`: bevel, chamfer, round edge
+- `loop-cut`: loop cut, edge loop, ring
+- `knife`: knife, cut, slice
+- `subdivision`: subdivide, subsurf, smooth
+- `array`: array, repeat, instances
+- `bone`: bone, armature, rig, skeleton
+- `move-3d`: move, translate, gizmo, axes
+- `rotate-3d`: rotate, gizmo, orbit axes
+- `scale-3d`: scale, gizmo
+- `pivot`: pivot, origin, median point
+- `cursor-3d`: 3d cursor, place point
+- `orbit`: orbit, rotate view, tumble
+- `view-persp`: perspective view, projection
+- `view-ortho`: orthographic, ortho, parallel projection
+- `frame-selected`: frame selected, focus, zoom to
+- `x-ray`: x-ray, transparent, see-through
+- `shading-wireframe`: wireframe, wire, shading
+- `shading-solid`: solid, shading, flat
+- `shading-rendered`: rendered, shaded, preview
+- `material`: material, shader, surface
+- `uv-unwrap`: uv, unwrap, texture map
+- `light-point`: point light, omni, lamp
+- `light-area`: area light, softbox, rect light
+- `camera-3d`: scene camera, camera object, view
+- `sculpt`: sculpt, clay, draw sculpt
+- `proportional-edit`: proportional, falloff, soft select
+- `wrench`: modifier, wrench, tool, properties
+- `mirror-3d`: mirror, symmetrize, mirror modifier
+- `solidify`: solidify, thickness, shell
+- `remesh`: remesh, voxel, retopology, even mesh
+- `normals`: normals, face direction, flip normals
+- `particles`: particles, emitter, hair, scatter
+- `physics`: physics, rigid body, simulation, collision
+- `sculpt-grab`: grab, pull, move brush
+- `sculpt-smooth`: smooth, relax, soften
+- `sculpt-crease`: crease, groove, cut line
+
+## Code, development and git (61)
+
+- `bug`: bug, debug, issue
+- `branch`: git, branch, fork
+- `braces`: json, object, curly braces
+- `database`: database, storage, db
+- `server`: server, host, backend
+- `flow`: nodes, workflow, graph, node editor
+- `flask`: test, experiment, beta, lab
+- `code`: code, brackets, developer, html
+- `terminal`: console, shell, command line, prompt
+- `git-commit`: commit, revision, sha
+- `git-merge`: merge, join
+- `git-pull-request`: pull request, pr, merge request
+- `git-pull-request-closed`: closed pr, rejected
+- `git-pull-request-draft`: draft pr, wip
+- `git-fork`: fork, copy repo
+- `git-compare`: compare, range
+- `git-graph`: graph, history, log
+- `git-push`: push, upload
+- `git-pull`: pull, fetch
+- `git-stash`: stash, shelve
+- `git-conflict`: conflict, collision
+- `diff`: diff, changes, compare files
+- `repo`: repository, repo, project
+- `issue`: issue, ticket, open
+- `code-review`: review, comment on code
+- `pipeline`: ci, pipeline, actions, workflow run
+- `rocket`: deploy, launch, ship, release
+- `package`: package, dependency, crate, npm
+- `container`: container, docker, image
+- `api`: api, endpoint, request
+- `webhook`: webhook, callback, hook
+- `remote`: remote, ssh, connect
+- `variable`: variable, x, value
+- `function`: function, method, lambda
+- `brackets`: array, brackets, list
+- `debug`: debug, run debug
+- `breakpoint`: breakpoint, stop point
+- `step-over`: step over, next
+- `step-into`: step into
+- `step-out`: step out
+- `debug-continue`: continue, resume
+- `puzzle`: extension, add-on, plugin
+- `schema`: schema, erd, relations
+- `symbol-class`: class, struct, type
+- `symbol-method`: method, fn
+- `symbol-field`: field, property, member
+- `symbol-interface`: interface, trait, protocol
+- `symbol-enum`: enum, variants
+- `symbol-constant`: constant, const, static
+- `inspect`: inspect, pick element, devtools
+- `flame-graph`: profiler, flame graph, performance
+- `notebook`: notebook, jupyter, cells, kernel
+- `coverage`: coverage, test coverage, lines covered
+- `lint`: lint, linter, squiggle, problems
+- `git-cherry-pick`: cherry pick, apply commit
+- `git-rebase`: rebase, replay, move branch
+- `git-squash`: squash, combine commits, fixup
+- `git-blame`: blame, annotate, who changed
+- `references`: references, usages, callers
+- `hammer`: build, compile, make
+- `folders`: folders, workspace, multiple folders
+
+## Communication and people (42)
+
+- `mail-dot`: new mail, unread
+- `chat-dot`: new message, unread
+- `user-plus`: add person, invite, new user
+- `inbox`: inbox, received, mail
+- `users`: people, team, group
+- `smile`: happy, emoji, reaction
+- `at`: mention, email, at
+- `frown`: sad, unhappy, reaction
+- `meh`: neutral, okay, reaction
+- `user-circle`: account, profile, avatar
+- `mail`: email, envelope, message, letter
+- `chat`: message, comment, speech, bubble
+- `send`: send, paper plane, submit
+- `user`: person, account, profile
+- `phone`: call, telephone, handset, contact
+- `phone-call`: ringing, voice call, dial
+- `phone-hang-up`: end call, hang up, leave call, disconnect
+- `phone-missed`: missed call, unanswered
+- `reply`: respond, answer, back
+- `reply-all`: respond all, answer everyone
+- `forward`: pass on, resend, share
+- `chats`: messages, threads, conversations, forum
+- `chat-plus`: new comment, add note, annotate
+- `chat-check`: resolve, done, mark resolved
+- `chat-alert`: feedback, report, issue
+- `mail-open`: read, opened, envelope open
+- `smile-plus`: reaction, emoji, react
+- `thumbs-up`: like, approve, upvote, good
+- `thumbs-down`: dislike, downvote, bad
+- `hand-raised`: raise hand, question, attention
+- `screen-share`: present, screen sharing, broadcast screen
+- `contacts`: address book, directory, people list
+- `megaphone`: announce, news, campaign, promote
+- `team`: group, organisation, workspace, people
+- `user-minus`: remove member, kick, unshare
+- `user-check`: approved, verified member, joined
+- `user-clock`: pending invite, waiting, invited
+- `user-settings`: profile settings, account, manage account
+- `user-search`: find member, look up, people search
+- `user-edit`: edit profile, rename user
+- `user-switch`: change account, switch user, swap profile
+- `user-voice`: voice, speaker, narrate, tts
+
+## Data and charts (40)
+
+- `sort`: sort, order, arrange
+- `sort-down`: descending, sort down
+- `sort-up`: ascending, sort up
+- `table`: table, spreadsheet, grid
+- `kanban`: board, columns, tasks
+- `pie`: pie chart, share, proportion
+- `trend`: trend, growth, line chart
+- `chart`: bar chart, graph, statistics
+- `chart-line`: line chart, series
+- `chart-area`: area chart, filled
+- `chart-bar-h`: bar chart, horizontal, ranking
+- `chart-stacked`: stacked, column, composition
+- `chart-scatter`: scatter, xy, correlation
+- `chart-donut`: donut, ring, share
+- `chart-candlestick`: candlestick, ohlc, stock
+- `chart-waterfall`: waterfall, bridge, running total
+- `chart-radar`: radar, spider, polar
+- `chart-funnel`: funnel, conversion, stages
+- `chart-combo`: combo, combination, dual axis
+- `chart-heatmap`: heatmap, matrix, density
+- `chart-treemap`: treemap, hierarchy, share
+- `gauge`: gauge, kpi, meter, dial
+- `trend-down`: trend down, decrease, loss
+- `row-insert-above`: insert row, add row above
+- `row-insert-below`: insert row, add row below
+- `column-insert-left`: insert column, add column left
+- `column-insert-right`: insert column, add column right
+- `row-delete`: delete row, remove row
+- `column-delete`: delete column, remove column
+- `merge-cells`: merge cells, combine
+- `split-cells`: unmerge, split
+- `freeze-panes`: freeze, pin rows, lock header
+- `pivot-table`: pivot, summarize, cross-tab
+- `sigma`: sum, total, autosum, aggregate
+- `percent`: percent, ratio
+- `decimal-increase`: decimals, precision
+- `decimal-decrease`: decimals, round
+- `sort-az`: sort ascending, alphabetical
+- `sort-za`: sort descending, reverse
+- `conditional-format`: conditional format, data bars, rules
+
+## Devices and connectivity (42)
+
+- `camera-off`: camera off, no video
+- `wifi`: wireless, network, internet, signal
+- `battery`: power, charge, battery
+- `plug`: power, connect, plugin
+- `power`: power, on off, shut down
+- `print`: print, printer, paper
+- `smartphone`: phone, mobile, device
+- `laptop`: laptop, computer, notebook
+- `monitor`: screen, display, desktop
+- `chip`: cpu, processor, hardware
+- `camera`: photo, capture, camera
+- `tablet`: ipad, device, frame size
+- `watch`: smartwatch, wearable, wrist
+- `tv`: television, screen, display, 10-foot
+- `keyboard`: shortcuts, keys, hotkeys, typing
+- `mouse`: mouse, click, pointer device
+- `trackpad`: touchpad, gestures, pinch
+- `pen-tablet`: stylus, wacom, pressure, graphics tablet
+- `gamepad`: controller, joystick, game
+- `webcam`: camera, video source, face cam
+- `headset`: headset, voice chat, support
+- `vr-headset`: vr, virtual reality, goggles, xr
+- `monitors`: multi-monitor, second screen, output, displays
+- `projector`: projector, beamer, projection
+- `devices`: devices, sync, responsive, multi-device
+- `device-rotate`: rotate, orientation, landscape, portrait
+- `printer-3d`: 3d print, resin, slicer, fabricate
+- `hard-drive`: disk, drive, volume, storage, ssd
+- `sd-card`: memory card, camera card, import
+- `usb`: usb, connection, port
+- `eject`: eject, unmount, safely remove
+- `memory`: ram, memory, usage
+- `gpu`: graphics card, render device, cuda, metal
+- `bluetooth`: bluetooth, wireless, pair
+- `cast`: cast, chromecast, airplay, mirror
+- `signal`: signal, bars, reception, connection
+- `signal-low`: weak signal, poor connection
+- `network`: network, lan, ethernet, nodes
+- `cloud-check`: synced, saved, uploaded
+- `cloud-sync`: syncing, uploading, in progress
+- `battery-low`: battery low, charge
+- `battery-charging`: charging, power, plugged in
+
+## Security and privacy (22)
+
+- `lock-open`: unlocked, open, public
+- `log-in`: sign in, log in, enter
+- `log-out`: sign out, log out, exit
+- `id-card`: identity, id, badge, card
+- `key`: password, access, unlock
+- `shield`: protect, security, safe, guard
+- `lock`: locked, secure, private
+- `shield-x`: blocked, failed check, denied, unsafe
+- `shield-alert`: unsafe, threat, vulnerability, risk
+- `fingerprint`: biometric, touch id, fingerprint
+- `face-scan`: face id, face recognition, detect faces
+- `seal-check`: verified, official, approved, trusted
+- `user-shield`: admin, permissions, role, moderator
+- `password`: password, secret, pin, credentials
+- `two-factor`: 2fa, otp, mfa, authenticator, code
+- `passkey`: passkey, passwordless, webauthn
+- `incognito`: private, anonymous, guest, hidden
+- `vault`: secrets, safe, vault, keychain
+- `cookie`: cookie, consent, tracking, privacy
+- `certificate`: certificate, licence, signed, ssl
+- `redact`: redact, censor, hide text, black out
+- `lock-reset`: reset, recover, forgot password
+
+## Time and calendar (20)
+
+- `calendar-dot`: event today, new event
+- `stopwatch`: timer, stopwatch, lap
+- `history`: history, recent, past, versions
+- `hourglass`: wait, loading, time
+- `alarm`: alarm, reminder, wake
+- `calendar`: date, schedule, event
+- `clock`: time, hour, watch
+- `calendar-range`: date range, from to, period
+- `calendar-plus`: add event, schedule, new
+- `calendar-check`: booked, confirmed, attending
+- `calendar-x`: cancelled, declined, no date
+- `calendar-clock`: schedule, later, date and time, deadline
+- `calendar-day`: day view, today, single day
+- `calendar-week`: week view, seven days
+- `calendar-list`: agenda, schedule list, upcoming
+- `calendar-repeat`: recurring, repeat, every week
+- `timer`: countdown, timer, delay
+- `snooze`: snooze, later, remind
+- `clock-alert`: overdue, late, deadline
+- `time-zone`: time zone, world clock, utc
+
+## Commerce (24)
+
+- `cart`: cart, basket, shop, buy
+- `bag`: bag, shopping, purchase
+- `card`: credit card, payment, pay
+- `wallet`: wallet, money, balance
+- `ticket`: ticket, event, pass
+- `gift`: gift, present, reward
+- `qr`: qr code, scan, code
+- `receipt`: receipt, invoice, bill, order
+- `coins`: credits, coins, tokens, balance
+- `banknote`: money, cash, price, payment
+- `store`: shop, store, marketplace, extensions
+- `truck`: shipping, delivery, freight
+- `parcel`: package, box, parcel, order
+- `seal-percent`: discount, sale, offer, promo
+- `cart-plus`: add to cart, buy
+- `card-plus`: add card, new payment method
+- `barcode`: barcode, sku, product code, upc
+- `donate`: donate, sponsor, support, tip
+- `subscription`: subscription, recurring, renew, plan
+- `bank`: bank, payout, transfer, institution
+- `calculator`: calculator, cost, estimate, math
+- `refund`: refund, return, money back
+- `gem`: premium, pro, paid, upgrade
+- `briefcase`: work, business, job, portfolio
+
+## Maps, travel and transport (20)
+
+- `map`: map, directions, route
+- `compass`: compass, direction, explore
+- `building`: office, company, building
+- `anchor`: anchor, port, harbour
+- `coffee`: cafe, break, coffee
+- `globe`: world, web, internet, language
+- `pin`: location, place, marker, map
+- `navigate`: navigation, heading, gps, arrow
+- `route`: route, path, trip, waypoints
+- `directions`: directions, turn, way
+- `car`: car, drive, vehicle
+- `bus`: bus, transit, public transport
+- `train`: train, rail, metro, tram
+- `airplane`: plane, flight, travel, airplane mode
+- `bike`: bike, bicycle, cycling
+- `walk`: walk, pedestrian, on foot
+- `ship`: ship, boat, ferry, cruise
+- `luggage`: suitcase, travel, trip, luggage
+- `bed`: hotel, bed, sleep, stay
+- `utensils`: restaurant, food, dining, eat
+
+## Weather and nature (23)
+
+- `umbrella`: rain, umbrella, cover
+- `thermometer`: temperature, heat, white balance
+- `rain`: rain, weather, shower
+- `leaf`: nature, eco, plant, green
+- `snow`: snow, cold, freeze, snowflake
+- `flame`: fire, hot, trending
+- `sunrise`: sunrise, morning, dawn
+- `cloud-sun`: partly cloudy, weather
+- `tree`: tree, nature, forest
+- `mountain`: mountain, landscape, nature
+- `waves`: waves, sea, water
+- `sun`: light, day, bright, brightness
+- `moon`: dark, night, dark mode
+- `sunset`: sunset, dusk, evening
+- `cloud-moon`: night, cloudy night
+- `clouds`: overcast, cloudy
+- `drizzle`: drizzle, light rain, showers
+- `storm`: storm, thunder, lightning
+- `wind`: wind, breeze, air, force
+- `tornado`: vortex, twister, swirl, turbulence
+- `flower`: flower, macro, bloom, spring
+- `sprout`: sprout, grow, beginner, seedling
+- `sun-moon`: theme, auto, light dark, appearance
+
+## Status, feedback and badges (26)
+
+- `bell-off`: mute, silent, no notifications
+- `bell-dot`: new notification, unread
+- `trophy`: award, win, prize, achievement
+- `crown`: premium, pro, king, crown
+- `medal`: award, medal, achievement
+- `info`: information, about, details
+- `help`: question, support, help
+- `success`: done, ok, complete, check
+- `error`: error, failed, wrong, stop
+- `warning`: caution, alert, attention
+- `flag`: report, mark, flagged
+- `bell`: notification, alert, ring
+- `star`: favourite, rating, starred
+- `heart`: like, love, favourite
+- `bolt`: power, energy, flash, quick
+- `loader`: loading, spinner, busy, wait
+- `pending`: pending, queued, backlog, waiting
+- `in-progress`: in progress, started, doing, partial
+- `blocked`: blocked, banned, forbidden, no entry
+- `seal`: new, featured, badge, sticker
+- `star-half`: rating, half star, review
+- `bell-ring`: ringing, alert, notification on
+- `construction`: construction, maintenance, coming soon, wip
+- `party`: celebrate, party, confetti, success
+- `laugh`: very happy, delighted, great
+- `angry`: very unhappy, angry, terrible
+
+## Media playback (27)
+
+- `volume-off`: mute, silent, no sound
+- `play-circle`: play, start, video
+- `pause-circle`: pause, hold
+- `volume-low`: quiet, volume down, soft
+- `volume-x`: mute, no sound
+- `stop`: stop, halt, end
+- `record`: record, rec, capture
+- `skip-next`: next, skip, forward
+- `skip-prev`: previous, skip back, back
+- `repeat`: loop, repeat, again
+- `shuffle`: random, shuffle, mix
+- `playlist`: queue, playlist, songs
+- `volume`: sound, audio, speaker, loud
+- `play`: start, play, run
+- `pause`: pause, hold
+- `fast-forward`: fast forward, ff, shuttle
+- `rewind`: rewind, rw, back
+- `forward-10`: skip 10, seek forward, +10
+- `back-10`: back 10, seek back, -10
+- `repeat-one`: repeat once, loop one
+- `play-pause`: toggle play, space
+- `replay`: replay, again, restart
+- `captions`: cc, subtitles
+- `picture-in-picture`: pip, mini player, float video
+- `podcast`: podcast, show, episode
+- `playback-speed`: speed, rate, 2x
+- `lyrics`: lyrics, words, sing along
+
+## AI and generation (21)
+
+- `sparkles`: ai, magic, generate, new
+- `robot`: bot, ai, automation, agent, autonomous, automate
+- `prompt`: prompt, ask, describe, input
+- `regenerate`: regenerate, retry, reroll, again
+- `variations`: variations, alternatives, more like this, vary
+- `inpaint`: inpaint, generative fill, fill selection, replace area
+- `outpaint`: outpaint, generative expand, extend canvas, uncrop
+- `remove-object`: remove object, magic eraser, generative remove, clean up
+- `remove-background`: remove background, cut out, bg remover, isolate
+- `upscale`: upscale, super resolution, enhance, enlarge, 4x
+- `style-reference`: style reference, sref, style match, look
+- `text-to-image`: text to image, generate image, t2i
+- `image-to-image`: image to image, img2img, transform image, restyle
+- `text-to-video`: text to video, generate video, t2v
+- `image-to-video`: image to video, animate, i2v, motion
+- `text-to-speech`: text to speech, tts, voiceover, read aloud
+- `model`: model, llm, checkpoint, ai model
+- `assistant`: assistant, ask ai, copilot, ai chat
+- `rewrite`: rewrite, improve, rephrase, magic write
+- `summarize`: summarize, tl;dr, digest, recap
+- `ai-label`: ai generated, made with ai, content credentials, label
+
+## Stage and lighting (39)
+
+- `spotlight`: spot, light, focus
+- `bulb`: light, lamp, idea
+- `moving-head`: moving head, fixture, light
+- `haze`: haze, fog, smoke
+- `xlr`: xlr, dmx, cable, connector
+- `pulse`: pulse, beat, heartbeat
+- `dimmer`: dimmer, intensity, brightness
+- `bulb-off`: light off, blackout
+- `spotlight-off`: spot off, blackout
+- `laser`: laser, beam
+- `truss`: truss, rig, stage
+- `strobe`: strobe, flash, blinder
+- `par`: par, par can, can light, fixture
+- `wash`: wash, led wash, flood, fixture
+- `beam`: beam, beam light, sharpy, feature
+- `profile`: profile, ellipsoidal, leko, source four, ers
+- `led-bar`: led bar, batten, strip, pixel bar
+- `blinder`: blinder, audience blinder, molefay, 4-lite
+- `follow-spot`: follow spot, followspot, operator, super trouper
+- `pixel-tube`: pixel tube, led tube, titan tube, astera
+- `pan-tilt`: pan, tilt, position, focus
+- `gobo`: gobo, pattern, breakup, gobo wheel
+- `prism`: prism, facets, beam split
+- `frost`: frost, diffusion, soften, wash out
+- `framing`: shutters, blades, framing, shapers
+- `fog-machine`: fog machine, smoke, fogger, low fog
+- `co2-jet`: co2, cryo, jet, blast
+- `confetti-cannon`: confetti, streamer, cannon, sfx
+- `pyro`: pyro, sparkular, cold spark, gerb, fountain
+- `dmx-universe`: dmx, universe, art-net, sacn, output
+- `patch`: patch, patching, fixture schedule, assign
+- `address`: address, dmx address, dip switch, start channel
+- `cue`: cue, q, record cue, look
+- `cue-list`: cue list, cue stack, sequence, chaser
+- `go`: go, fire, next cue, advance
+- `fader-bank`: faders, executors, playbacks, fader page
+- `fx-engine`: effects, phaser, shapes, efx, chase
+- `fixture-group`: fixture group, group pool, selection
+- `pixel-map`: pixel map, matrix, rgb matrix, bitmap

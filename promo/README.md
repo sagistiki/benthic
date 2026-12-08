@@ -8,5 +8,7 @@ Ableton to 144 BPM) and sound effects synthesized with Tymbal.
   D Terminal to UI, E night to day), drawn by the real kit with GPU glass:
   `cargo test -p photophore-gallery --test promo_boards -- --ignored`.
 
-Status (8.12): A shown to Sagi; B–E next, one at a time. Paused for the icons (see
-`../docs/superpowers/specs/2026-12-08-icons-1000-design.md`).
+Status (8.12): all five shown; he picked **the combination** (row 71 of `docs/design-decisions.md`):
+A opens, B is the fast middle, C and E are the wow shots, D closes before the link. The
+boards' numbers change in the film (1013 icons), and their segmented control no longer names
+the gradients the kit dropped (row 68).

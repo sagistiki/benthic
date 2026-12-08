@@ -11,7 +11,8 @@ use egui::{
 use super::raster::rasterise;
 use super::{MIRRORED, Variant, get, parts};
 
-/// Most icon textures kept at once; the least recently drawn go first.
+/// Most icon textures kept from one frame to the next; the least recently drawn go first.
+/// A frame that draws more keeps them all until its next frame.
 const MOST: usize = 512;
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
@@ -41,19 +42,29 @@ fn texture(
     };
     t.tick += 1;
     let tick = t.tick;
-    if let Some((handle, used)) = t.kept.get_mut(&key) {
+    let pass = ctx.cumulative_pass_nr();
+    if let Some((handle, used, drawn)) = t.kept.get_mut(&key) {
         *used = tick;
+        *drawn = pass;
         return Some(handle.clone());
     }
     let side = key.side as usize;
     let pixels = mask().into_iter().map(Color32::from_white_alpha).collect();
     let image = ColorImage::new([side, side], pixels);
     let handle = ctx.load_texture(label, image, TextureOptions::LINEAR);
-    t.kept.insert(key, (handle.clone(), tick));
+    t.kept.insert(key, (handle.clone(), tick, pass));
     if t.kept.len() > MOST {
-        let mut by_age: Vec<(Key, u64)> = t.kept.iter().map(|(k, (_, used))| (*k, *used)).collect();
+        // Only what an earlier frame drew may go: a texture drawn in this frame must live
+        // until the frame is painted, however many icons the frame draws.
+        let mut by_age: Vec<(Key, u64)> = t
+            .kept
+            .iter()
+            .filter(|(_, (_, _, drawn))| *drawn < pass)
+            .map(|(k, (_, used, _))| (*k, *used))
+            .collect();
         by_age.sort_by_key(|(_, used)| *used);
-        for (old, _) in by_age.into_iter().take(t.kept.len() - MOST) {
+        let over = t.kept.len() - MOST;
+        for (old, _) in by_age.into_iter().take(over) {
             t.kept.remove(&old);
         }
     }
@@ -82,7 +93,8 @@ fn sized(painter: &egui::Painter, rect: Rect) -> Option<(u32, Rect)> {
 
 #[derive(Default)]
 struct Textures {
-    kept: HashMap<Key, (TextureHandle, u64)>,
+    /// Each texture, when it was last drawn (in draws), and in which frame.
+    kept: HashMap<Key, (TextureHandle, u64, u64)>,
     tick: u64,
 }
 
