@@ -256,6 +256,52 @@ impl<'a> Graph<'a> {
             .retain(|c| nodes.iter().any(|n| n.id == *c));
         state.chosen.wires.retain(|w| wires.contains(w));
 
+        // ---- Moving about: the hand on the canvas, scrolling, a pinch, a glide from the keys ----
+        let rtl = look.rtl;
+        let along = |d: Vec2| vec2(if rtl { -d.x } else { d.x }, d.y);
+        if response.drag_started() {
+            let from = ui.input(|i| i.pointer.press_origin());
+            state.pan_from = from.map(|from| (from, state.view.pan));
+        }
+        if response.dragged() {
+            if let (Some((from, pan)), Some(at)) = (state.pan_from, response.interact_pointer_pos())
+            {
+                state.view.pan = pan + along(at - from);
+            }
+            ui.ctx().set_cursor_icon(egui::CursorIcon::Grabbing);
+        } else {
+            state.pan_from = None;
+        }
+        if ui.rect_contains_pointer(rect) {
+            let (zoom, scroll, at) = ui.input(|i| {
+                (
+                    i.zoom_delta(),
+                    i.smooth_scroll_delta,
+                    i.pointer.latest_pos(),
+                )
+            });
+            if zoom != 1.0
+                && let Some(at) = at
+            {
+                state.glide = None;
+                state.view = zoom_about(rect, rtl, state.view, at, state.view.zoom * zoom);
+            }
+            if scroll != Vec2::ZERO {
+                state.view.pan += along(scroll);
+                ui.input_mut(|i| i.smooth_scroll_delta = Vec2::ZERO);
+            }
+        }
+        if let Some(mut glide) = state.glide.take() {
+            let dt = ui.input(|i| i.stable_dt);
+            let motion = crate::motion::as_set(ui, crate::motion::SMOOTH);
+            let rests = glide.spring.step(glide.target, dt, motion);
+            state.view = zoom_about(rect, rtl, state.view, rect.center(), glide.spring.x);
+            if !rests {
+                state.glide = Some(glide);
+                ui.ctx().request_repaint();
+            }
+        }
+
         let frame = Frame {
             rect,
             view: state.view,
@@ -281,6 +327,11 @@ impl<'a> Graph<'a> {
             let title = n.title.to_owned();
             hit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Group, true, title.clone()));
             let chosen = &mut state.chosen;
+            if hit.gained_focus() && ui.input(|i| i.key_pressed(Key::Tab)) {
+                // A node the keyboard comes to is chosen alone (its ring shows the focus).
+                chosen.nodes = vec![n.id];
+                chosen.wires.clear();
+            }
             if hit.clicked() {
                 // Alone, or with Shift or Cmd added or let go.
                 if adds {
@@ -397,7 +448,8 @@ impl<'a> Graph<'a> {
                         by_click: false,
                     },
                 });
-                ui.memory_mut(|m| m.request_focus(hit.id));
+                // The graph takes the focus (a port shows a ring only when the keyboard is on it).
+                ui.memory_mut(|m| m.request_focus(response.id));
             }
             if hit.drag_stopped()
                 && let Some(pull) = state.pull.take()
@@ -424,7 +476,9 @@ impl<'a> Graph<'a> {
                         })
                     }
                 }
-                ui.memory_mut(|m| m.request_focus(hit.id));
+                if !hit.has_focus() {
+                    ui.memory_mut(|m| m.request_focus(response.id));
+                }
             }
         }
 
@@ -481,10 +535,91 @@ impl<'a> Graph<'a> {
         }
 
         // ---- The keys, while the graph has the focus ----
-        let focused = ui
-            .memory(|m| m.focused())
-            .is_some_and(|f| ours.contains(&f));
+        let has_focus = ui.memory(|m| m.focused()).filter(|f| ours.contains(f));
+        let focused = has_focus.is_some();
+        if let Some(f) = has_focus {
+            // The arrows and Escape are the graph's while it has the focus.
+            ui.memory_mut(|m| {
+                m.set_focus_lock_filter(
+                    f,
+                    egui::EventFilter {
+                        horizontal_arrows: true,
+                        vertical_arrows: true,
+                        escape: true,
+                        tab: false,
+                    },
+                )
+            });
+            let (all, escape) = ui.input_mut(|i| {
+                (
+                    i.consume_key(Modifiers::COMMAND, Key::A),
+                    i.consume_key(Modifiers::NONE, Key::Escape),
+                )
+            });
+            if all {
+                state.chosen.nodes = nodes.iter().map(|n| n.id).collect();
+            }
+            if escape {
+                state.chosen = Chosen::default();
+            }
+            // Arrows move what is chosen by the screen: 4, or a dot of the grid with Shift.
+            let by = ui.input_mut(|i| {
+                let mut by = Vec2::ZERO;
+                for (step, modifiers) in [(PITCH, Modifiers::SHIFT), (NUDGE, Modifiers::NONE)] {
+                    for (key, d) in [
+                        (Key::ArrowLeft, vec2(-1.0, 0.0)),
+                        (Key::ArrowRight, vec2(1.0, 0.0)),
+                        (Key::ArrowUp, vec2(0.0, -1.0)),
+                        (Key::ArrowDown, vec2(0.0, 1.0)),
+                    ] {
+                        while i.consume_key(modifiers, key) {
+                            by += d * step;
+                        }
+                    }
+                }
+                by
+            });
+            if by != Vec2::ZERO {
+                let by = vec2(if rtl { -by.x } else { by.x }, by.y);
+                for n in nodes.iter().filter(|n| state.chosen.nodes.contains(&n.id)) {
+                    let to = moved
+                        .iter()
+                        .find(|(m, _)| *m == n.id)
+                        .map_or(n.at, |(_, p)| *p)
+                        + by;
+                    moved.retain(|(m, _)| *m != n.id);
+                    moved.push((n.id, to));
+                }
+            }
+        }
         if focused {
+            // Zoom in, out, and back to one, about the middle (Cmd with them is egui's own zoom).
+            let to = ui.input_mut(|i| {
+                if i.consume_key(Modifiers::NONE, Key::Equals)
+                    | i.consume_key(Modifiers::NONE, Key::Plus)
+                {
+                    Some(ZOOM_STEP)
+                } else if i.consume_key(Modifiers::NONE, Key::Minus) {
+                    Some(1.0 / ZOOM_STEP)
+                } else if i.consume_key(Modifiers::NONE, Key::Num0) {
+                    Some(0.0)
+                } else {
+                    None
+                }
+            });
+            if let Some(by) = to {
+                let from = state.glide.as_ref().map_or(state.view.zoom, |g| g.target);
+                let target = if by == 0.0 { 1.0 } else { from * by };
+                let spring = state
+                    .glide
+                    .as_ref()
+                    .map_or(crate::motion::Spring::at(state.view.zoom), |g| g.spring);
+                state.glide = Some(Glide {
+                    target: target.clamp(ZOOM.0, ZOOM.1),
+                    spring,
+                });
+                ui.ctx().request_repaint();
+            }
             let delete = ui.input_mut(|i| {
                 i.consume_key(Modifiers::NONE, Key::Delete)
                     | i.consume_key(Modifiers::NONE, Key::Backspace)
@@ -569,6 +704,25 @@ impl<'a> Graph<'a> {
             );
         }
 
+        // The focus: a ring round a port, or round a node that is not chosen (a chosen node's
+        // ring shows it).
+        if let Some(f) = has_focus {
+            let z = frame.view.zoom;
+            for (side, end, hit) in &port_hits {
+                if hit.id == f
+                    && let Some(at) = place(*side, *end)
+                {
+                    let ring = Rect::from_center_size(at, vec2(12.0, 12.0) * z);
+                    crate::widgets::focus_ring(&inside, &look, ring, 6.0 * z);
+                }
+            }
+            for (n, l) in nodes.iter().zip(&laid) {
+                if id.with(("node", n.id)) == f && !state.chosen.nodes.contains(&n.id) {
+                    crate::widgets::focus_ring(&inside, &look, l.rect, RADIUS * z);
+                }
+            }
+        }
+
         ui.ctx().data_mut(|d| d.insert_temp(id, state.clone()));
         if let Some(view) = self.view {
             *view = state.view;
@@ -620,6 +774,37 @@ struct State {
     chosen: Chosen,
     drag: Option<NodeDrag>,
     pull: Option<Pull>,
+    /// Where the hand took the canvas, and the pan then.
+    pan_from: Option<(Pos2, Vec2)>,
+    glide: Option<Glide>,
+}
+
+/// A zoom gliding to `target` (from the keys).
+#[derive(Clone, Copy)]
+struct Glide {
+    target: f32,
+    spring: crate::motion::Spring,
+}
+
+/// The view zoomed to `zoom` (within its ends) with the screen point `at` kept where it is.
+fn zoom_about(rect: Rect, rtl: bool, view: View, at: Pos2, zoom: f32) -> View {
+    let zoom = if zoom.is_finite() {
+        zoom.clamp(ZOOM.0, ZOOM.1)
+    } else {
+        view.zoom
+    };
+    // The graph point under `at`, along the reading line.
+    let x = if rtl {
+        rect.right() - at.x
+    } else {
+        at.x - rect.left()
+    };
+    let y = at.y - rect.top();
+    let g = (vec2(x, y) - view.pan) / view.zoom;
+    View {
+        pan: vec2(x, y) - g * zoom,
+        zoom,
+    }
 }
 
 /// A wire being pulled from a port (`side`, `end`); `lifted` is a wire carried off an input.
@@ -805,6 +990,12 @@ fn lay(ctx: &egui::Context, frame: &Frame, n: &Node<'_>, at: Pos2) -> Laid {
     }
 }
 
+/// The grid's pitch (a Shift+arrow moves a node by one dot) and an arrow's step.
+const PITCH: f32 = 22.0;
+const NUDGE: f32 = 4.0;
+/// How far the view zooms out and in, and a key's step.
+const ZOOM: (f32, f32) = (0.3, 3.0);
+const ZOOM_STEP: f32 = 1.25;
 /// How near a pulled wire's end must come to a port to find it.
 const SNAP: f32 = 18.0;
 /// How near a click must be to a wire to choose it.
@@ -842,9 +1033,9 @@ fn place_in(nodes: &[Node<'_>], laid: &[Laid], side: Side, end: End) -> Option<P
     }
 }
 
-/// The order nodes are drawn and hit in: the app's, the chosen last (on top).
-fn draw_order(nodes: &[Node<'_>], chosen: &Chosen) -> Vec<usize> {
-    let mut order: Vec<usize> = (0..nodes.len()).collect();
-    order.sort_by_key(|&i| chosen.nodes.contains(&nodes[i].id));
-    order
+/// The order nodes are drawn, hit and gone through with Tab: the app's (a node is not lifted
+/// when chosen, so the order the keyboard goes in holds still; an app that wants the chosen on
+/// top puts them last).
+fn draw_order(nodes: &[Node<'_>], _chosen: &Chosen) -> Vec<usize> {
+    (0..nodes.len()).collect()
 }

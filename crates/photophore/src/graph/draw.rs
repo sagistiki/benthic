@@ -5,15 +5,16 @@
 use egui::{Align2, Color32, Pos2, Rect, Shape, Stroke, Ui, pos2, vec2};
 
 use super::geometry::{dashes, wire_points};
-use super::{End, Frame, HEAD, Laid, Node, PAD, RADIUS, Side, TITLE, TITLE_AFTER_ICON, WORDS};
+use super::{
+    End, Frame, HEAD, Laid, Node, PAD, PITCH, RADIUS, Side, TITLE, TITLE_AFTER_ICON, WORDS,
+};
 use crate::palette::{contrast, mix};
 use crate::shape::outline;
 use crate::surface::{Role, surface};
 use crate::text::paint_line;
 use crate::theme::Look;
 
-/// The dots of the canvas: their pitch and their first place, in the graph's points.
-const PITCH: f32 = 22.0;
+/// The dots of the canvas: their first place, in the graph's points (their pitch is `PITCH`).
 const FIRST_DOT: f32 = 14.0;
 /// A pulled wire's dashes, measured along it.
 pub(super) const DASH: f32 = 6.0;

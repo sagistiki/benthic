@@ -327,6 +327,13 @@ fn the_graph_looks_like_the_board() {
         h.snapshot(name);
         results.extend_harness(&mut h);
     }
+    // A wire being pulled out of Tempo, not yet let go (as on the board).
+    let mut h = snapshot_of(Mode::Dark, Direction::Ltr);
+    h.run();
+    let tempo = output(&h, 3, 1);
+    drag(&mut h, tempo, tempo + vec2(84.0, -92.0), true);
+    h.snapshot("graph_pulling_night");
+    results.extend_harness(&mut h);
     results.unwrap();
 }
 
@@ -646,4 +653,307 @@ fn a_port_that_takes_many_keeps_the_old_wire() {
     let (from, to) = (output(&h, 3, 1), input(&h, 5, 0));
     drag(&mut h, from, to, false);
     assert_eq!(h.state().changes, [Change::Connect(wire(3, 1, 5, 0))]);
+}
+
+// ---- Moving about ----
+
+fn view(h: &Harness<'_, S>) -> View {
+    h.state().view
+}
+
+#[test]
+fn dragging_the_canvas_moves_the_view() {
+    let mut h = graph(Theme::default());
+    h.run();
+    let before = out(&h).rect_of(3).unwrap();
+    drag(&mut h, pos2(440.0, 40.0), pos2(400.0, 60.0), false);
+    assert!(
+        near(view(&h).pan.to_pos2(), pos2(-40.0, 20.0)),
+        "{:?}",
+        view(&h)
+    );
+    let after = out(&h).rect_of(3).unwrap();
+    assert!(near(after.min, before.min + vec2(-40.0, 20.0)));
+    assert!(
+        h.state().changes.is_empty(),
+        "the nodes stay where they are in the graph"
+    );
+}
+
+#[test]
+fn in_hebrew_the_view_moves_with_the_hand_too() {
+    let mut h = graph(Theme::default().direction(Direction::Rtl));
+    h.run();
+    let before = out(&h).rect_of(3).unwrap();
+    drag(&mut h, pos2(40.0, 40.0), pos2(0.0, 40.0), false);
+    let after = out(&h).rect_of(3).unwrap();
+    assert!(near(after.min, before.min + vec2(-40.0, 0.0)), "{after:?}");
+}
+
+#[test]
+fn scrolling_moves_the_view() {
+    let mut h = graph(Theme::default());
+    h.run();
+    h.event(Event::PointerMoved(pos2(440.0, 40.0)));
+    h.event(Event::MouseWheel {
+        unit: egui::MouseWheelUnit::Point,
+        delta: vec2(-30.0, -50.0),
+        phase: egui::TouchPhase::Move,
+        source: egui::MouseWheelSource::Trackpad,
+        modifiers: Modifiers::NONE,
+    });
+    h.run();
+    assert!(
+        near(view(&h).pan.to_pos2(), pos2(-30.0, -50.0)),
+        "{:?}",
+        view(&h)
+    );
+}
+
+#[test]
+fn a_pinch_zooms_about_the_fingers() {
+    let mut h = graph(Theme::default());
+    h.run();
+    let at = pos2(200.0, 150.0);
+    let before = out(&h).rect_of(3).unwrap();
+    h.event(Event::PointerMoved(at));
+    h.step();
+    h.event(Event::Zoom(1.5));
+    h.run();
+    assert!((view(&h).zoom - 1.5).abs() < 1e-4, "{:?}", view(&h));
+    let after = out(&h).rect_of(3).unwrap();
+    let expected = at + (before.min - at) * 1.5;
+    assert!(near(after.min, expected), "{after:?}, not at {expected:?}");
+    assert!((after.width() - 122.0 * 1.5).abs() < 0.5);
+}
+
+#[test]
+fn the_zoom_has_ends() {
+    let mut h = graph(Theme::default());
+    h.run();
+    h.event(Event::PointerMoved(pos2(200.0, 150.0)));
+    h.step();
+    h.event(Event::Zoom(100.0));
+    h.run();
+    assert!((view(&h).zoom - 3.0).abs() < 1e-4, "{:?}", view(&h));
+    h.event(Event::Zoom(0.0001));
+    h.run();
+    assert!((view(&h).zoom - 0.3).abs() < 1e-4, "{:?}", view(&h));
+}
+
+#[test]
+fn keys_zoom_about_the_middle() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    let middle = AREA.center();
+    key(&mut h, Key::Equals, Modifiers::NONE);
+    assert!((view(&h).zoom - 1.25).abs() < 1e-3, "{:?}", view(&h));
+    // The middle of the graph stays in the middle.
+    let v = view(&h);
+    let graph_middle = (middle.to_vec2() - v.pan) / v.zoom;
+    assert!(near(graph_middle.to_pos2(), middle), "{graph_middle:?}");
+    key(&mut h, Key::Minus, Modifiers::NONE);
+    assert!((view(&h).zoom - 1.0).abs() < 1e-3, "{:?}", view(&h));
+    key(&mut h, Key::Equals, Modifiers::NONE);
+    key(&mut h, Key::Equals, Modifiers::NONE);
+    key(&mut h, Key::Num0, Modifiers::NONE);
+    assert!((view(&h).zoom - 1.0).abs() < 1e-3, "{:?}", view(&h));
+}
+
+#[test]
+fn with_reduced_motion_a_key_zoom_is_short() {
+    let zoom_after = |reduced: bool, steps: usize| {
+        let mut h = graph(Theme::default().reduced_motion(reduced));
+        h.run();
+        click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+        for pressed in [true, false] {
+            h.event(Event::Key {
+                key: Key::Equals,
+                physical_key: None,
+                pressed,
+                repeat: false,
+                modifiers: Modifiers::NONE,
+            });
+        }
+        for _ in 0..steps {
+            h.step();
+        }
+        view(&h).zoom
+    };
+    assert!(
+        (zoom_after(true, 12) - 1.25).abs() < 0.01,
+        "reduced: over in a fifth of a second"
+    );
+    let glide = zoom_after(false, 3);
+    assert!(glide > 1.0 && glide < 1.2, "it glides: {glide}");
+}
+
+// ---- The keyboard ----
+
+fn tab(h: &mut Harness<'_, S>, times: usize) {
+    for _ in 0..times {
+        key(h, Key::Tab, Modifiers::NONE);
+    }
+}
+
+fn focused_label(h: &Harness<'_, S>) -> Option<String> {
+    h.query_all(egui_kittest::kittest::by())
+        .find(|n| n.accesskit_node().is_focused())
+        .and_then(|n| n.accesskit_node().label())
+}
+
+#[test]
+fn tab_goes_through_the_nodes_and_their_ports() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    tab(&mut h, 1);
+    assert_eq!(focused_label(&h).as_deref(), Some("Audio in"));
+    assert_eq!(
+        h.state().chosen.nodes,
+        [1],
+        "a node the keyboard comes to is chosen"
+    );
+    tab(&mut h, 1);
+    assert_eq!(focused_label(&h).as_deref(), Some("Sound"));
+    assert_eq!(h.state().chosen.nodes, [1]);
+    tab(&mut h, 1);
+    assert_eq!(focused_label(&h).as_deref(), Some("Slow wave"));
+    assert_eq!(h.state().chosen.nodes, [2]);
+}
+
+#[test]
+fn arrows_move_the_chosen() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    tab(&mut h, 1);
+    key(&mut h, Key::ArrowRight, Modifiers::NONE);
+    assert!(
+        near(node_at(&h, 1), pos2(28.0, 40.0)),
+        "{:?}",
+        node_at(&h, 1)
+    );
+    key(&mut h, Key::ArrowDown, Modifiers::SHIFT);
+    assert!(
+        near(node_at(&h, 1), pos2(28.0, 62.0)),
+        "{:?}",
+        node_at(&h, 1)
+    );
+    assert_eq!(
+        focused_label(&h).as_deref(),
+        Some("Audio in"),
+        "the focus stays"
+    );
+}
+
+#[test]
+fn in_hebrew_the_arrows_go_by_the_screen() {
+    let mut h = graph(Theme::default().direction(Direction::Rtl));
+    h.run();
+    click(&mut h, pos2(40.0, 40.0), Modifiers::NONE);
+    tab(&mut h, 1);
+    let before = out(&h).rect_of(1).unwrap();
+    key(&mut h, Key::ArrowLeft, Modifiers::NONE);
+    let after = out(&h).rect_of(1).unwrap();
+    assert!(near(after.min, before.min - vec2(4.0, 0.0)), "{after:?}");
+}
+
+#[test]
+fn a_wire_from_the_keyboard() {
+    let mut h = graph_with(Theme::default(), with_mix());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    // Audio in, Sound, Slow wave, Value, Beat, Sound, Beat, Tempo.
+    tab(&mut h, 8);
+    assert_eq!(focused_label(&h).as_deref(), Some("Tempo"));
+    key(&mut h, Key::Enter, Modifiers::NONE);
+    // Colour, Beat, Shift, Colour, Mix, Level.
+    tab(&mut h, 6);
+    assert_eq!(focused_label(&h).as_deref(), Some("Level"));
+    key(&mut h, Key::Enter, Modifiers::NONE);
+    assert_eq!(h.state().changes, [Change::Connect(wire(3, 1, 5, 0))]);
+}
+
+#[test]
+fn escape_lets_a_keyboard_wire_go() {
+    let mut h = graph_with(Theme::default(), with_mix());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    tab(&mut h, 8);
+    key(&mut h, Key::Space, Modifiers::NONE);
+    key(&mut h, Key::Escape, Modifiers::NONE);
+    tab(&mut h, 6);
+    key(&mut h, Key::Enter, Modifiers::NONE);
+    assert!(h.state().changes.is_empty(), "{:?}", h.state().changes);
+}
+
+#[test]
+fn cmd_a_chooses_every_node() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    key(&mut h, Key::A, Modifiers::COMMAND);
+    assert_eq!(h.state().chosen.nodes, [1, 2, 3, 4]);
+    key(&mut h, Key::Escape, Modifiers::NONE);
+    assert!(h.state().chosen.nodes.is_empty(), "Escape lets them go");
+}
+
+// ---- Words that read ----
+
+#[test]
+fn every_word_reads_in_every_colour() {
+    use photophore::palette::{Scheme, contrast};
+    let mut low = Vec::new();
+    for mode in [Mode::Dark, Mode::Light] {
+        for (name, scheme) in Scheme::PALETTE {
+            let mut nodes = board();
+            for n in &mut nodes {
+                n.colour = {
+                    let c = scheme.colour();
+                    u32::from_be_bytes([0, c.r(), c.g(), c.b()])
+                };
+            }
+            let mut h = graph_with(Theme::default().mode(mode), nodes);
+            h.run();
+            photophore::record::start(&h.ctx);
+            h.step();
+            let words = photophore::record::take(&h.ctx);
+            photophore::record::stop(&h.ctx);
+            assert!(words.len() >= 12, "{}", words.len());
+            for w in words {
+                let under = w.under.expect("the graph knows what is under its words");
+                let c = contrast(w.ink, under);
+                if c < 4.5 {
+                    low.push(format!("{mode:?} {name} {:?}: {c:.2}", w.text));
+                }
+            }
+        }
+    }
+    assert!(low.is_empty(), "{low:#?}");
+}
+
+#[test]
+fn the_mouse_on_a_port_leaves_no_focus_ring() {
+    let mut h = graph_with(Theme::default(), with_mix());
+    h.run();
+    let tempo = output(&h, 3, 1);
+    drag(&mut h, tempo, tempo + vec2(84.0, -92.0), true);
+    assert_eq!(
+        focused_label(&h).as_deref(),
+        Some("Patch"),
+        "the graph has the focus"
+    );
+    press(&mut h, tempo + vec2(84.0, -92.0), false, Modifiers::NONE);
+    h.run();
+    click(&mut h, tempo, Modifiers::NONE);
+    assert_eq!(focused_label(&h).as_deref(), Some("Patch"));
+    key(&mut h, Key::Escape, Modifiers::NONE);
+    let level = input(&h, 5, 0);
+    click(&mut h, level, Modifiers::NONE);
+    assert!(
+        h.state().changes.is_empty(),
+        "Escape let the clicked wire go"
+    );
 }
