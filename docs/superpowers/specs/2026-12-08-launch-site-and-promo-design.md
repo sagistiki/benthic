@@ -117,12 +117,12 @@ All labels are general (the boards' "Sync to the music", "Strobe" and the droppe
 The work ends at **ready for Sagi to publish**, every part checked locally:
 
 - The CLI adds the kit by version (`benthic = "0.5"`); until he publishes 0.5, local runs use a path dependency, switched by a flag of the CLI's tests.
-- The site is built with its base path set once (the GitHub Pages address, see Open), so every asset, the WebAssembly, the agent prompt's links and the promo's end card follow it.
+- The site is built with its base path set once (`/benthic/`, see The address), so every asset, the WebAssembly, the agent prompt's links and the promo's end card follow it.
 - Publishing the kit 0.5 and `benthic-cli`, making the repository public and turning on Pages are his steps.
 
-## Open
+## The address
 
-- **The GitHub address**: the repository's name and where the site lives (a project page such as `sagistiki.github.io/benthic`, or a domain of his). Asked on 8.12.
+- The repository: **`github.com/sagistiki/benthic`** (Sagi, 8.12). The site: its project page, **`https://sagistiki.github.io/benthic/`**; every path on the site starts with `/benthic/`.
 
 ## Left to the builder
 
