@@ -52,8 +52,8 @@ fn clip(x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
 /// A curved arrow from the upper left down round to the lower right.
 fn turn_arrow() -> Vec<Part> {
     vec![
-        quad((-5.6, -1.4), (-5.6, 5.0), (-0.6, 5.0), 0.0, 1.0),
-        arrow_head((0.0, 5.0), (1.0, 0.0), 2.2),
+        quad((-5.4, 0.6), (-5.4, 5.2), (-0.6, 5.2), 0.0, 1.0),
+        arrow_head((0.0, 5.2), (1.0, 0.0), 2.2),
     ]
 }
 
@@ -66,7 +66,7 @@ fn mode(from: Vec<Part>, to: Vec<Part>) -> Vec<Part> {
 }
 
 fn t_mark() -> Vec<Part> {
-    glyph('T', -9.0, -9.0, 7.6, 7.2)
+    glyph('T', -9.0, -9.2, 7.6, 6.4)
 }
 
 pub(crate) fn icons() -> Vec<IconDef> {
@@ -252,7 +252,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "image-to-image",
             Ai,
             &["image to image", "img2img", "transform image", "restyle"],
-            mode(picture(-9.0, -9.0, 7.6, 7.0), picture(1.4, 1.2, 7.6, 7.6)),
+            mode(picture(-9.0, -9.2, 7.6, 6.6), picture(1.4, 1.2, 7.6, 7.6)),
         ),
         icon(
             "text-to-video",
@@ -264,7 +264,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "image-to-video",
             Ai,
             &["image to video", "animate", "i2v", "motion"],
-            mode(picture(-9.0, -9.0, 7.6, 7.0), clip(1.4, 1.2, 7.6, 7.6)),
+            mode(picture(-9.0, -9.2, 7.6, 6.6), clip(1.4, 1.2, 7.6, 7.6)),
         ),
         icon(
             "text-to-speech",
