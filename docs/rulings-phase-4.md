@@ -22,13 +22,34 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - `Avatar::blob(seed)` was read as the English "Avatar": the app names it (`.name(..)`; `blob_of` from the name) (`a_blob_is_named_by_the_app`).
 - Minors fixed too: the blob's rim is cut once, not per layer (`the_rim_is_cut_once`); initials on a dark ground by day deepen toward white (`initials_read_on_a_dark_ground_by_day`); being here can be said in the app's words (`.here_label`, `here_is_said_in_words`); `EmptyState::on(..)` for a card or panel without its own card (`on_a_card_of_the_apps`); the blob sheet as the approved one; a character and a name's colour pinned across versions; the gallery's team card turned over in Hebrew; initials of flags, joined emoji and pointed Hebrew (`initials_of_any_name`); one more than `most` drawn (`one_more_is_drawn_not_counted`).
 
-## 4b: the table (8.12, under way)
+## 4b: the table (8.12)
 
 - Task 1: Ruling: a column's place: the checkbox column 42 (its box 20 from the start), 12 between columns, 16 at an end without a box or an action, an action column 32 — the board's numbers, as the kit's rule; apps set the other widths.
-- Task 1: Ruling: a number's digits each take the room of the widest, painted one by one (each recorded for the check as its own word) and read aloud as the whole number — the check sees a number as single digits.
-- Task 1: Ruling: a table narrower than its fixed columns shrinks them together, the growing ones to nothing — none.
+- Task 1: Ruling: a number's digits each take the room of the widest, painted one by one and recorded for the check once, whole (changed after the review) — none.
+- Task 1: Ruling: a growing column keeps at least its width while there is room for every column's width; narrower than that, all shrink together, the growing ones too (changed after the review: they shrank to nothing first) — none.
 - Task 2: Ruling: rows are drawn only where they show: by the clip in a scroll area around the table, or in a scroll area of the table's own with `max_height`, under a fixed header — none.
 - Task 3: Ruling: a plain click chooses that row alone (as a file list does), Cmd adds or lets go, Shift takes the run from the last clicked; the arrows move and choose (Shift extends), Space chooses or lets go — an app wanting checkbox-only choosing has no switch for it.
 - Task 3: Ruling: rows are read by their first column's words, which therefore appear twice to a screen reader's tree (the row and its cell); chosen is AccessKit's "selected", not egui's "toggled".
-- Task 4: Ruling: the check no longer measures the gap up and down between controls inside a table (they repeat a row apart by design); side by side it still does — a table whose rows are spaced off the scale goes unflagged.
+- Task 4: Ruling: the check no longer measures the gap up and down between controls in different rows (or the header) of one table (they repeat a row apart by design); two tables, or two controls of one row, it still measures (narrowed after the review) — a table whose rows are spaced off the scale goes unflagged.
 - Task 4: Ruling: the header's quiet titles deepen toward the text where they would read under 4.5:1 (the Hollow well by day: 4.41) — a little darker than the board there.
+
+### Fixed after the review of 4b
+
+- What is chosen was kept as shown rows, so a sort moved the choice to other data: the app gives its order (`.order(&display_to_item)`); the choice, the keyboard's place and a row opened are items (`the_choice_follows_the_data_through_a_sort`).
+- Every row was a Tab stop of its own: the table is one stop and screen readers hear the row the keyboard is on (a Grid with its active row) (`the_table_is_one_tab_stop_and_shows_where_it_is`).
+- Rows could not be opened: Enter, or a double click, opens a row (`TableResponse::opened_row`; `enter_and_a_double_click_open_a_row`).
+- Titles and cells ran past their columns and the check could not see it: cut where their column ends and recorded so (`cut_words_are_told_to_the_check`, `the_sort_mark_stays_in_its_column`, `a_narrow_table_keeps_its_names`).
+- Minors fixed too: Home, End, Page Up and Page Down (a page is what shows), Left and Right kept in the table (`keys_that_go_far`); the keyboard starts from the first chosen row or the first shown; "all" counts only the rows shown (`all_counts_only_its_rows`); the choice is pruned of rows that went and doubles (`rows_going_away`); rows are screen readers' rows with their place, cells their cells, the sort direction on its header (`the_table_tells_its_size_and_sort`); a title that does not sort is not a button; a number is recorded whole; reduced motion scrolls at once; the hover wash follows the pointer; `Cell::icon_text` (`an_icon_before_the_words`); `Table::height`, so a card can be sized to its table (`a_table_says_how_tall_it_is`); the Hollow foot is 6 (the board's 8 with the 2 after the header in it).
+- Ruling: one key moves one row; a click closer than 0.3 s after a click on another row counts as a third click in egui, not a double — a quick double click right after choosing another row does not open.
+
+## 4c: the inspector, swatches, the hex field (8.12)
+
+- Task 2: Ruling: each swatch is pressed in its share of the row (halfway to its neighbours, the ends to the edges), so targets are 24 high and meet: the kit's check asks 24 × 24 and gaps on the scale, and discs 20 spread evenly leave neither — the discs stand where the board has them.
+- Task 2: Ruling: swatches that do not fit one row (a ring apart at the least) go on in rows 8 apart — the board shows one row.
+- Task 2: Ruling: an index past the palette chooses none (a colour typed that is none of it); Tab then lands on the first — an app must pass such an index itself.
+- Task 2: Ruling: the ring comes in on the spring (at once with reduced motion), a hovered disc grows a touch — the board is still.
+- Task 3: Ruling: `HexField::eyedropper(label)` takes the button's words from the app (the plan said a bool; every word is the app's), and `show(ui)` gives a `HexResponse` saying it was pressed; `Widget` still works without it — none.
+- Task 3: Ruling: a valid hex sets the colour as it is typed; an invalid one is marked once the field is left (or Enter pressed), not while typing; Escape gives the colour's own hex back; more than 16 letters are not kept — a typed `#12` stays in the field, marked, until changed.
+- Task 3: Ruling: the hex reads left to right in Hebrew too, after the disc from the right — none.
+- Task 4: Ruling: the gallery's eyedropper takes the accent (the gallery has no screen to pick from); the intensity's value beside its bar is the gallery's (the kit's Slider shows none) — none.
+- Found while building: Segmented lost the focus after one arrow (the item moved to was sensed without focus later in the frame) — fixed, with `the_focus_goes_with_the_arrows`; Swatches share the fix.
