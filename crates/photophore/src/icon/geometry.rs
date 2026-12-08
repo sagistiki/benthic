@@ -27,6 +27,13 @@ pub enum Kind {
     Gap,
     /// A closed shape of the colour behind the icon: it clears a place for a dot drawn over it.
     Clear,
+    /// An area filled in both styles, its meaning being which part is filled (the overlap of
+    /// `boolean-intersect`). An icon with a fill keeps its bodies as outlines when solid, so
+    /// the solid version keeps the meaning.
+    Fill,
+    /// A fill inside a container (a variant's circle or square): filled in the fine style, cut
+    /// out of the container when solid.
+    CutFill,
 }
 
 #[derive(Clone)]
@@ -338,6 +345,16 @@ pub(crate) fn body(points: Vec<(f32, f32)>) -> Part {
     }
 }
 
+/// An area filled in both styles (`Kind::Fill`).
+#[allow(dead_code)]
+pub(crate) fn fill(points: Vec<(f32, f32)>) -> Part {
+    Part {
+        points,
+        closed: true,
+        kind: Kind::Fill,
+    }
+}
+
 fn outline(points: Vec<(f32, f32)>) -> Part {
     Part {
         points,
@@ -420,6 +437,8 @@ pub fn contained(parts: Vec<Part>, square: bool) -> Vec<Part> {
     })];
     for part in placed(parts, 0.6, 0.0, 0.0) {
         let kind = match part.kind {
+            Kind::Fill => Kind::CutFill,
+            Kind::CutFill => Kind::Fill,
             Kind::Line => Kind::Cut,
             Kind::Cut => Kind::Line,
             Kind::Body | Kind::Cover => Kind::CutBody,

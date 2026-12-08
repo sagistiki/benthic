@@ -25,6 +25,9 @@ pub(crate) fn rasterise_widths(parts: &[Part], widths: &[f32], solid: bool, side
     // (A fine line is never drawn thinner than 1.2 pixels: it would fade away.)
     let fine = 1.5_f32.max(1.2 / k);
     let heavy = solid_stroke(parts);
+    let keeps_outlines = parts
+        .iter()
+        .any(|p| matches!(p.kind, Kind::Fill | Kind::CutFill));
     let mut ink = Paint::default();
     ink.set_color_rgba8(255, 255, 255, 255);
     let hole = Paint {
@@ -54,6 +57,14 @@ pub(crate) fn rasterise_widths(parts: &[Part], widths: &[f32], solid: bool, side
             }
         };
         match (part.kind, solid) {
+            // An icon whose meaning is its fill keeps its bodies as outlines when solid.
+            (Kind::Body, true) if keeps_outlines => draw(&ink, false, Some(heavy)),
+            (Kind::Cut, true) if keeps_outlines => draw(&ink, false, Some(heavy)),
+            (Kind::CutBody, true) if keeps_outlines => draw(&hole, false, Some(heavy)),
+            (Kind::Fill, false) => draw(&ink, true, Some(fine)),
+            (Kind::Fill, true) => draw(&ink, true, Some(heavy)),
+            (Kind::CutFill, false) => draw(&ink, true, Some(fine)),
+            (Kind::CutFill, true) => draw(&hole, true, Some(1.0)),
             (Kind::Line, false)
             | (Kind::Body, false)
             | (Kind::Cut, false)
@@ -91,4 +102,111 @@ fn path_of(points: &[(f32, f32)], closed: bool) -> Option<tiny_skia::Path> {
         builder.close();
     }
     builder.finish()
+}
+
+#[cfg(test)]
+mod fill_tests {
+    use super::*;
+    use crate::icon::geometry::{body, contained, slashed};
+
+    fn square(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<(f32, f32)> {
+        vec![(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
+    }
+
+    fn fill(points: Vec<(f32, f32)>) -> Part {
+        Part {
+            points,
+            closed: true,
+            kind: Kind::Fill,
+        }
+    }
+
+    /// Two squares overlapping; `filled` decides which area is the fill.
+    fn pair(filled: Vec<(f32, f32)>) -> Vec<Part> {
+        vec![
+            body(square(-8.0, -8.0, 3.0, 3.0)),
+            body(square(-3.0, -3.0, 8.0, 8.0)),
+            fill(filled),
+        ]
+    }
+
+    fn alpha(mask: &[u8], side: u32, x: f32, y: f32) -> u8 {
+        // (x, y) on the 24 grid.
+        let k = side as f32 / 24.0;
+        let (px, py) = (
+            (x * k + side as f32 / 2.0) as u32,
+            (y * k + side as f32 / 2.0) as u32,
+        );
+        mask[(py * side + px) as usize]
+    }
+
+    #[test]
+    fn a_fill_is_filled_in_both_styles() {
+        let parts = pair(square(-3.0, -3.0, 3.0, 3.0));
+        for solid in [false, true] {
+            let m = rasterise(&parts, solid, 96);
+            assert!(
+                alpha(&m, 96, 0.0, 0.0) > 240,
+                "solid {solid}: the overlap is filled"
+            );
+        }
+    }
+
+    #[test]
+    fn fills_keep_their_meaning_in_solid() {
+        // The overlap filled against the first square filled: in solid (where bodies would be
+        // filled whole and look alike) the area that tells them apart stays as drawn.
+        let a = rasterise(&pair(square(-3.0, -3.0, 3.0, 3.0)), true, 96);
+        let b = rasterise(&pair(square(-8.0, -8.0, 3.0, 3.0)), true, 96);
+        assert!(
+            alpha(&a, 96, -5.5, -5.5) < 64,
+            "intersect: the first square is an outline"
+        );
+        assert!(alpha(&b, 96, -5.5, -5.5) > 240, "the first square filled");
+        assert!(alpha(&a, 96, 0.0, 0.0) > 240 && alpha(&b, 96, 0.0, 0.0) > 240);
+        assert!(
+            alpha(&a, 96, 5.5, 5.5) < 64 && alpha(&b, 96, 5.5, 5.5) < 64,
+            "the second an outline"
+        );
+    }
+
+    #[test]
+    fn fills_morph() {
+        let a = pair(square(-3.0, -3.0, 3.0, 3.0));
+        let b = vec![
+            crate::icon::geometry::line(&[(-6.0, 0.0), (6.0, 0.0)]),
+            crate::icon::geometry::line(&[(0.0, -6.0), (0.0, 6.0)]),
+        ];
+        for solid in [false, true] {
+            let plain = crate::icon::Variant::Plain;
+            let (a2, b2, plan) = crate::icon::morph::plan_for(
+                ("fill-test", plain),
+                ("plus-test", plain),
+                a.clone(),
+                b.clone(),
+                solid,
+            );
+            for t in [0.0, 0.5, 1.0] {
+                let (parts, widths) = crate::icon::morph::morph(&a2, &b2, &plan, t);
+                let _ = rasterise_widths(&parts, &widths, solid, 24);
+            }
+        }
+    }
+
+    #[test]
+    fn variants_of_a_fill() {
+        let parts = pair(square(-3.0, -3.0, 3.0, 3.0));
+        let off = slashed(parts.clone());
+        assert!(
+            off.iter().any(|p| p.kind == Kind::Gap),
+            "the slash clears its path"
+        );
+        let held = contained(parts, false);
+        let filled: Vec<&Part> = held.iter().filter(|p| p.kind == Kind::CutFill).collect();
+        assert_eq!(filled.len(), 1);
+        assert!(
+            filled[0].points.iter().all(|(x, y)| x.hypot(*y) < 10.5),
+            "the fill stays inside the circle"
+        );
+    }
 }
