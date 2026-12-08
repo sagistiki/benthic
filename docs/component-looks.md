@@ -218,3 +218,17 @@ Read from the picked option of each board (`crates/photophore-gallery/tests/opti
 - A section: a line `line × 0.8` at its top, the title 12 Strong 18 below it, a chevron 13 (muted) at the end that folds it on the spring; the content from 34, 12 after it. A folded section is not drawn and takes nothing.
 - Swatches: discs 20 across, the first and last 11 in, evenly between; the chosen one 16 in a ring 24, 2 wide, in the accent (lighter by night); each pressed in its share of the row. A radio group.
 - The hex field: a Well 32 high (radius 9.6), a disc 12 of the colour 16 from its start, the hex (13) from 30, the eyedropper (15, muted) 15 from its end when the app names it; a wrong hex in red with a red edge.
+
+## Node graph: Band (row 43); built in phase 6
+
+Read from `../squircle-ui/src/node_board.rs`. Every size is in the graph's points and scales with the zoom (0.3 to 3).
+
+- Canvas: `mix(bg, black, 0.04 day / 0.25 night)`; dots of radius 1 in `mix(line, muted, 0.2)`, 22 apart from (14, 14), moving with the view (every other one where they would be closer than 8 on the screen).
+- Node: a surface (Role::Surface, lift 0.3, radius 14), width at least 122 (grows to the title and the widest row: 13 + in + 16 + out + 13), height 34 + 24 per row + 8.
+- Band: the card's outline in `mix(surface, kind, 0.26 day / 0.36 night)`, cut straight at 30 (the board covers the card from 4 above the rows); the surface's hairline over it.
+- Icon 15 at 18 from the start, its middle at 17 (the middle of the 34 above the rows), in the kind's ink (`mix(kind, black, 0.35)` by day, `mix(kind, white, 0.3)` by night); title 12.5 weight 620 at 32 (13 without an icon), text colour.
+- Rows: a port's name 11.5 weight 400 at 13 from its side, in muted (deepened toward the text where under 4.5:1), the first row's middle 16 under the band, then every 24.
+- Port: on the card's edge (inputs at the reading start); a circle of 6 in the card's fill, a ring of 4.6 at 1.6 wide; joined: the ring in the kind's ink and a dot of 2.2; empty: the ring in `mix(line, muted, 0.7)`. Hit in 24.
+- Wire: a cubic leaving toward the reading end, pull max(|dx|/2, 36), 64 steps; quiet `mix(line, muted, 0.75)` 2.0; chosen: the ring colour 2.4.
+- Pulled wire: quiet, 2.0, dashes 6 with gaps 5 measured along the wire, round ends; its end snaps to a port of its kind within 18.
+- Chosen node: a ring of 2.0 at 2.5 outside, radius 16.5, `accent` by day, `mix(accent, white, 0.3)` by night. The focus: the kit's ring round a port, or round a node that is not chosen.

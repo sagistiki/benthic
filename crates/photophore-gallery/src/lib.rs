@@ -31,6 +31,7 @@ pub enum Page {
     Input,
     People,
     Data,
+    Graph,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -74,6 +75,7 @@ impl Gallery {
                 (Page::Input, "Input"),
                 (Page::People, "People"),
                 (Page::Data, "Data"),
+                (Page::Graph, "Graph"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -100,6 +102,7 @@ impl Gallery {
             Page::Input => input_page(&mut page, &look),
             Page::People => people_page(&mut page, &look),
             Page::Data => data_page(&mut page, &look),
+            Page::Graph => graph_page(&mut page, &look),
         }
     }
 
@@ -1560,8 +1563,8 @@ fn window_page(ui: &mut Ui, look: &Look) {
     use photophore::navigation::{
         Breadcrumbs, Inspector, Sidebar, ToolButton, ToolSeparator, Toolbar,
     };
-    use photophore::text::HexField;
     use photophore::palette::mix;
+    use photophore::text::HexField;
     use photophore::widgets::{
         Button, ButtonRole, ControlSize, IconButton, Segmented, Slider, Swatches, Toggle,
     };
@@ -1768,18 +1771,33 @@ fn window_page(ui: &mut Ui, look: &Look) {
         ];
         let accent = t.accent;
         Inspector::new("photophore-gallery-light")
-            .head("spotlight", say("Light 12", "פנס 12"), say("Moving head", "ראש נע"))
+            .head(
+                "spotlight",
+                say("Light 12", "פנס 12"),
+                say("Moving head", "ראש נע"),
+            )
             .more(say("More", "עוד"))
             .section(say("Position", "מיקום"), |ui| {
                 Row::new()
                     .gap(Space::S8)
-                    .add(photophore::text::NumberField::new(x).label("X").width(118.0))
-                    .add(photophore::text::NumberField::new(y).label("Y").width(118.0))
+                    .add(
+                        photophore::text::NumberField::new(x)
+                            .label("X")
+                            .width(118.0),
+                    )
+                    .add(
+                        photophore::text::NumberField::new(y)
+                            .label("Y")
+                            .width(118.0),
+                    )
                     .show(ui);
             })
             .section(say("Colour", "צבע"), |ui| {
                 // A swatch sets the colour; a hex typed chooses its swatch, or none.
-                if ui.add(Swatches::new(swatch, &LIGHT_PALETTE).names(&names)).changed() {
+                if ui
+                    .add(Swatches::new(swatch, &LIGHT_PALETTE).names(&names))
+                    .changed()
+                {
                     *colour = LIGHT_PALETTE[*swatch];
                 }
                 ui.add_space(12.0);
@@ -2302,5 +2320,95 @@ fn data_page(ui: &mut Ui, look: &Look) {
                 });
         });
     });
+    ui.ctx().data_mut(|d| d.insert_temp(kept_id, kept));
+}
+
+/// The node graph (Band, row 43): the board's patch, which the page keeps and changes as the
+/// graph asks.
+fn graph_page(ui: &mut Ui, look: &Look) {
+    use photophore::graph::{Change, Chosen, End, Graph, Node, Port, View, Wire};
+    let _ = look;
+    #[derive(Clone)]
+    struct Kept {
+        at: Vec<(u64, egui::Pos2)>,
+        wires: Vec<Wire>,
+        view: View,
+        chosen: Chosen,
+    }
+    let kept_id = Id::unique("gallery-graph");
+    let mut kept: Kept = ui
+        .ctx()
+        .data(|d| d.get_temp(kept_id))
+        .unwrap_or_else(|| Kept {
+            at: vec![
+                (1, pos2(24.0, 40.0)),
+                (2, pos2(24.0, 300.0)),
+                (3, pos2(168.0, 110.0)),
+                (4, pos2(312.0, 200.0)),
+            ],
+            wires: vec![
+                Wire::new(End::new(1, 0), End::new(3, 0)),
+                Wire::new(End::new(3, 0), End::new(4, 0)),
+                Wire::new(End::new(2, 0), End::new(4, 1)),
+            ],
+            view: View::default(),
+            chosen: Chosen {
+                nodes: vec![4],
+                wires: Vec::new(),
+            },
+        });
+    let rgb = |c: u32| Color32::from_rgb((c >> 16) as u8, (c >> 8) as u8, c as u8);
+    // What each node is; where it is, the page keeps.
+    let describe = |id: u64| -> Option<Node<'static>> {
+        Some(match id {
+            1 => Node::new(1, "Audio in")
+                .icon("mic")
+                .colour(rgb(0x60d394))
+                .output(Port::new("Sound", "audio")),
+            2 => Node::new(2, "Slow wave")
+                .icon("sine")
+                .colour(rgb(0xffd97d))
+                .output(Port::new("Value", "number")),
+            3 => Node::new(3, "Beat")
+                .icon("pulse")
+                .colour(rgb(0xee6055))
+                .input(Port::new("Sound", "audio"))
+                .output(Port::new("Beat", "pulse"))
+                .output(Port::new("Tempo", "number")),
+            4 => Node::new(4, "Colour")
+                .icon("colours")
+                .colour(rgb(0x8e7dbe))
+                .input(Port::new("Beat", "pulse"))
+                .input(Port::new("Shift", "number"))
+                .output(Port::new("Colour", "colour")),
+            _ => return None,
+        })
+    };
+    let nodes: Vec<Node<'static>> = kept
+        .at
+        .iter()
+        .filter_map(|(id, at)| Some(describe(*id)?.at(*at)))
+        .collect();
+    let out = Graph::new("gallery-graph")
+        .name("Patch")
+        .view(&mut kept.view)
+        .chosen(&mut kept.chosen)
+        .show(ui, &nodes, &kept.wires);
+    // The page is the app here: it makes what the graph asks for.
+    for change in out.changes {
+        match change {
+            Change::Moved { node, to } => {
+                if let Some((_, p)) = kept.at.iter_mut().find(|(n, _)| *n == node) {
+                    *p = to;
+                }
+            }
+            Change::Connect(w) => kept.wires.push(w),
+            Change::Disconnect(w) => kept.wires.retain(|x| *x != w),
+            Change::Delete { nodes, wires } => {
+                kept.at.retain(|(n, _)| !nodes.contains(n));
+                kept.wires.retain(|w| !wires.contains(w));
+            }
+        }
+    }
     ui.ctx().data_mut(|d| d.insert_temp(kept_id, kept));
 }

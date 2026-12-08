@@ -107,6 +107,11 @@ Made from `photophore::catalogue()`; do not edit by hand.
 - **`Table`**: Rows of data (Lines; Hollow for a short list in a card): columns the app defines, cells it fills, a header that sorts, rows chosen by click and keyboard, only the rows that show drawn.
   `Table::new("shows", shows.len()).column(Column::text("Show").grow()).chosen(&mut chosen).show(ui, |cell| cell.text(shows[cell.row]))`
 
+## `photophore::graph`
+
+- **`Graph`**: A node graph (Band): nodes the app describes, as raised cards with their title on a band of their kind's colour and a row for each port; wires between ports of one kind; a canvas that pans and pinches. The graph asks for changes (moved, connect, disconnect, delete) and the app makes them.
+  `let out = photophore::graph::Graph::new("patch").view(&mut graph_view).chosen(&mut graph_chosen).show(ui, &nodes, &wires);`
+
 ## `photophore::overlay`
 
 - **`Menu`**: A menu (Wash) under a button (`dropdown`) or at a right click (`context_menu`): icons, shortcuts, checks, submenus, red rows; keyboard and pointer.

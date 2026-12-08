@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 100] = [
+const NOT_PIECES: [&str; 109] = [
     // layout
     "Justify",
     "Align",
@@ -57,6 +57,16 @@ const NOT_PIECES: [&str; 100] = [
     "seed_of",
     "blob_rgba",
     "blob_svg",
+    // graph
+    "Change",
+    "Chosen",
+    "End",
+    "GraphResponse",
+    "Node",
+    "NodeId",
+    "Port",
+    "View",
+    "Wire",
     // widgets
     "ChipResponse",
     "Tone",
@@ -176,6 +186,7 @@ fn every_component_is_in_the_catalogue() {
         "feedback",
         "people",
         "data",
+        "graph",
         "overlay",
         "navigation",
         "window",
@@ -384,6 +395,20 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
             .column(Column::text("Show").grow())
             .chosen(&mut chosen)
             .show(ui, |cell| cell.text(shows[cell.row]));
+    }
+    {
+        let nodes = [photophore::graph::Node::new(1, "Beat")
+            .icon("pulse")
+            .output(photophore::graph::Port::new("Tempo", "number"))];
+        let wires: Vec<photophore::graph::Wire> = Vec::new();
+        let (mut graph_view, mut graph_chosen) = (
+            photophore::graph::View::default(),
+            photophore::graph::Chosen::default(),
+        );
+        let out = photophore::graph::Graph::new("patch")
+            .view(&mut graph_view)
+            .chosen(&mut graph_chosen)
+            .show(ui, &nodes, &wires);
     }
     {
         dropdown(

@@ -9,6 +9,7 @@ Photophore UI, an open design and motion kit for Rust on egui. Local only so far
 - `photophore::navigation::Inspector` (Plain): the properties of what is chosen, sections that fold; `photophore::widgets::Swatches`; `photophore::text::HexField`.
 - The check measures two tables stacked; only one table's own rows are spared the spacing rule.
 - `Segmented` keeps the focus as the arrows move it (a second arrow did nothing).
+- `photophore::graph::Graph` (Band, phase 6): a node graph the app describes; wires between ports of one kind; pan and pinch; the app makes the changes it asks for.
 
 ## 0.3.0 (2026-12-08): motion
 

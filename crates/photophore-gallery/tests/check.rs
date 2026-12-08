@@ -24,6 +24,7 @@ fn every_page_passes_the_check() {
         Page::Input,
         Page::People,
         Page::Data,
+        Page::Graph,
     ];
     let mut all = Vec::new();
     for page in pages {

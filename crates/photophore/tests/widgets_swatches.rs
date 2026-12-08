@@ -131,15 +131,30 @@ fn the_swatches_are_where_the_board_has_them() {
             Direction::Rtl => (along(r.right()), along(r.left())),
             _ => (along(r.left()), along(r.right())),
         };
-        assert!(ends(&rects[0]).0.abs() < 0.6, "{direction:?}: the first from the start");
-        assert!((ends(&rects[7]).1 - 276.0).abs() < 0.6, "the last to the end");
+        assert!(
+            ends(&rects[0]).0.abs() < 0.6,
+            "{direction:?}: the first from the start"
+        );
+        assert!(
+            (ends(&rects[7]).1 - 276.0).abs() < 0.6,
+            "the last to the end"
+        );
         for i in 0..7 {
             let between = 11.0 + (i as f32 + 0.5) * step;
-            assert!((ends(&rects[i]).1 - between).abs() < 0.6, "{direction:?} {i}");
-            assert!((ends(&rects[i + 1]).0 - between).abs() < 0.6, "{direction:?} {i}");
+            assert!(
+                (ends(&rects[i]).1 - between).abs() < 0.6,
+                "{direction:?} {i}"
+            );
+            assert!(
+                (ends(&rects[i + 1]).0 - between).abs() < 0.6,
+                "{direction:?} {i}"
+            );
         }
         for r in &rects {
-            assert!(r.width() >= 24.0 && r.height() >= 24.0, "a target of 24: {r:?}");
+            assert!(
+                r.width() >= 24.0 && r.height() >= 24.0,
+                "a target of 24: {r:?}"
+            );
         }
     }
 }
@@ -264,11 +279,19 @@ fn none_is_chosen_past_the_palette() {
     h.state_mut().chosen = usize::MAX;
     h.run();
     for i in 0..8 {
-        assert_eq!(swatch(&h, i).accesskit_node().is_selected(), Some(false), "{i}");
+        assert_eq!(
+            swatch(&h, i).accesskit_node().is_selected(),
+            Some(false),
+            "{i}"
+        );
     }
     press_key(&mut h, Key::Tab);
     assert!(swatch(&h, 0).accesskit_node().is_focused());
-    assert_eq!(h.state().chosen, usize::MAX, "the focus alone chooses nothing");
+    assert_eq!(
+        h.state().chosen,
+        usize::MAX,
+        "the focus alone chooses nothing"
+    );
     press_key(&mut h, Key::ArrowRight);
     assert_eq!(h.state().chosen, 1);
 }
