@@ -81,6 +81,8 @@ Every look in Photophore is chosen by Sagi from rendered options. This file reco
 | 73 | 2026-12-08 | The logo's direction | 1 Lure, 2 Bubbles, 3 Floor, 4 Depth, 5 b, 6 Ring (app icon, small sizes, logo with the name on night and day) | **2 Bubbles**: three soft rings rising; refined next | `promo/brand/logo_options.png` |
 | 74 | 2026-12-08 | The bubbles, refined | A Rings, B Glass, C One lit, D Palette, E Solid | **B Glass**: three bubbles of the kit's glass rising (a clear fill, a rim, a highlight); E Solid stays the natural partner for the smallest sizes if needed | `promo/brand/bubbles_options.png` |
 | 75 | 2026-12-08 | What the site's copied script does | 1 a command-line tool, 2 a shell one-liner, 3 `cargo add` and a line of code | **1**: `cargo install benthic-cli`, then `benthic init --preset <code>` (an empty folder: a starter app in the chosen look; a project: adds the kit, writes the theme file, copies the agent skill) | n/a |
+| 76 | 2026-12-08 | How the site is built | 1 all of it the kit in the browser, 2 a regular site with the kit live where it matters, 3 a regular site with images and clips only | **2**: light, readable, shareable pages in the kit's exact look; the live kit (WebAssembly) in the builder and a playground; clips rendered from the kit elsewhere | n/a |
+| 77 | 2026-12-08 | The site's home page | 1 Deep, 2 Builder first, 3 Glass canvas (mockups as real pages) | **3 Glass canvas**. For the builder he asked for something that truly shows every choice, with the components beside it changing live with each choice | `site/mockups/home-*.png` |
 
 Rows 6, 7 and 8 are superseded by row 10: the engine-made Blue, Violet, Yellow, Bordeaux, Turquoise and Pastel sets are gone.
 

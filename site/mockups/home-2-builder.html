@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Benthic: home, direction 2 (Builder first)</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+  body { background: radial-gradient(700px 500px at 75% 30%, #1a3d55 0%, transparent 65%), var(--page); }
+  .main { display: grid; grid-template-columns: 470px 1fr; gap: 40px; padding: 30px 56px 0; }
+  h1 { font-size: 54px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; }
+  .sub { font-size: 17px; color: var(--muted); margin: 14px 0 26px; line-height: 1.45; }
+  .panel { padding: 22px; display: flex; flex-direction: column; gap: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: 26px; corner-shape: squircle; }
+  .row { display: flex; flex-direction: column; gap: 10px; }
+  .sw { display: flex; gap: 9px; }
+  .sw i { width: 28px; height: 28px; border-radius: 50%; display: block; }
+  .sw i.on { box-shadow: 0 0 0 2px var(--page), 0 0 0 4px var(--sky); }
+  .seg { display: flex; background: rgba(0, 0, 0, 0.35); padding: 4px; border-radius: 14px; corner-shape: squircle; }
+  .seg span { flex: 1; text-align: center; padding: 9px 0; font-size: 14px; font-weight: 600; color: var(--muted); border-radius: 10px; corner-shape: squircle; }
+  .seg span.on { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.3); }
+  .preview { position: relative; height: 560px; display: grid; place-items: center; background: linear-gradient(140deg, #24506b, #191f33 70%); border-radius: 32px; corner-shape: squircle; border: 1px solid var(--line); overflow: hidden; }
+  .preview img.p { width: 640px; filter: drop-shadow(0 30px 50px rgba(0, 0, 0, 0.45)); }
+  .preview .live { position: absolute; top: 18px; left: 22px; display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; color: var(--mint); }
+  .preview .live i { width: 8px; height: 8px; border-radius: 50%; background: #60d394; box-shadow: 0 0 10px #60d394; }
+  .bar { display: flex; gap: 12px; align-items: center; padding: 22px 56px 0; }
+  .bar .cmd { flex: 1; }
+</style>
+</head>
+<body>
+<div class="tag">2 · Builder first</div>
+<nav class="nav">
+  <div class="brand"><img src="assets/logo-mark.png" alt="">benthic</div>
+  <a href="#">Components</a><a href="#">Icons</a><a href="#">Motion</a><a href="#">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="#"><img src="assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+<div class="main">
+  <div>
+    <h1>Pick a look.<br>Get a Rust app.</h1>
+    <p class="sub">Change anything below and watch the real kit change beside it. Then one line sets up your project in that look.</p>
+    <div class="panel">
+      <div class="row"><span class="label">Colour set</span>
+        <div class="sw"><i class="on" style="background:#3e7da0"></i><i style="background:#8e7dbe"></i><i style="background:#e4c1f9"></i><i style="background:#f7d6e0"></i><i style="background:#d88c9a"></i><i style="background:#ee6055"></i><i style="background:#ffd97d"></i><i style="background:#ede7b1"></i><i style="background:#60d394"></i><i style="background:#d3f8e2"></i><i style="background:#a9def9"></i><i style="background:#9aa3ad"></i></div></div>
+      <div class="row"><span class="label">Finish</span><div class="seg"><span class="on">Soft</span><span>Satin</span><span>Clay</span></div></div>
+      <div class="row"><span class="label">Softness</span><div class="seg"><span>Crisp</span><span class="on">Soft</span><span>Softer</span><span>Round</span></div></div>
+      <div class="row"><span class="label">Motion</span><div class="seg"><span class="on">Snappy</span><span>Bouncy</span><span>Crisp</span></div></div>
+      <div class="row"><span class="label">Light</span><div class="seg"><span class="on">Night</span><span>Day</span><span>System</span></div></div>
+    </div>
+  </div>
+  <div class="preview">
+    <div class="live"><i></i>The real kit, running here</div>
+    <img class="p" src="assets/panel-flip.png" alt="">
+  </div>
+</div>
+<div class="bar">
+  <span class="cmd"><span><span class="dollar">$ </span>cargo install benthic-cli &amp;&amp; benthic init --preset 7Kq2-blue-soft-snappy</span><span style="flex:1"></span><span class="copy"><img src="assets/icons/copy.png" alt=""></span></span>
+  <a class="btn quiet" href="#"><img src="assets/icons/sparkles.png" alt="">Copy prompt for your agent</a>
+</div>
+</body>
+</html>

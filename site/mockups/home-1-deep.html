@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Benthic: home, direction 1 (Deep)</title>
+<link rel="stylesheet" href="kit.css">
+<style>
+  body { background: radial-gradient(900px 600px at 18% -10%, #1d4660 0%, transparent 60%),
+                     radial-gradient(800px 600px at 95% 20%, #2b2650 0%, transparent 60%), var(--page); }
+  .hero { text-align: center; padding: 58px 0 0; position: relative; z-index: 2; }
+  .hero .mark { width: 92px; height: 92px; margin: 0 auto 22px; display: block; filter: drop-shadow(0 10px 30px rgba(169, 222, 249, 0.35)); }
+  h1 { font-size: 78px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; }
+  h1 em { font-style: normal; background: linear-gradient(90deg, var(--sky), var(--lilac)); -webkit-background-clip: text; color: transparent; }
+  .sub { font-size: 20px; color: var(--muted); margin: 20px auto 0; max-width: 680px; line-height: 1.45; }
+  .ctas { display: flex; gap: 14px; justify-content: center; margin-top: 34px; }
+  .window {
+    width: 1200px; height: 330px; margin: 52px auto 0; overflow: hidden; position: relative;
+    border: 1px solid var(--line); background: var(--surface);
+    border-radius: 30px 30px 0 0; corner-shape: squircle;
+    box-shadow: 0 -20px 80px rgba(62, 125, 160, 0.25);
+  }
+  .window img { width: 100%; display: block; transform: translateY(-120px); }
+  .window::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, var(--page)); }
+  .feats { width: 1200px; margin: -40px auto 0; position: relative; z-index: 3; }
+</style>
+</head>
+<body>
+<div class="tag">1 · Deep</div>
+<nav class="nav">
+  <div class="brand"><img src="assets/logo-mark.png" alt="">benthic</div>
+  <a href="#">Components</a><a href="#">Icons</a><a href="#">Motion</a><a href="#">Builder</a><a href="#">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="#"><img src="assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+<section class="hero">
+  <img class="mark" src="assets/logo-mark.png" alt="">
+  <h1>Soft interfaces<br>for <em>Rust</em>.</h1>
+  <p class="sub">Looks, components, motion, glass and 1013 icons for egui. With skills that teach your agent to build with it.</p>
+  <div class="ctas">
+    <span class="cmd"><span><span class="dollar">$ </span>cargo install benthic-cli</span><span class="copy"><img src="assets/icons/copy.png" alt=""></span></span>
+    <a class="btn" href="#">Build your look <img src="assets/icons/arrow-right.png" alt=""></a>
+  </div>
+</section>
+<div class="window"><img src="assets/wall.png" alt=""></div>
+<div class="feats">
+  <div class="feat"><div class="ic"><img src="assets/icons/palette.png" alt=""></div><b>12 colour sets</b><span>Night and day, every tone stepped.</span></div>
+  <div class="feat"><div class="ic"><img src="assets/icons/layers.png" alt=""></div><b>67 components</b><span>Each in the looks you can pick.</span></div>
+  <div class="feat"><div class="ic"><img src="assets/icons/play.png" alt=""></div><b>Spring motion</b><span>Pages, swipes, icons that bend.</span></div>
+  <div class="feat"><div class="ic"><img src="assets/icons/sparkles.png" alt=""></div><b>Real glass</b><span>Light that bends, on the GPU.</span></div>
+  <div class="feat"><div class="ic"><img src="assets/icons/star.png" alt=""></div><b>1013 icons</b><span>22 worlds, fine and solid.</span></div>
+  <div class="feat"><div class="ic"><img src="assets/icons/terminal.png" alt=""></div><b>For agents</b><span>A skill and a check, built in.</span></div>
+</div>
+</body>
+</html>

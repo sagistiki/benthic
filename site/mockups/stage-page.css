@@ -1,0 +1,14 @@
+/* The builder page around the stage. */
+body { height: 1000px; background: radial-gradient(900px 700px at 70% 45%, #142f42 0%, transparent 65%), var(--page); }
+.wrap { display: grid; grid-template-columns: 330px 1fr; gap: 28px; padding: 6px 40px 0; }
+.panel { padding: 24px; display: flex; flex-direction: column; gap: 20px; height: 812px; }
+.panel h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.sw.big { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
+.sw.big i { width: 34px; height: 34px; }
+.more { margin-top: auto; display: flex; flex-direction: column; border-top: 1px solid var(--line); padding-top: 8px; }
+.more .line { display: flex; align-items: center; justify-content: space-between; padding: 11px 0; font-size: 14px; font-weight: 600; }
+.more .line.muted { color: var(--muted); }
+.more .chev { font-size: 20px; color: var(--faint); }
+.stage { position: relative; height: 812px; }
+.stage-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.stage-head h1 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }

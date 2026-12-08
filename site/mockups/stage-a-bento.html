@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Benthic builder stage A: Studio bento</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="builder.css">
+<link rel="stylesheet" href="stage.css">
+<link rel="stylesheet" href="stage-page.css">
+<style>
+  .bento { display: grid; grid-template-columns: 1.25fr 1fr 1fr; grid-template-rows: 218px 262px 232px; gap: 18px; }
+  .now { grid-column: span 2; display: flex; flex-direction: column; gap: 16px; }
+  .now .top { display: flex; align-items: center; gap: 14px; }
+  .art { width: 58px; height: 58px; border-radius: 17px; corner-shape: squircle; display: grid; place-items: center; background: linear-gradient(140deg, #4a8db2, #6d5fa8); color: #fff; box-shadow: 0 8px 20px rgba(62, 125, 160, 0.35); }
+  .art .ico { width: 26px; height: 26px; }
+  .transport { display: flex; align-items: center; gap: 10px; }
+  .times { display: flex; justify-content: space-between; }
+  .stat .num { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; margin: 6px 0 8px; }
+  .controls { display: flex; flex-direction: column; gap: 16px; }
+  .line2 { display: flex; align-items: center; justify-content: space-between; font-size: 14px; font-weight: 600; }
+  .days { display: flex; gap: 10px; margin-top: 8px; } .days span { flex: 1; text-align: center; font-size: 11.5px; color: var(--faint); font-weight: 600; }
+  .toastwrap { position: absolute; right: 28px; bottom: 96px; z-index: 4; }
+  .faders { display: flex; gap: 26px; margin-top: 16px; height: 150px; }
+  .faders > div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .k-vslider { width: 34px; flex: 1; border-radius: 11px; corner-shape: squircle; background: #0a0f14; box-shadow: inset 0 2px 4px rgba(0,0,0,.6); position: relative; }
+  .k-vslider i { position: absolute; left: 3px; right: 3px; bottom: 3px; height: var(--h); border-radius: 9px; corner-shape: squircle; background: linear-gradient(0deg, #3e7da0, #5b9cc2); animation: fade 6s infinite ease-in-out alternate; }
+  .k-vslider i::after { content: ""; position: absolute; left: 9px; right: 9px; top: 7px; height: 3px; border-radius: 2px; background: #fff; }
+  @keyframes fade { 0% { height: var(--h); } 50% { height: calc(var(--h) * 0.6); } 100% { height: min(calc(var(--h) * 1.25), 92%); } }
+</style>
+</head>
+<body>
+<div class="tag">Stage A · Studio bento</div>
+<nav class="nav">
+  <div class="brand"><img src="assets/logo-mark.png" alt="">benthic</div>
+  <a href="#">Components</a><a href="#">Icons</a><a href="#">Motion</a><a href="#" style="color:var(--text)">Builder</a><a href="#">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="#"><img src="assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+<div class="wrap">
+  <script src="panel.js"></script>
+  <section class="stage">
+    <div class="stage-head"><h1>Your look, in a real screen</h1><span class="livedot"><i></i>Live: it changes as you choose</span></div>
+    <div class="bento">
+      <div class="k-card now">
+        <div class="top">
+          <div class="art"><span class="ico" style="--i:url(assets/icons/music.png)"></span></div>
+          <div style="flex:1"><div class="k-title" style="font-size:17px">Friday night · Warehouse</div><div class="k-sub">Cue 12 of 24 · Front wash</div></div>
+          <span class="k-badge live">Live</span>
+          <div style="display:flex;margin-left:10px"><div class="k-av" style="background:#a9def9">NL</div><div class="k-av" style="background:#e4c1f9">DM</div><div class="k-av here" style="background:#ffd97d">OT</div></div>
+        </div>
+        <div class="k-prog"><i></i></div>
+        <div class="times"><span class="k-cap">01:24</span><span class="k-cap">03:58</span></div>
+        <div class="transport">
+          <span class="k-btn second round"><span class="ico" style="--i:url(assets/icons/skip-prev.png)"></span></span>
+          <span class="k-btn big"><span class="ico" style="--i:url(assets/icons/pause.png);width:22px;height:22px"></span></span>
+          <span class="k-btn second round"><span class="ico" style="--i:url(assets/icons/skip-next.png)"></span></span>
+          <span style="flex:1"></span>
+          <span class="k-bars" style="color:var(--sky)"><i></i><i></i><i></i><i></i></span>
+          <span class="k-btn second"><span class="ico" style="--i:url(assets/icons/cue.png)"></span>Next cue</span>
+        </div>
+      </div>
+      <div class="k-card stat">
+        <div class="k-sub">Plays tonight</div>
+        <div class="num">12,480</div>
+        <span class="k-badge live">+8%</span>
+        <svg viewBox="0 0 220 60" style="width:100%;height:70px;margin-top:10px"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e7da0" stop-opacity=".45"/><stop offset="1" stop-color="#3e7da0" stop-opacity="0"/></linearGradient></defs><path d="M0 48 L25 44 L50 46 L75 36 L100 39 L125 28 L150 31 L175 20 L200 14 L220 10 L220 60 L0 60Z" fill="url(#g)"/><path d="M0 48 L25 44 L50 46 L75 36 L100 39 L125 28 L150 31 L175 20 L200 14 L220 10" fill="none" stroke="#5b9cc2" stroke-width="2.5" stroke-linejoin="round"/></svg>
+      </div>
+      <div class="k-card controls">
+        <div class="k-title">Front wash</div>
+        <div class="line2"><span>Sync to the music</span><div class="k-switch loop"></div></div>
+        <div class="line2"><span>Strobe</span><div class="k-switch"></div></div>
+        <div><div class="line2" style="margin-bottom:8px"><span>Intensity</span><span class="k-cap">auto</span></div><div class="k-slider loop"><i></i></div></div>
+        <div class="k-seg"><b></b><span>Warm</span><span>Cool</span><span>Auto</span></div>
+      </div>
+      <div class="k-card">
+        <div class="k-title">Plays this week</div>
+        <div class="k-chart" style="margin-top:14px">
+          <i style="height:46%"></i><i style="height:62%;animation-delay:1s"></i><i style="height:52%;animation-delay:2s"></i><i style="height:76%;animation-delay:3s"></i><i style="height:94%;animation-delay:4s"></i><i style="height:70%;animation-delay:5s"></i><i style="height:40%;animation-delay:6s"></i>
+        </div>
+        <div class="days"><span>Mo</span><span>Tu</span><span>We</span><span>Th</span><span>Fr</span><span>Sa</span><span>Su</span></div>
+      </div>
+      <div class="k-card" style="grid-row: span 2">
+        <div class="k-title" style="margin-bottom:8px">Cues</div>
+        <div class="k-row"><span class="k-check on"><span class="ico" style="--i:url(assets/icons/check.png)"></span></span><span class="n">Sunrise</span><span class="m">122</span></div>
+        <div class="k-row on"><span class="k-check on"><span class="ico" style="--i:url(assets/icons/check.png)"></span></span><span class="n">Warehouse</span><span class="m">132</span></div>
+        <div class="k-row"><span class="k-check"></span><span class="n">Open air</span><span class="m">130</span></div>
+        <div class="k-row"><span class="k-check"></span><span class="n">Closing</span><span class="m">118</span></div>
+        <div class="k-row"><span class="k-check"></span><span class="n">Encore</span><span class="m">126</span></div>
+        <div class="k-row"><span class="k-check"></span><span class="n">House lights</span><span class="m">—</span></div>
+        <div class="k-row"><span class="k-check"></span><span class="n">Strobe hit</span><span class="m">140</span></div>
+        <div class="k-row"><span class="k-check"></span><span class="n">Blackout</span><span class="m">—</span></div>
+      </div>
+      <div class="k-card mixer" style="grid-column: span 2">
+        <div style="display:flex;justify-content:space-between;align-items:center"><div class="k-title">Mixer</div><div class="k-seg" style="width:240px"><b></b><span>Wash</span><span>Spot</span><span>FX</span></div></div>
+        <div class="faders">
+          <div><div class="k-vslider"><i style="--h:62%"></i></div><span class="k-cap">Front</span></div>
+          <div><div class="k-vslider"><i style="--h:40%;animation-delay:-1s"></i></div><span class="k-cap">Back</span></div>
+          <div><div class="k-vslider"><i style="--h:78%;animation-delay:-2s"></i></div><span class="k-cap">Left</span></div>
+          <div><div class="k-vslider"><i style="--h:55%;animation-delay:-3s"></i></div><span class="k-cap">Right</span></div>
+          <div><div class="k-vslider"><i style="--h:30%;animation-delay:-4s"></i></div><span class="k-cap">Haze</span></div>
+          <div><div class="k-vslider"><i style="--h:70%;animation-delay:-5s"></i></div><span class="k-cap">Master</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="toastwrap"><div class="k-toast"><span class="ico" style="--i:url(assets/icons/check.png)"></span><div><div class="k-title" style="font-size:13.5px">Cue 12 saved</div><div class="k-sub">The lights follow from 01:24</div></div></div></div>
+  </section>
+</div>
+<div class="bottom">
+  <span class="cmd"><span><span class="dollar">$ </span>cargo install benthic-cli &amp;&amp; benthic init --preset 7Kq2-blue-night-soft-snappy</span><span style="flex:1"></span><span class="copy"><img src="assets/icons/copy.png" alt=""></span></span>
+  <a class="btn quiet" href="#"><img src="assets/icons/sparkles.png" alt="">Copy prompt for your agent</a>
+</div>
+</body>
+</html>

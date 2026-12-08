@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Benthic builder, direction 3 (Side by side)</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="builder.css">
+<style>
+  body { height: 1000px; }
+  .top { display: flex; align-items: end; justify-content: space-between; padding: 6px 40px 16px; }
+  .top h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+  .top p { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 0 40px; }
+  .side { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .side.day { background: #eef2f6; border-color: rgba(0, 0, 0, 0.06); }
+  .side .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .side.day .label { color: #6a7886; }
+  .side.day .seg { background: rgba(0, 0, 0, 0.06); }
+  .side.day .seg span { color: #5b6876; }
+  .side.day .seg span.on { background: #fff; color: #14202b; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .side .tile { background: transparent; border: 0; }
+  .side img.win { width: 100%; border-radius: 16px; corner-shape: squircle; display: block; }
+  .chip { font-size: 13px; font-weight: 700; padding: 6px 12px; border-radius: 10px; corner-shape: squircle; background: rgba(169, 222, 249, 0.14); color: var(--sky); }
+  .side.day .chip { background: rgba(62, 125, 160, 0.14); color: #2f6a8c; }
+</style>
+</head>
+<body>
+<div class="tag">Builder 3 · Side by side</div>
+<nav class="nav">
+  <div class="brand"><img src="assets/logo-mark.png" alt="">benthic</div>
+  <a href="#">Components</a><a href="#">Icons</a><a href="#">Motion</a><a href="#" style="color:var(--text)">Builder</a><a href="#">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="#"><img src="assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+<div class="top">
+  <div><h1>Two looks, side by side</h1><p>Set each side, see the same screens change. Keep the one you like.</p></div>
+  <span class="livedot"><i></i>Both sides are the real kit</span>
+</div>
+<div class="split">
+  <section class="pane side">
+    <div class="bar"><span class="chip">A · yours</span><div class="seg"><span class="on">Night</span><span>Day</span></div><div class="seg"><span class="on">Soft</span><span>Satin</span><span>Clay</span></div><div class="sw"><i class="on" style="background:#3e7da0"></i><i style="background:#8e7dbe"></i><i style="background:#60d394"></i><i style="background:#ee6055"></i></div></div>
+    <img class="win" src="assets/kit/window_night.png" alt="">
+    <div class="pair"><div class="tile"><img src="assets/kit/buttons_night.png" alt=""></div><div class="tile"><img src="assets/kit/toggles_night.png" alt=""></div></div>
+  </section>
+  <section class="pane side day">
+    <div class="bar"><span class="chip">B · to compare</span><div class="seg"><span>Night</span><span class="on">Day</span></div><div class="seg"><span>Soft</span><span class="on">Satin</span><span>Clay</span></div><div class="sw"><i class="on" style="background:#3e7da0"></i><i style="background:#8e7dbe"></i><i style="background:#60d394"></i><i style="background:#ee6055"></i></div></div>
+    <img class="win" src="assets/kit/window_day_rtl.png" alt="">
+    <div class="pair"><div class="tile"><img src="assets/kit/buttons_day.png" alt=""></div><div class="tile"><img src="assets/kit/toggles_day.png" alt=""></div></div>
+  </section>
+</div>
+<div class="bottom">
+  <span class="cmd"><span><span class="dollar">$ </span>cargo install benthic-cli &amp;&amp; benthic init --preset 7Kq2-blue-night-soft-snappy</span><span style="flex:1"></span><span class="copy"><img src="assets/icons/copy.png" alt=""></span></span>
+  <a class="btn quiet" href="#"><img src="assets/icons/sparkles.png" alt="">Copy prompt for your agent</a>
+</div>
+</body>
+</html>

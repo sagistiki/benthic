@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Benthic builder, direction 1 (Panel and wall)</title>
+<link rel="stylesheet" href="kit.css">
+<link rel="stylesheet" href="builder.css">
+<style>
+  body { height: 1000px; }
+  .wrap { display: grid; grid-template-columns: 360px 1fr; gap: 24px; padding: 8px 40px 0; height: 900px; }
+  .panel { padding: 22px; display: flex; flex-direction: column; gap: 18px; overflow: hidden; }
+  .panel h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .group { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sky); margin-top: 4px; }
+  .wall { columns: 3; column-gap: 16px; overflow: hidden; }
+  .wall .tile { break-inside: avoid; margin-bottom: 16px; }
+  .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .head h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+</style>
+</head>
+<body>
+<div class="tag">Builder 1 · Panel and wall</div>
+<nav class="nav">
+  <div class="brand"><img src="assets/logo-mark.png" alt="">benthic</div>
+  <a href="#">Components</a><a href="#">Icons</a><a href="#">Motion</a><a href="#" style="color:var(--text)">Builder</a><a href="#">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="#"><img src="assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+<div class="wrap">
+  <aside class="pane panel">
+    <h2>Your look</h2>
+    <div class="row"><span class="label">Colour set</span>
+      <div class="sw"><i class="on" style="background:#3e7da0"></i><i style="background:#8e7dbe"></i><i style="background:#e4c1f9"></i><i style="background:#f7d6e0"></i><i style="background:#d88c9a"></i><i style="background:#ee6055"></i><i style="background:#ffd97d"></i><i style="background:#ede7b1"></i><i style="background:#60d394"></i><i style="background:#d3f8e2"></i><i style="background:#a9def9"></i><i style="background:#9aa3ad"></i></div></div>
+    <div class="row"><span class="label">Light</span><div class="seg"><span class="on">Night</span><span>Day</span><span>System</span></div></div>
+    <div class="row"><span class="label">Finish</span><div class="seg"><span class="on">Soft</span><span>Satin</span><span>Clay</span></div></div>
+    <div class="row"><span class="label">Softness</span><div class="seg"><span>Crisp</span><span class="on">Soft</span><span>Softer</span><span>Round</span></div></div>
+    <div class="row"><span class="label">Motion</span><div class="seg"><span class="on">Snappy</span><span>Bouncy</span><span>Crisp</span></div></div>
+    <div class="group">Pieces with a choice</div>
+    <div class="row h"><span style="font-size:14px;font-weight:600">Segmented</span><div class="seg"><span class="on">Raised</span><span>Block</span></div></div>
+    <div class="row h"><span style="font-size:14px;font-weight:600">Table</span><div class="seg"><span class="on">Lines</span><span>Hollow</span></div></div>
+    <div class="row h"><span style="font-size:14px;font-weight:600">Toolbar</span><div class="seg"><span class="on">Plain</span><span>Floating</span></div></div>
+    <div class="row h"><span style="font-size:14px;font-weight:600">Glass on floating</span><div class="switch"></div></div>
+    <div class="row h"><span style="font-size:14px;font-weight:600">Hebrew, right to left</span><div class="switch" style="background:rgba(0,0,0,.45)"></div></div>
+  </aside>
+  <main>
+    <div class="head"><h1>Everything, in your look</h1><span class="livedot"><i></i>The real kit, changing as you choose</span></div>
+    <div class="wall">
+      <div class="tile"><img src="assets/kit/buttons_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/charts_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/toggles_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/menus_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/segmented_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/sliders_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/toasts_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/dialog_night.png" alt=""></div>
+      <div class="tile"><img src="assets/kit/avatars_night.png" alt=""></div>
+    </div>
+  </main>
+</div>
+<div class="bottom">
+  <span class="cmd"><span><span class="dollar">$ </span>cargo install benthic-cli &amp;&amp; benthic init --preset 7Kq2-blue-night-soft-snappy</span><span style="flex:1"></span><span class="copy"><img src="assets/icons/copy.png" alt=""></span></span>
+  <a class="btn quiet" href="#"><img src="assets/icons/sparkles.png" alt="">Copy prompt for your agent</a>
+</div>
+</body>
+</html>

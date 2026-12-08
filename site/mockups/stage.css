@@ -1,0 +1,85 @@
+/* The kit's pieces in CSS, in the looks Sagi picked (night, Soft, blue), each moving a little
+   in a loop so the builder's stage feels alive. Mockups only: the site runs the real kit. */
+.k-card {
+  background: linear-gradient(180deg, #19222c, #151d26);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 24px; corner-shape: squircle;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px rgba(0, 0, 0, 0.35);
+  padding: 20px;
+}
+.k-title { font-size: 15px; font-weight: 700; }
+.k-sub { font-size: 12.5px; color: var(--muted); }
+.k-cap { font-size: 11.5px; color: var(--faint); font-weight: 600; }
+.ico { display: inline-block; width: 18px; height: 18px; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; flex: none; }
+
+/* Buttons: Solid. */
+.k-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 38px; padding: 0 16px; font: 700 13.5px "Manrope"; color: #fff; background: var(--blue); border-radius: 13px; corner-shape: squircle; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 6px 16px rgba(30, 90, 130, 0.35); }
+.k-btn.second { background: #222c37; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 4px 10px rgba(0, 0, 0, 0.3); }
+.k-btn.round { width: 38px; padding: 0; }
+.k-btn.big { height: 52px; width: 52px; border-radius: 17px; }
+
+/* Switch: Inset (a hollow track, a raised knob). */
+.k-switch { width: 44px; height: 26px; border-radius: 13px; background: #0a0f14; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); position: relative; flex: none; }
+.k-switch::before { content: ""; position: absolute; inset: 0; border-radius: 13px; background: var(--blue); opacity: 0; }
+.k-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #e9eef2; box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45); }
+.k-switch.on::before { opacity: 1; } .k-switch.on::after { left: 21px; background: #fff; }
+.k-switch.loop::before { animation: sw-fill 6s infinite cubic-bezier(.3, 1.3, .5, 1); }
+.k-switch.loop::after { animation: sw-knob 6s infinite cubic-bezier(.3, 1.3, .5, 1); }
+@keyframes sw-knob { 0%, 45% { left: 3px; } 50%, 95% { left: 21px; } 100% { left: 3px; } }
+@keyframes sw-fill { 0%, 45% { opacity: 0; } 50%, 95% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Slider: Bar (a tall hollow that fills, a small handle in the fill). */
+.k-slider { height: 30px; border-radius: 11px; corner-shape: squircle; background: #0a0f14; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.6); position: relative; overflow: hidden; }
+.k-slider i { position: absolute; left: 3px; top: 3px; bottom: 3px; width: 62%; border-radius: 9px; corner-shape: squircle; background: linear-gradient(180deg, #4a8db2, #3e7da0); }
+.k-slider i::after { content: ""; position: absolute; right: 8px; top: 8px; bottom: 8px; width: 3px; border-radius: 2px; background: #fff; }
+.k-slider.loop i { animation: slide 7s infinite ease-in-out; }
+@keyframes slide { 0%, 100% { width: 38%; } 50% { width: 78%; } }
+
+/* Segmented: Raised. */
+.k-seg { display: flex; padding: 4px; border-radius: 13px; corner-shape: squircle; background: #0a0f14; box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55); position: relative; }
+.k-seg span { flex: 1; text-align: center; font-size: 12.5px; font-weight: 600; color: var(--muted); padding: 7px 0; position: relative; z-index: 1; }
+.k-seg b { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px) / 3); border-radius: 10px; corner-shape: squircle; background: #26313d; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 3px 8px rgba(0, 0, 0, 0.35); animation: seg 9s infinite cubic-bezier(.3, 1.25, .5, 1); }
+@keyframes seg { 0%, 30% { transform: translateX(0); } 33%, 63% { transform: translateX(100%); } 66%, 96% { transform: translateX(200%); } 100% { transform: translateX(0); } }
+
+/* Progress: Fill with the Soft sheen. */
+.k-prog { height: 6px; border-radius: 3px; background: #0a0f14; overflow: hidden; position: relative; }
+.k-prog i { position: absolute; left: 0; top: 0; bottom: 0; width: 64%; background: var(--blue); border-radius: 3px; overflow: hidden; animation: prog 8s infinite linear; }
+.k-prog i::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent); animation: sheen 2s infinite; }
+@keyframes prog { 0% { width: 8%; } 100% { width: 96%; } }
+@keyframes sheen { 0% { left: -40%; } 50%, 100% { left: 110%; } }
+
+/* The loader: Bars, moving as Wave. */
+.k-bars { display: inline-flex; gap: 3px; align-items: center; height: 18px; }
+.k-bars i { width: 3.5px; border-radius: 2px; background: currentColor; animation: bar 1s infinite ease-in-out; }
+.k-bars i:nth-child(2) { animation-delay: .12s; } .k-bars i:nth-child(3) { animation-delay: .24s; } .k-bars i:nth-child(4) { animation-delay: .36s; }
+@keyframes bar { 0%, 100% { height: 6px; } 50% { height: 18px; } }
+
+/* Charts: Solid bars, the one under the pointer full, the rest lighter. */
+.k-chart { display: flex; align-items: end; gap: 10px; height: 120px; padding-top: 10px; background: repeating-linear-gradient(180deg, transparent 0 39px, rgba(255, 255, 255, 0.05) 39px 40px); }
+.k-chart i { flex: 1; border-radius: 7px; corner-shape: squircle; background: #2c5068; animation: hi 7s infinite; }
+@keyframes hi { 0%, 100% { background: #2c5068; } 8%, 18% { background: #5b9cc2; } 26% { background: #2c5068; } }
+
+/* Table: Lines, the chosen row tinted. */
+.k-row { display: flex; align-items: center; gap: 12px; padding: 11px 4px; border-bottom: 1px solid rgba(255, 255, 255, 0.05); font-size: 13.5px; }
+.k-row:last-child { border-bottom: 0; }
+.k-row.on { background: rgba(62, 125, 160, 0.16); border-radius: 10px; corner-shape: squircle; padding-left: 10px; padding-right: 10px; }
+.k-row .n { flex: 1; font-weight: 600; } .k-row .m { color: var(--muted); font-variant-numeric: tabular-nums; }
+.k-check { width: 18px; height: 18px; border-radius: 6px; background: #0a0f14; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.6); display: grid; place-items: center; flex: none; }
+.k-check.on { background: var(--blue); box-shadow: none; }
+.k-check.on .ico { width: 12px; height: 12px; color: #fff; }
+
+/* Avatars: Disc, a dot for who is here. */
+.k-av { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #0d141c; position: relative; box-shadow: 0 0 0 3px #161e27; }
+.k-av + .k-av { margin-left: -9px; }
+.k-av.here::after { content: ""; position: absolute; right: -2px; bottom: -2px; width: 10px; height: 10px; border-radius: 50%; background: #60d394; box-shadow: 0 0 0 2.5px #161e27; animation: here 2.4s infinite; }
+@keyframes here { 50% { box-shadow: 0 0 0 2.5px #161e27, 0 0 0 6px rgba(96, 211, 148, 0.25); } }
+
+/* Toast: Card, only the icon carries the colour; arrives, rests, leaves. */
+.k-toast { display: flex; align-items: center; gap: 12px; padding: 12px 16px; background: #1d2731; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 18px; corner-shape: squircle; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45); animation: toast 8s infinite cubic-bezier(.3, 1.3, .5, 1); }
+.k-toast .ico { color: #60d394; }
+@keyframes toast { 0%, 10% { transform: translateY(24px) scale(.96); opacity: 0; } 18%, 70% { transform: none; opacity: 1; } 78%, 100% { transform: translateY(12px); opacity: 0; } }
+
+/* A badge: Solid. */
+.k-badge { display: inline-flex; align-items: center; height: 22px; padding: 0 9px; border-radius: 11px; font-size: 11.5px; font-weight: 800; }
+.k-badge.live { background: #60d394; color: #0d241a; }
+.k-badge.n { background: #2b3642; color: #dfe6ec; }
