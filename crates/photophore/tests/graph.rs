@@ -35,6 +35,8 @@ struct S {
     out: Option<GraphResponse>,
     /// The app does what the graph asks.
     apply: bool,
+    /// Where the graph is in the window.
+    area: Rect,
 }
 
 fn rgb(c: u32) -> Color32 {
@@ -142,7 +144,7 @@ fn graph_with(theme: Theme, nodes: Vec<N>) -> Harness<'static, S> {
         .build_ui_state(
             move |ui: &mut Ui, s: &mut S| {
                 photophore::install(ui.ctx(), theme);
-                let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+                let mut child = ui.new_child(UiBuilder::new().max_rect(s.area));
                 let nodes = nodes_of(s);
                 let out = Graph::new("patch")
                     .name("Patch")
@@ -163,6 +165,7 @@ fn graph_with(theme: Theme, nodes: Vec<N>) -> Harness<'static, S> {
                 changes: Vec::new(),
                 out: None,
                 apply: true,
+                area: AREA,
             },
         )
 }
@@ -311,6 +314,7 @@ fn snapshot_of(mode: Mode, direction: Direction) -> Harness<'static, S> {
                 changes: Vec::new(),
                 out: None,
                 apply: false,
+                area: AREA,
             },
         )
 }
@@ -993,4 +997,124 @@ fn a_node_at_no_place_is_drawn_at_the_corner() {
     let shapes = h.output().shapes.clone();
     assert!(common::bad_points(&shapes).is_empty());
     assert_eq!(out(&h).rect_of(1).unwrap().min, pos2(0.0, 0.0));
+}
+
+// ---- From the review ----
+
+#[test]
+fn a_node_out_of_the_graph_takes_no_click() {
+    let mut h = graph(Theme::default());
+    h.state_mut().area = Rect::from_min_max(pos2(0.0, 100.0), pos2(480.0, 440.0));
+    // Audio in, moved up past the graph's top: it would be at 40 to 106 on the screen.
+    h.state_mut().view.pan = vec2(0.0, -100.0);
+    h.run();
+    assert!(out(&h).rect_of(1).unwrap().bottom() < 100.0 + 8.0);
+    click(&mut h, pos2(80.0, 50.0), Modifiers::NONE);
+    assert!(h.state().chosen.nodes.is_empty(), "{:?}", h.state().chosen);
+    // An input's port sticks out of the graph's start edge.
+    h.state_mut().view.pan = vec2(-10.0, 0.0);
+    h.state_mut().area = Rect::from_min_max(pos2(20.0, 0.0), pos2(480.0, 440.0));
+    h.run();
+    let sound = input(&h, 3, 0);
+    assert!(
+        h.query_all_by_role_and_label(Role::Button, "Sound")
+            .all(|n| n.rect().left() >= 20.0 - 0.5)
+            || sound.x > 32.0
+    );
+}
+
+#[test]
+fn escape_with_nothing_to_let_go_is_not_kept() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    assert_eq!(focused_label(&h).as_deref(), Some("Patch"));
+    key(&mut h, Key::Escape, Modifiers::NONE);
+    assert_eq!(
+        focused_label(&h),
+        None,
+        "Escape goes on to egui and lets the focus go"
+    );
+}
+
+#[test]
+fn a_pull_ends_when_the_focus_leaves_the_graph() {
+    let mut h = graph_with(Theme::default(), with_mix());
+    h.state_mut().area = Rect::from_min_max(pos2(0.0, 0.0), pos2(470.0, 440.0));
+    h.run();
+    let tempo = output(&h, 3, 1);
+    click(&mut h, tempo, Modifiers::NONE);
+    // A click on another part of the app.
+    click(&mut h, pos2(476.0, 200.0), Modifiers::NONE);
+    let level = input(&h, 5, 0);
+    click(&mut h, level, Modifiers::NONE);
+    assert!(h.state().changes.is_empty(), "{:?}", h.state().changes);
+}
+
+#[test]
+fn shift_tab_chooses_the_node_it_comes_to() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    tab(&mut h, 3);
+    assert_eq!(h.state().chosen.nodes, [2]);
+    key(&mut h, Key::Tab, Modifiers::SHIFT);
+    key(&mut h, Key::Tab, Modifiers::SHIFT);
+    assert_eq!(focused_label(&h).as_deref(), Some("Audio in"));
+    assert_eq!(h.state().chosen.nodes, [1]);
+}
+
+#[test]
+fn ports_are_read_inside_their_node() {
+    let mut h = graph(Theme::default());
+    h.run();
+    let tempo = h.get_by_role_and_label(Role::Button, "Tempo");
+    // The first named one above it (egui puts a container without a name between).
+    let mut above = tempo.accesskit_node().parent();
+    while let Some(node) = above
+        && node.label().is_none()
+    {
+        above = node.parent();
+    }
+    assert_eq!(above.and_then(|n| n.label()).as_deref(), Some("Beat"));
+}
+
+#[test]
+fn delete_on_a_port_takes_its_wires() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    // Audio in, Sound, Slow wave, Value, Beat, Sound, Beat, Tempo, Colour, Beat, Shift.
+    tab(&mut h, 11);
+    assert_eq!(focused_label(&h).as_deref(), Some("Shift"));
+    key(&mut h, Key::Delete, Modifiers::NONE);
+    assert_eq!(h.state().changes, [Change::Disconnect(wire(2, 0, 4, 1))]);
+    assert_eq!(h.state().nodes.len(), 4, "the node stays");
+}
+
+#[test]
+fn a_pull_from_a_node_that_went_away_ends() {
+    let mut h = graph_with(Theme::default(), with_mix());
+    h.run();
+    let tempo = output(&h, 3, 1);
+    click(&mut h, tempo, Modifiers::NONE);
+    h.state_mut().nodes.retain(|n| n.id != 3);
+    h.state_mut()
+        .wires
+        .retain(|w| w.from.node != 3 && w.to.node != 3);
+    h.run();
+    let (value, level) = (output(&h, 2, 0), input(&h, 5, 0));
+    click(&mut h, value, Modifiers::NONE);
+    click(&mut h, level, Modifiers::NONE);
+    assert_eq!(h.state().changes, [Change::Connect(wire(2, 0, 5, 0))]);
+}
+
+#[test]
+fn space_on_the_canvas_keeps_the_choice() {
+    let mut h = graph(Theme::default());
+    h.run();
+    click(&mut h, pos2(440.0, 40.0), Modifiers::NONE);
+    key(&mut h, Key::A, Modifiers::COMMAND);
+    key(&mut h, Key::Space, Modifiers::NONE);
+    assert_eq!(h.state().chosen.nodes, [1, 2, 3, 4]);
 }

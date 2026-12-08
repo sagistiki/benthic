@@ -45,8 +45,8 @@ Read from `../squircle-ui/src/node_board.rs`. Every size is in the graph's point
 
 - Canvas: `mix(bg, black, 0.04 day / 0.25 night)`; dots of radius 1 in `mix(line, muted, 0.2)`, 22 apart from (14, 14), moving with the view (every other one where they would be closer than 8 on the screen).
 - Node: a surface (Role::Surface, lift 0.3, radius 14), width at least 122 (grows to the title and the widest row: 13 + in + 16 + out + 13), height 34 + 24 per row + 8.
-- Band: the card's outline in `mix(surface, kind, 0.26 day / 0.36 night)`, cut straight at 34; the surface's hairline over it.
-- Icon 15 at 18 from the start, in the kind's ink (`mix(kind, black, 0.35)` by day, `mix(kind, white, 0.3)` by night); title 12.5 weight 620 at 32 (13 without an icon), text colour.
+- Band: the card's outline in `mix(surface, kind, 0.26 day / 0.36 night)`, cut straight at 30 (the board covers the card from 4 above the rows); the surface's hairline over it.
+- Icon 15 at 18 from the start, its middle at 17 (the middle of the 34 above the rows), in the kind's ink (`mix(kind, black, 0.35)` by day, `mix(kind, white, 0.3)` by night); title 12.5 weight 620 at 32 (13 without an icon), text colour.
 - Rows: a port's name 11.5 weight 400 at 13 from its side, in muted (deepened toward the text where under 4.5:1), the first row's middle 16 under the band, then every 24.
 - Port: on the card's edge (inputs at the reading start); a circle of 6 in the card's fill, a ring of 4.6 at 1.6 wide; joined: the ring in the kind's ink and a dot of 2.2; empty: the ring in `mix(line, muted, 0.7)`. Hit in 24.
 - Wire: a cubic leaving toward the reading end, pull max(|dx|/2, 36), 64 steps; quiet `mix(line, muted, 0.75)` 2.0; chosen: the ring colour 2.4.
@@ -168,8 +168,28 @@ fn graph_page(ui: &mut Ui, look: &Look) {
 - Task 6: Ruling: a node the keyboard comes to is chosen alone, and its chosen ring is the focus mark; ports get the kit's focus ring — none.
 - Task 6: Ruling: arrows move the chosen by the screen, 4 points, with Shift one dot (22) — none.
 - Task 8: Ruling: a mouse press on a port gives the focus to the graph, not the port, so no ring shows there (the board shows none while pulling) — none.
-- Review: (filled in after the review below)
+- Review: Ruling: Delete or Backspace on a focused port disconnects its wires (the keyboard's way to take a wire away; wires themselves take no focus) — a wire cannot be chosen from the keyboard, only cut at a port.
+- Review: Ruling: a pull ends when another widget takes the focus or a press lands outside the graph (egui takes the focus from the canvas when a port is pressed, so losing the focus alone cannot end it) — a pull whose focus egui cleared without a press stays until Escape or a click, but no longer eats Escape.
+- Review: Ruling: Escape belongs to the graph only while there is something to let go of (a pull, something chosen); otherwise it goes on to egui and lets the focus go — none.
+
+### Fixed after the review
+
+- Critical: hidden nodes and ports outside the graph took clicks (egui's hit area is the Ui's clip): the graph's Ui is clipped to its rect (`a_node_out_of_the_graph_takes_no_click`).
+- Important: Escape was swallowed while the graph had the focus with nothing to clear, and while a stray pull was open anywhere (`escape_with_nothing_to_let_go_is_not_kept`, `a_pull_ends_when_the_focus_leaves_the_graph`).
+- Important: Shift+Tab did not choose the node it reached (egui hands the focus over a frame later) (`shift_tab_chooses_the_node_it_comes_to`).
+- Important: the band was 34 high, not the board's 30 (snapshots re-recorded and checked against `nodes/2_night.png`, `2_day.png`).
+- Important: ports were read beside their node, not in it, and wires had no keyboard path (`ports_are_read_inside_their_node`, `delete_on_a_port_takes_its_wires`).
+- Minors fixed too: a pull from a node or wire that went away ends (`a_pull_from_a_node_that_went_away_ends`); Enter or Space on the focused canvas no longer lets the choice go (`space_on_the_canvas_keeps_the_choice`).
 
 ## Deferred minors
 
-(filled in after the review below)
+- A pull begun from the keyboard follows the mouse while the pointer rests over the graph (it should end at the focused port).
+- The arrows, Delete and Backspace are taken while the graph has the focus even with nothing chosen (a parent scroll area loses the arrows); `consume_key(NONE, ..)` also takes their Alt variants.
+- A pinch's zoom is read but not used up, so a zoomable parent zooms too.
+- A pinch during a drag of the canvas jumps back (the pan is measured from the press).
+- A running key glide overrides a view the app sets meanwhile (a "fit" button).
+- Hundreds of nodes: ports and nodes are found by scanning; nodes off the screen are laid out, hit and painted. An id-to-index map and skipping what is off the screen.
+- Two nodes with one `NodeId` clash in egui's ids; a `debug_assert` or a line in the docs.
+- `the_mouse_on_a_port_leaves_no_focus_ring` checks who has the focus, not what is painted (the snapshot shows it).
+- A wire cannot be chosen from the keyboard (only cut at a port); wires are not in AccessKit.
+- egui puts an unnamed container between a node and its ports in AccessKit (screen readers usually skip it).

@@ -249,6 +249,8 @@ impl<'a> Graph<'a> {
         let id = ui.make_persistent_id(("photophore-graph", self.salt));
         let look = crate::look(ui);
         let (rect, response) = ui.allocate_exact_size(ui.available_size(), Sense::click_and_drag());
+        // Nothing of the graph takes the pointer outside it (a node panned away, a port at the edge).
+        ui.set_clip_rect(rect.intersect(ui.clip_rect()));
         let name = self.name.unwrap_or_default().to_owned();
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Group, true, name.clone()));
 
@@ -267,6 +269,17 @@ impl<'a> Graph<'a> {
             .nodes
             .retain(|c| nodes.iter().any(|n| n.id == *c));
         state.chosen.wires.retain(|w| wires.contains(w));
+        // A pull from a port that went away ends.
+        if let Some(pull) = &state.pull
+            && (port_of(nodes, pull.side, pull.end).is_none()
+                || pull.lifted.is_some_and(|w| !wires.contains(&w)))
+        {
+            state.pull = None;
+        }
+        // Tab this frame or the last (Shift+Tab hands the focus over a frame later).
+        let tab_now = ui.input(|i| i.key_pressed(Key::Tab));
+        let tabbed = tab_now || state.tabbed;
+        state.tabbed = tab_now;
 
         // ---- Moving about: the hand on the canvas, scrolling, a pinch, a glide from the keys ----
         let rtl = look.rtl;
@@ -342,7 +355,7 @@ impl<'a> Graph<'a> {
             let title = n.title.to_owned();
             hit.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Group, true, title.clone()));
             let chosen = &mut state.chosen;
-            if hit.gained_focus() && ui.input(|i| i.key_pressed(Key::Tab)) {
+            if hit.gained_focus() && tabbed {
                 // A node the keyboard comes to is chosen alone (its ring shows the focus).
                 chosen.nodes = vec![n.id];
                 chosen.wires.clear();
@@ -387,11 +400,18 @@ impl<'a> Graph<'a> {
             let is_chosen = chosen.nodes.contains(&n.id);
             ui.ctx()
                 .accesskit_node_builder(hit.id, |node| node.set_selected(is_chosen));
+            // The ports, read inside their node.
+            let ports_ui = ui.new_child(
+                UiBuilder::new()
+                    .id_salt(("photophore-ports", n.id))
+                    .max_rect(l.rect)
+                    .accessibility_parent(hit.id),
+            );
             for (side, ports, places) in [(Side::In, &n.ins, &l.ins), (Side::Out, &n.outs, &l.outs)]
             {
                 for (k, (port, at)) in ports.iter().zip(places).enumerate() {
                     let room = PORT_HIT * frame.view.zoom.max(1.0);
-                    let hit = ui.interact(
+                    let hit = ports_ui.interact(
                         Rect::from_center_size(*at, vec2(room, room)),
                         id.with(("port", n.id, side, k)),
                         Sense::click_and_drag(),
@@ -425,6 +445,18 @@ impl<'a> Graph<'a> {
             _ => {}
         }
 
+        // Whether the graph has the focus (one of its parts).
+        let has_focus = ui.memory(|m| m.focused()).filter(|f| ours.contains(f));
+        // A pull ends when another widget takes the focus, or a press lands outside the graph
+        // (Escape is then another's). (A press on a port takes the focus from the canvas.)
+        let focus_elsewhere = ui.memory(|m| m.focused()).is_some() && has_focus.is_none();
+        let pressed_outside = ui.input(|i| {
+            i.pointer.any_pressed() && i.pointer.press_origin().is_some_and(|p| !rect.contains(p))
+        });
+        if focus_elsewhere || pressed_outside {
+            state.pull = None;
+        }
+
         // ---- Pulling wires ----
         let pointer = ui.input(|i| i.pointer.latest_pos());
         // The port that fits the pull, nearest to `at` within reach.
@@ -440,7 +472,10 @@ impl<'a> Graph<'a> {
                 .min_by(|a, b| a.0.total_cmp(&b.0))
                 .map(|(_, t)| t)
         };
-        if state.pull.is_some() && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+        if state.pull.is_some()
+            && has_focus.is_some()
+            && ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape))
+        {
             state.pull = None;
         }
         for (side, end, hit) in &port_hits {
@@ -517,7 +552,8 @@ impl<'a> Graph<'a> {
         });
 
         // ---- The canvas: a click chooses the wire beside it, or lets everything go ----
-        if response.clicked() {
+        // (A key on the focused canvas is a click without a place: it chooses nothing.)
+        if response.clicked() && response.interact_pointer_pos().is_some() {
             let at = response.interact_pointer_pos();
             let nearest = at.and_then(|at| {
                 wires
@@ -552,6 +588,9 @@ impl<'a> Graph<'a> {
         // ---- The keys, while the graph has the focus ----
         let has_focus = ui.memory(|m| m.focused()).filter(|f| ours.contains(f));
         let focused = has_focus.is_some();
+        let something = state.pull.is_some()
+            || !state.chosen.nodes.is_empty()
+            || !state.chosen.wires.is_empty();
         if let Some(f) = has_focus {
             // The arrows and Escape are the graph's while it has the focus.
             ui.memory_mut(|m| {
@@ -560,7 +599,8 @@ impl<'a> Graph<'a> {
                     egui::EventFilter {
                         horizontal_arrows: true,
                         vertical_arrows: true,
-                        escape: true,
+                        // Escape only while there is something to let go of.
+                        escape: something,
                         tab: false,
                     },
                 )
@@ -568,7 +608,7 @@ impl<'a> Graph<'a> {
             let (all, escape) = ui.input_mut(|i| {
                 (
                     i.consume_key(Modifiers::COMMAND, Key::A),
-                    i.consume_key(Modifiers::NONE, Key::Escape),
+                    something && i.consume_key(Modifiers::NONE, Key::Escape),
                 )
             });
             if all {
@@ -639,6 +679,20 @@ impl<'a> Graph<'a> {
                 i.consume_key(Modifiers::NONE, Key::Delete)
                     | i.consume_key(Modifiers::NONE, Key::Backspace)
             });
+            // On a port: its wires go.
+            let on_port = port_hits.iter().find(|(_, _, h)| h.has_focus());
+            if let (true, Some((side, end, _))) = (delete, on_port) {
+                for w in wires {
+                    let joined = match side {
+                        Side::In => w.to == *end,
+                        Side::Out => w.from == *end,
+                    };
+                    if joined {
+                        changes.push(Change::Disconnect(*w));
+                    }
+                }
+            }
+            let delete = delete && on_port.is_none();
             let chosen = &mut state.chosen;
             if delete && !(chosen.nodes.is_empty() && chosen.wires.is_empty()) {
                 let mut gone: Vec<Wire> = chosen.wires.clone();
@@ -789,6 +843,8 @@ struct State {
     chosen: Chosen,
     drag: Option<NodeDrag>,
     pull: Option<Pull>,
+    /// Tab was pressed in the last frame.
+    tabbed: bool,
     /// Where the hand took the canvas, and the pan then.
     pan_from: Option<(Pos2, Vec2)>,
     glide: Option<Glide>,

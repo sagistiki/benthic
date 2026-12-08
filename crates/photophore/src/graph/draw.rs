@@ -16,6 +16,8 @@ use crate::theme::Look;
 
 /// The dots of the canvas: their first place, in the graph's points (their pitch is `PITCH`).
 const FIRST_DOT: f32 = 14.0;
+/// How much shorter the band is than the head above the rows.
+const BAND_SHORT: f32 = 4.0;
 /// A pulled wire's dashes, measured along it.
 pub(super) const DASH: f32 = 6.0;
 pub(super) const GAP: f32 = 5.0;
@@ -142,9 +144,15 @@ pub(super) fn node(
     let (band, hue_ink) = kind_colours(look, hue, fill);
     let p = ui.painter();
     // The band takes the card's top corners and ends straight under the title.
+    // (The board covers the card from 4 above the rows: the band is 30, the title in the
+    // middle of the 34 above the rows.)
     let head = Rect::from_min_max(rect.min, pos2(rect.right(), rect.top() + HEAD * z));
+    let band_rect = Rect::from_min_max(
+        rect.min,
+        pos2(rect.right(), rect.top() + (HEAD - BAND_SHORT) * z),
+    );
     let shape = |r: Rect, radius: f32| outline(r, radius, look.softness);
-    p.with_clip_rect(head.intersect(p.clip_rect()))
+    p.with_clip_rect(band_rect.intersect(p.clip_rect()))
         .add(Shape::convex_polygon(
             shape(rect, RADIUS * z),
             band,
