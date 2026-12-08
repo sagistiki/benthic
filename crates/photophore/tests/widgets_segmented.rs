@@ -259,3 +259,21 @@ fn segmented_looks_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn the_focus_goes_with_the_arrows() {
+    // After an arrow the newly chosen item has the focus, so the next arrow goes on from it.
+    let mut current = 0;
+    let mut p = Page::new(Theme::default());
+    for e in [
+        press(Key::Tab, true),
+        press(Key::Tab, false),
+        press(Key::ArrowRight, true),
+        press(Key::ArrowRight, false),
+        press(Key::ArrowRight, true),
+        press(Key::ArrowRight, false),
+    ] {
+        p.frame(vec![e], |ui| ui.add(three(&mut current)));
+    }
+    assert_eq!(current, 2);
+}

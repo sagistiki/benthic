@@ -196,10 +196,13 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
         let chosen = self.items.iter().position(|(v, _)| v == &*self.current);
         let mut cells = Vec::with_capacity(n);
         let mut changed = false;
+        let mut moved = false;
         // One stop for Tab, the chosen cell (or the first when none is chosen); the arrows move from it.
         let stop = chosen.unwrap_or(0);
         for i in 0..n {
-            let sense = if i == stop {
+            // (An item the arrows moved the focus to earlier this frame keeps it: sensed without
+            // focus, egui would take it away.)
+            let sense = if i == stop || ui.memory(|m| m.has_focus(id.with(i))) {
                 Sense::click()
             } else {
                 Sense::CLICK
@@ -209,7 +212,8 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                 *self.current = self.items[i].0.clone();
                 changed = true;
             }
-            if state.focus {
+            // (One move a frame: the one moved to reads the same keys after it.)
+            if state.focus && !moved {
                 ui.memory_mut(|m| {
                     m.set_focus_lock_filter(
                         id.with(i),
@@ -242,6 +246,7 @@ impl<'a, T: PartialEq + Clone> Segmented<'a, T> {
                     if to != i {
                         *self.current = self.items[to].0.clone();
                         changed = true;
+                        moved = true;
                         ui.memory_mut(|m| m.request_focus(id.with(to)));
                     }
                 }
