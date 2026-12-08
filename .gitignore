@@ -4,3 +4,6 @@ target/
 *.old.png
 # The promo track (Suno; not part of the kit)
 assets/promo/*.mp3
+# The promo film and its parts (made by tests/promo_film.rs; large)
+promo/film/*.mp4
+promo/film/parts/
