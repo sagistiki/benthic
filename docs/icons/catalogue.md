@@ -273,14 +273,14 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | duplicate | Edit → Duplicate (Cmd+D) on a layer, clip, file or node | duplicate, clone, copy plus | Two overlapping rounded squares like `copy`, with a small plus in the front one | copy |
 | rename | Rename a file, layer or track | rename, edit name, label | A wide rounded text field with an I-beam cursor standing inside it near the right | edit, text-cursor |
 | file-image | An image asset in a file browser, or Import Image | picture file, png, jpg | A page with a folded corner, holding a small mountain and sun | image, file |
-| file-video | A video clip in a media pool or project bin | movie file, clip, mp4 | A page with a folded corner, holding a small play triangle in a frame | video, file |
+| file-video | A video clip in a media pool or project bin | movie file, clip, mp4 | A page with a folded corner, holding a small play triangle | video, file |
 | file-audio | An audio file in a sample browser or bin | sound file, wav, sample | A page with a folded corner, holding a short waveform of three bars | music, waveform |
 | file-code | A script or source file in a project tree | source, script, code file | A page with a folded corner, holding `< >` brackets | code, braces |
-| file-archive | A .zip in a browser, or "Export as archive" | zip, compressed, bundle | A page with a folded corner, with a zip line of short alternating dashes running down its middle | archive |
-| file-pdf | Export as PDF, or a PDF asset in a list | pdf, export pdf, print file | A page with a folded corner, with "PDF" in small capitals across its lower half | file-text |
+| file-archive | A .zip in a browser, or "Export as archive" | zip, compressed, bundle | A page with a folded corner, and a label band across its lower half with "ZIP" in large capitals | archive |
+| file-pdf | Export as PDF, or a PDF asset in a list | pdf, export pdf, print file | A page with a folded corner, and a label band the full width of the icon across its lower half with "PDF" in large capitals | file-text |
 | file-font | A font file in a font manager, or the missing-fonts dialog | font file, ttf, otf | A page with a folded corner, holding a capital "A" | font |
 | file-3d | A 3D model asset (.glb, .obj) in an asset browser | model file, mesh, glb | A page with a folded corner, holding a small cube | cube |
-| file-spreadsheet | A CSV or sheet import, for data-driven designs or subtitle tables | csv, sheet file, table | A page with a folded corner, holding a 2×3 grid | table |
+| file-spreadsheet | A CSV or sheet import, for data-driven designs or subtitle tables | csv, sheet file, table | A page with a folded corner, and a label band across its lower half with "CSV" in large capitals | table |
 | file-vector | An SVG or vector asset in a list | svg, vector file, eps | A page with a folded corner, holding a small curve with two square anchor points | bezier |
 | file-settings | Import or export preferences or a preset file | preset, config, preferences file | A page with a folded corner, holding a small cog | settings |
 | file-missing | Offline or missing media in a video editor's bin, or a broken linked asset | offline, missing, not found | A page with a folded corner, holding a question mark | file, help |
@@ -291,8 +291,8 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | file-export | File → Export…, the main output command in creative apps | export, output, save out | A page with a folded corner, and an arrow leaving from its right side | file-import, share |
 | file-link | A linked (not embedded) asset: Illustrator linked files, Blender library links | linked, reference, alias | A page with a folded corner, with a small chain link over its bottom-right corner | link |
 | file-clock | File → Open Recent, or the autosave versions list | recent, versions, autosave | A page with a folded corner, with a small clock over its bottom-right corner | history |
-| file-revert | File → Revert to Saved | revert, discard changes | A page with a folded corner, with a small counter-clockwise arc arrow over its bottom-right corner | undo-all, undo |
-| file-template | New from Template | template, starter, preset document | A page with a folded corner, holding a dashed header block and two dashed blocks below | file-plus |
+| file-revert | File → Revert to Saved | revert, discard changes | A page with a folded corner, with a small `undo` arrow over its bottom-right corner | undo-all, undo |
+| file-template | New from Template | template, starter, preset document | A page with a folded corner, holding a layout to fill: a header block, a picture block and two short lines | file-plus |
 | file-info | The File Info or metadata panel (EXIF, author, copyright) | metadata, properties, exif | A page with a folded corner, holding a small "i" | info |
 | folder-up | Go to the parent folder in a file browser | parent folder, up, enclosing | A folder with an upward arrow inside it | corner-left-up, folder |
 | folder-move | Move to Folder… | move to, relocate | A folder with a rightward arrow inside it | folder |

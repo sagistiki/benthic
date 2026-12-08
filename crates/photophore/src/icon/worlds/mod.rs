@@ -3,6 +3,7 @@
 
 mod arrows;
 mod design;
+mod files;
 mod interface;
 mod paint;
 
@@ -32,6 +33,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(paint::icons());
     every.extend(interface::icons());
     every.extend(arrows::icons());
+    every.extend(files::icons());
     every
 }
 

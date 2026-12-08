@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -22,3 +22,5 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | Interface 2 | 2026-12-08 | window-restore, tabs, more-vertical, grip-horizontal, resize-corner, toggle-left, toggle-right, apps, minimap, zoom-fit, zoom-actual, zoom-selection, drop-zone, paste, present, option, shift, backspace | window-restore (gap around the front window), paste and drop-zone (gaps), zoom-selection (selection corners), toggle-left and toggle-right (column 3: outlined off, filled track with the knob cut out for on) | all 18 |
 | Arrows 1 | 2026-12-08 | arrow-up-right, arrow-up-left, arrow-down-right, arrow-down-left, arrow-left-right, arrow-up-down, arrow-up-to-line, arrow-down-to-line, arrow-left-to-line, arrow-right-to-line, chevrons-left, chevrons-right, chevrons-up, chevrons-down, chevrons-horizontal, chevrons-vertical-in, chevron-first | — | all 17 |
 | Arrows 2 | 2026-12-08 | chevron-last, caret-right, caret-down, caret-up, caret-left, corner-down-left, corner-down-right, corner-left-up, rotate-cw, rotate-ccw, fit-width, fit-height, shrink, arrows-merge, arrows-split, undo-all | rotate (looked broken; option 2: the rotate cursor, a quarter arc round a pivot) | all 17 |
+| Files 1 | 2026-12-08 | save, save-all, save-as, files, duplicate, rename, file-image, file-video, file-audio, file-code, file-archive, file-pdf, file-font, file-3d, file-spreadsheet, file-vector, file-settings | file-archive, file-pdf, file-spreadsheet (cramped; a full-width label band with ZIP, PDF, CSV), file-vector, file-settings, file-3d (enlarged to the page's edge) | all 17 |
+| Files 2 | 2026-12-08 | file-missing, file-minus, file-search, file-lock, file-import, file-export, file-link, file-clock, file-revert, file-template, file-info, folder-up, folder-move, folder-minus, library, book-open, trash-restore | — | all 17 |
