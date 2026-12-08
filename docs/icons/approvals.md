@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git; Stage and lighting; AI and generation; Data and charts; Communication and people; Devices and connectivity
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git; Stage and lighting; AI and generation; Data and charts; Communication and people; Devices and connectivity; Security and privacy
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -47,4 +47,5 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | People 1 | 2026-12-08 | phone, phone-call, phone-hang-up, phone-missed, reply, reply-all, forward, chats, chat-plus, chat-check, chat-alert, mail-open, smile-plus, thumbs-up | — | all 14 |
 | People 2 | 2026-12-08 | thumbs-down, hand-raised, screen-share, contacts, megaphone, team, user-minus, user-check, user-clock, user-settings, user-search, user-edit, user-switch, user-voice | — | all 14 |
 | Devices 1 | 2026-12-08 | tablet, watch, tv, keyboard, mouse, trackpad, pen-tablet, gamepad, webcam, headset, vr-headset, monitors, projector, devices, device-rotate, printer-3d | — | all 16 |
-| Devices 2 | 2026-12-08 | hard-drive, sd-card, usb, eject, memory, gpu, bluetooth, cast, signal, signal-low, network, cloud-check, cloud-sync, battery-low, battery-charging | usb (broken; redrawn), signal and signal-low (too thick; thin bars) | all 15 |
+| Devices 2 | 2026-12-08 | hard-drive, sd-card, usb, eject, memory, gpu, bluetooth, cast, signal, signal-low, network, cloud-check, cloud-sync, battery-low, battery-charging | usb (broken; redrawn), signal and signal-low (too thick; thin bars), cloud-sync (arrows broken; one circular arrow) | all 15 |
+| Security | 2026-12-08 | shield-x, shield-alert, fingerprint, face-scan, seal-check, user-shield, password, two-factor, passkey, incognito, vault, cookie, certificate, redact, lock-reset | shield-x drawn in place of shield-check (the kit's `shield` already carries the check) | all 15 |

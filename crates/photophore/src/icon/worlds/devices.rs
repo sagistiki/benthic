@@ -472,16 +472,13 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Devices,
             &["syncing", "uploading", "in progress"],
             {
-                let r = 3.0;
-                let (s1, c1) = 345.0_f32.to_radians().sin_cos();
-                let (s2, c2) = 165.0_f32.to_radians().sin_cos();
-                let (cx, cy) = (0.2, 2.6);
+                // The cloud with one circular arrow cut into it, like the kit's `refresh`.
+                let (cx, cy, r) = (0.2, 2.6, 3.4);
+                let (s, c) = 290.0_f32.to_radians().sin_cos();
                 vec![
                     body(cloud_pts()),
-                    cut(of_kind(arc(cx, cy, r, 200.0, 340.0), false, Kind::Line)),
-                    cut(arrow_head((cx + r * c1, cy + r * s1), (-s1, c1), 1.6)),
-                    cut(of_kind(arc(cx, cy, r, 20.0, 160.0), false, Kind::Line)),
-                    cut(arrow_head((cx + r * c2, cy + r * s2), (-s2, c2), 1.6)),
+                    cut(of_kind(arc(cx, cy, r, -30.0, 285.0), false, Kind::Line)),
+                    cut(arrow_head((cx + r * c, cy + r * s), (-s, c), 2.0)),
                 ]
             },
         ),
