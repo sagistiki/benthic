@@ -59,9 +59,12 @@ fn ease(x: f32) -> f32 {
     0.5 - 0.5 * (std::f32::consts::PI * x).cos()
 }
 
+/// Every loop comes round in 8 seconds (or an exact part of 8), so a film of 8 repeats
+/// without a seam.
+const LOOP: f32 = 8.0;
+
 fn moment(t: f64) -> Moment {
     let t = t as f32;
-    let wave = |period: f32, offset: f32| ease(((t + offset) / period).fract() * 2.0).min(1.0);
     let swing = |period: f32, offset: f32| {
         let x = ((t + offset) / period).fract();
         if x < 0.5 {
@@ -70,30 +73,30 @@ fn moment(t: f64) -> Moment {
             ease(2.0 - x * 2.0)
         }
     };
-    let toast_at = (t % 8.0).max(0.0);
-    let toast = if toast_at < 0.8 {
+    let at = t.rem_euclid(LOOP);
+    let toast = if at < 0.8 {
         0.0
-    } else if toast_at < 1.3 {
-        (toast_at - 0.8) / 0.5
-    } else if toast_at < 5.6 {
+    } else if at < 1.3 {
+        (at - 0.8) / 0.5
+    } else if at < 5.6 {
         1.0
-    } else if toast_at < 6.1 {
-        1.0 - (toast_at - 5.6) / 0.5
+    } else if at < 6.1 {
+        1.0 - (at - 5.6) / 0.5
     } else {
         0.0
     };
-    let _ = wave;
+    let step = |count: f32| ((at / LOOP * count).floor() as i64).rem_euclid(count as i64);
     Moment {
-        save_on: (t / 3.0).floor() as i64 % 2 == 1,
-        quality: 0.38 + 0.40 * swing(7.0, 0.0),
-        mode: ((t / 3.0).floor() as i64).rem_euclid(3) as u8,
-        progress: 0.08 + 0.88 * (t / 8.0).fract(),
-        hot: (t.floor() as i64).rem_euclid(7) as usize,
+        save_on: step(2.0) == 1,
+        quality: 0.38 + 0.40 * swing(LOOP, 0.0),
+        mode: step(3.0) as u8,
+        progress: 0.08 + 0.88 * at / LOOP,
+        hot: step(7.0) as usize,
         capacity: std::array::from_fn(|i| {
-            let s = swing(6.0, i as f32);
+            let s = swing(LOOP, i as f32 * LOOP / 6.0);
             (TEAM[i].1 * (0.75 + 0.5 * s)).min(0.92)
         }),
-        period: ((t / 4.0).floor() as i64).rem_euclid(3) as u8,
+        period: ((step(3.0) + 1) % 3) as u8,
         toast,
     }
 }
