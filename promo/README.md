@@ -16,3 +16,14 @@ the gradients the kit dropped (row 68).
 - `film/`: the 40-second promo, recorded from the kit (`cargo test -p benthic-gallery --test promo_film -- --ignored`):
   `benthic-promo.mp4` (1920×1080, 60 fps, silent; made by the test, not kept in git), `click-144.wav` (a click a beat,
   the bars accented) and `shots.md` (where each shot starts, in seconds and bars). Type: Editorial (row 79).
+
+## The final promo (8.12)
+
+Sagi's cinematic film (`remotion/`, the six real screens under a moving camera) and the kit film
+(`film/`) met in the middle, with sound and no music. The cut is `remotion/src/final-cut.json` (26 bars at
+144 BPM, 43.3 s); the picture and the sound both read it.
+
+1. `cargo test -p benthic-gallery --test promo_film -- --ignored` (the kit's shots), then copy
+   `film/parts/*.mp4` to `remotion/public/clips/`.
+2. `python3 sound/render.py` (the sound, synthesized: `sound/sound.py`).
+3. `python3 final/build.py` gives `final/benthic-promo.mp4`.

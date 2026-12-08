@@ -1,0 +1,22 @@
+{
+  "about": "The final cut (8.12): Sagi's cinematic film and the kit film, met in the middle. 144 BPM, a bar is 100 frames. Read by FinalCut.tsx (the picture) and promo/sound/ (the sound), so both land on the same frames.",
+  "shots": [
+    { "kind": "opening", "bars": 2, "name": "The turn: a rigid square bends into a squircle" },
+    { "kind": "clip", "bars": 2, "clip": "a", "from": 20, "rate": 1, "name": "Soft. lands, the glass card slides in", "sound": "land" },
+    { "kind": "clip", "bars": 1, "clip": "words", "from": 0, "rate": 1, "name": "1013 icons.", "sound": "word" },
+    { "kind": "clip", "bars": 1, "clip": "words", "from": 100, "rate": 1, "name": "67 components.", "sound": "word" },
+    { "kind": "clip", "bars": 2, "clip": "wall", "from": 0, "rate": 2, "name": "The wall sweeps", "sound": "sweep" },
+    { "kind": "screen", "bars": 1, "screen": "aether", "headline": "Crafted in Rust", "align": "bottom-left", "sound": "screen" },
+    { "kind": "clip", "bars": 1, "clip": "glass", "from": 0, "rate": 2, "name": "Glass. The lens over the word", "sound": "glass" },
+    { "kind": "screen", "bars": 1, "screen": "tide", "headline": "Real GPU glass", "align": "bottom-right", "sound": "screen" },
+    { "kind": "clip", "bars": 2, "clip": "flip", "from": 50, "rate": 1, "name": "Night. Day. The diagonal wipe", "sound": "flip" },
+    { "kind": "screen", "bars": 1, "screen": "meridian", "headline": "Daylight clarity", "align": "bottom-left", "sound": "screen" },
+    { "kind": "screen", "bars": 1, "screen": "kanso", "headline": "Tactile Clay", "align": "bottom-right", "sound": "screen" },
+    { "kind": "clip", "bars": 1, "clip": "wall", "from": 400, "rate": 1, "name": "Faces from names.", "sound": "blobs" },
+    { "kind": "screen", "bars": 1, "screen": "monolith", "headline": "Crisp to Round", "align": "bottom-left", "sound": "screen" },
+    { "kind": "screen", "bars": 1, "screen": "canopy", "headline": "Four real finishes", "align": "bottom-right", "sound": "screen" },
+    { "kind": "clip", "bars": 2, "clip": "wall", "from": 500, "rate": 1, "name": "The Studio bento, a new look every two beats", "sound": "bento" },
+    { "kind": "clip", "bars": 3, "clip": "code", "from": 0, "rate": 1, "name": "Three lines. Real UI.", "sound": "code" },
+    { "kind": "outro", "bars": 3, "name": "The bubbles, Benthic., the command, the link", "sound": "outro" }
+  ]
+}

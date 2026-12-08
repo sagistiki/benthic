@@ -1,0 +1,26 @@
+"""Renders promo/sound/sound.py to promo/sound/out/sound/sound.wav and report.json, without stems
+(the disk is small). `python3 promo/sound/render.py`"""
+import json
+import runpy
+import wave
+from pathlib import Path
+
+import numpy as np
+from tymbal.core import SR
+
+HERE = Path(__file__).resolve().parent
+out = HERE / "out" / "sound"
+out.mkdir(parents=True, exist_ok=True)
+session = runpy.run_path(str(HERE / "sound.py"))["session"]
+result = session.render()
+mix = np.clip(result.mix, -1, 1)
+with wave.open(str(out / "sound.wav"), "wb") as w:
+    w.setnchannels(2)
+    w.setsampwidth(2)
+    w.setframerate(SR)
+    w.writeframes((mix * 32767).astype("<i2").tobytes())
+report = {k: v for k, v in result.report.items() if k != "stems"}
+report["stems"] = {k: {"lufs": round(v.get("lufs", 0), 1), "peak": round(v.get("peak_db", v.get("peak", 0)), 1)} if isinstance(v, dict) else v for k, v in result.report.get("stems", {}).items()}
+(out / "report.json").write_text(json.dumps(report, indent=1, default=str))
+print(json.dumps({k: report[k] for k in ("seconds", "lufs", "true_peak_db", "limiter_reduction_db", "crest_db", "width", "bands", "problems") if k in report}, indent=1, default=str))
+print(json.dumps(report["stems"], default=str))

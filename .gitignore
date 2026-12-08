@@ -7,3 +7,10 @@ assets/promo/*.mp3
 # The promo film and its parts (made by tests/promo_film.rs; large)
 promo/film/*.mp4
 promo/film/parts/
+promo/final/*.mp4
+promo/final/parts/
+promo/remotion/out/
+promo/remotion/node_modules/
+promo/remotion/public/clips/
+promo/sound/out/
+.DS_Store
