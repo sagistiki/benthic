@@ -346,7 +346,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
-| razor | The blade tool in a video editor's timeline toolbar, used to cut a clip at the pointer | blade, cut, split, add edit | a razor blade (a rectangle with a slot) cutting down through a vertical line | scissors |
+| razor | The blade tool in a video editor's timeline toolbar, used to cut a clip at the pointer | blade, cut, split, add edit | a razor blade at an angle: a rounded bar with a long slot and a notch at each end | scissors |
 | ripple-edit | The ripple-edit tool: trimming one edge moves all the following clips | ripple, trim, shift | a right bracket ] followed by two clip blocks, with one long arrow under both pointing right | roll-edit, ripple-delete |
 | roll-edit | The roll-edit tool: moves an edit point between two clips without changing the total length | roll, edit point | two clip blocks meeting at a ][ edit point, with a double arrow across the join | ripple-edit |
 | slip | The slip tool: changes which part of the source a clip shows, keeping its place | slip, source offset | a clip block inside a longer dashed frame, with a double arrow inside the block | slide |
@@ -358,8 +358,8 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | mark-out | The Mark Out button under the source or program monitor | out point, mark, O | a vertical line with a small pennant at its top, flying to the left | mark-in |
 | timeline-marker | Add or go to a marker on the timeline or a clip | marker, locator, cue, note | an upside-down house shape (a pentagon pointing down), on its own | timeline, flag, bookmark |
 | playhead | Snap to the playhead, or "go to playhead", in a timeline's options | playhead, current time, CTI | a small downward-pointing head on top of a long vertical line | timeline |
-| edit-insert | The Insert edit button: drops the source clip in and pushes the rest to the right | insert, splice in | a clip block dropping down between two clips, with a small arrow pushing the right clip away | edit-overwrite |
-| edit-overwrite | The Overwrite edit button: drops the source clip over what is already there | overwrite, replace | a clip block dropping down on top of a row of clips, covering part of it | edit-insert |
+| edit-insert | The Insert edit button: drops the source clip in and pushes the rest to the right | insert, splice in | a row of three clips, the middle one filled (the new clip), a down chevron above it and a small arrow pushing the right clip away | edit-overwrite |
+| edit-overwrite | The Overwrite edit button: drops the source clip over what is already there | overwrite, replace | two clips, a filled new clip laid over their join covering part of each, a down chevron above it | edit-insert |
 | ripple-delete | Ripple delete, or "close gap": removes a clip and closes the space it leaves | close gap, delete gap | two clip blocks with a dashed gap between them and arrows pointing in from both sides | ripple-edit |
 | film | Media pool or browser items that are video clips, and the "movie" type filter | film, clip, footage, movie | a tall film strip with small perforation squares down both sides | video, film-* |
 | clapperboard | New project, scene or take, and slate metadata in a media browser | slate, clapper, scene, take | a slate with a hinged top bar marked with diagonal stripes | film |
@@ -371,7 +371,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | freeze-frame | Hold the current frame of a clip | freeze, hold frame, still | a film frame with two pause bars inside it | pause, film |
 | frame-prev | Step back one frame (the left arrow key in a viewer) | step back, previous frame, jog | a small film frame with a left chevron beside it | frame-next, skip-prev |
 | frame-next | Step forward one frame | step forward, next frame, jog | a small film frame with a right chevron beside it | frame-prev, skip-next |
-| transition | Effects library's transitions folder, or "add default transition" at an edit point | transition, wipe, effect | two clip blocks meeting, a bow tie (two triangles touching tip to tip) over the join | dissolve |
+| transition | Effects library's transitions folder, or "add default transition" at an edit point | transition, wipe, effect | two clip blocks meeting, a bow tie (two triangles pointing at each other) above the join | dissolve |
 | dissolve | Cross dissolve, the default video transition | cross dissolve, fade, mix | two overlapping squares, the overlap hatched with three diagonal lines | transition, crossfade |
 | retime | Retime controls or the speed/duration dialog for a clip | speed, duration, retime | a clock face with two small forward chevrons in front of it | rate-stretch, speed-ramp |
 | speed-ramp | Speed ramp, time remapping or variable speed on a clip | ramp, time remap, slow motion | inside a clip bar, a low flat line that ramps up to a high flat line | retime, ease-in-out |
@@ -393,7 +393,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | scopes | Open the video scopes (waveform, parade, vectorscope) on a colour page | scopes, waveform monitor, levels | a box with a noisy horizontal band across its middle and three faint grid lines |  |
 | safe-area | Show the title-safe and action-safe guides in a viewer | safe margins, title safe, overlay | a frame with a dashed frame inside it and a small cross at the centre |  |
 | reframe | Auto or smart reframe to another aspect ratio | reframe, aspect, vertical video | a wide frame with a tall narrow frame inside it around a dot, with arrows left and right | crop |
-| render | Start a render, or the deliver page tab | render, deliver, encode | a film frame with a progress bar along its bottom, partly filled | render-queue |
+| render | Start a render, or the deliver page tab | render, deliver, encode | a film frame with a play triangle, and a progress bar along its foot, partly filled | render-queue |
 | render-queue | The render queue panel listing waiting jobs | queue, jobs, batch | three stacked rows with a small play triangle at the left of the top row | render, playlist |
 | transcript | Text-based editing: open the transcript of a clip | transcript, speech to text | a page with text lines and a small waveform across its top | captions |
 | title | Titles browser or "add title" to the timeline | title, text, graphics | a frame with a large letter T in its middle | text, heading |
@@ -403,15 +403,15 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | roto-brush | Roto Brush (After Effects), Magic Mask (Resolve) | roto, rotoscope, magic mask, isolate subject | a head-and-shoulders outline with a small brush crossing its lower right | chroma-key, select-subject |
 | timecode | The timecode field, "Go to timecode", or the burn-in timecode effect | timecode, TC, SMPTE, time | a rounded rectangle holding two pairs of short vertical bars separated by a colon | playhead |
 | lift | Lift (;) under the program monitor: removes a range and leaves the gap | lift, remove leave gap | a row of three clip blocks, the middle one raised above the row, a dashed gap where it was | ripple-delete (Extract) |
-| match-frame | Match frame (F): find the source frame of the clip under the playhead | match frame, reveal source, find source | a small film frame at left and one at right, an equals sign between them | frame-prev, frame-next |
+| match-frame | Match frame (F): find the source frame of the clip under the playhead | match frame, reveal source, find source | two frames side by side holding the same picture (a play triangle in each) | frame-prev, frame-next |
 | lower-third | Lower thirds in a titles or graphics template browser | lower third, name title, caption bar | a wide frame with a short thick bar and a thinner line below it, both in its lower-left quarter | title |
 | edit-j-cut | J-cut: the audio starts before the video (Final Cut, Resolve, Premiere split edit) | J cut, split edit, audio leads | a video block above an audio block, the audio block starting further left, both ending on one line | edit-l-cut, clips-linked |
 | edit-l-cut | L-cut: the audio carries on after the video ends | L cut, split edit, audio trails | a video block above an audio block, the audio block running further right, both starting on one line | edit-j-cut |
 | edit-replace | Replace edit button in the timeline toolbar (Resolve's third edit button) | replace, swap clip | a row of three clip blocks, the middle one filled, two small curved arrows swapping above it | edit-insert, edit-overwrite |
 | edit-append | Append to end (E in Final Cut, Resolve "Append at end") | append, add to end | a row of two clip blocks, a third block at the right end with a left arrow inside it | edit-insert |
-| edit-place-top | Place on top: drop the clip on the first free track above | place on top, connect, overlay edit | two lanes, a long clip on the lower one, a short clip on the upper one with a small down chevron | edit-overwrite |
+| edit-place-top | Place on top: drop the clip on the first free track above | place on top, connect, overlay edit | a long clip below, a shorter clip above it, and a down arrow at the left beside them | edit-overwrite |
 | track-select | Track Select Forward tool (A): select every clip from here to the end | track select, select forward | on a short lane, a solid arrowhead pointing right with an outlined arrowhead behind it | `select` |
-| marker-range | Duration marker on a clip or timeline | duration marker, range marker, region | a long flat bar whose left end is the downward-pointing marker shape | timeline-marker |
+| marker-range | Duration marker on a clip or timeline | duration marker, range marker, region | the timeline marker shape at the left, a line running on to a short end stop at the right | timeline-marker |
 | tracker-planar | Planar tracker (Resolve, Mocha) | planar, plane track, surface track | a tilted parallelogram with a dot at each corner, a short dotted trail leaving it | tracker |
 
 ## 8. Audio and music production (56)
