@@ -3,6 +3,7 @@
 
 mod arrows;
 mod audio;
+mod code;
 mod design;
 mod files;
 mod interface;
@@ -42,6 +43,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(video::icons());
     every.extend(audio::icons());
     every.extend(three_d::icons());
+    every.extend(code::icons());
     every
 }
 

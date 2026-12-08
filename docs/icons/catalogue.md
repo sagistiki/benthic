@@ -535,7 +535,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | git-merge | Merge a branch, or the "merged" status on a pull request | merge, join | a vertical line from a bottom dot to a top dot, with a second line curving in from a dot at the side | branch, git-pull-request |
 | git-pull-request | Pull requests list or "create pull request" | pull request, PR, merge request | two vertical lines: the left with a dot at each end, the right with a dot below and an arrow curving back toward the left line at the top | git-merge |
 | git-pull-request-closed | A closed, unmerged pull request | closed PR, rejected | the pull-request drawing with the right line ending in a small x instead of the arrow | git-pull-request |
-| git-pull-request-draft | A draft pull request | draft PR, WIP | the pull-request drawing with the right line dashed | git-pull-request |
+| git-pull-request-draft | A draft pull request | draft PR, WIP | the pull-request drawing with the right line dotted and no arrow | git-pull-request |
 | git-fork | Fork a repository, or the forks count | fork, copy repo | a Y shape with a dot at each of its three ends | branch |
 | git-compare | Compare two branches or commits | compare, range | two dots in opposite corners, each with a line and arrowhead pointing toward the other's side | diff |
 | git-graph | Show the commit graph or history | graph, history, log | a vertical line with three dots, and a branch curving off to a fourth dot on the right | branch, history |
@@ -549,8 +549,8 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | code-review | Start or submit a review on a pull request | review, comment on code | a speech bubble containing the angle brackets < > | chat, code |
 | pipeline | CI pipeline, GitHub Actions or build status | CI, pipeline, actions, workflow run | three circles joined by lines from left to right, the first two filled | flow |
 | rocket | Deploy, release or launch | deploy, launch, ship, release | a rocket pointing up and to the right, with a small flame |  |
-| package | Packages, dependencies or crates | package, dependency, crate, npm | a box with its top flaps closed and a tape stripe down the middle | container |
-| container | Containers or dev containers (Docker, Podman) | container, docker, image | a cube with three vertical ribs on its front face | package, cube |
+| package | Packages, dependencies or crates | package, dependency, crate, npm | the kit's cube with a tape line across its top face and down its right face | container |
+| container | Containers or dev containers (Docker, Podman) | container, docker, image | the kit's cube with two vertical ribs on each of its near faces | package, cube |
 | api | API section, endpoints, API keys page | API, endpoint, request | two small rounded boxes, with a right arrow above and a left arrow below between them | webhook |
 | webhook | Webhooks in settings or integrations | webhook, callback, hook | three dots joined by curved lines into a loose triangle | api |
 | remote | Remote connection status (SSH, remote dev) in an editor's status bar | remote, SSH, connect | two chevrons pointing at each other with a gap between them (> <) | terminal |
@@ -567,14 +567,14 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | symbol-class | Classes in an outline panel or an autocomplete list | class, struct, type | a small box at the top joined by an elbow line to two boxes below it | symbol-interface |
 | symbol-method | Methods and functions in an outline or autocomplete list | method, fn | a hexagon with a dot at its centre | function |
 | symbol-field | Fields and properties in an outline or autocomplete list | field, property, member | a tall pill with a short horizontal bar inside it | symbol-class |
-| symbol-interface | Interfaces and traits in an outline or autocomplete list | interface, trait, protocol | a ring at the end of a short line (a lollipop) | symbol-class |
+| symbol-interface | Interfaces and traits in an outline or autocomplete list | interface, trait, protocol | a lollipop: a short horizontal line ending in a ring | symbol-class |
 | symbol-enum | Enums in an outline or autocomplete list | enum, variants | two overlapping rounded squares, the front one holding three short lines | symbol-constant |
 | symbol-constant | Constants in an outline or autocomplete list | constant, const, static | three short horizontal lines (≡) between square brackets | symbol-enum |
 | inspect | Element picker in dev tools, or "inspect" in a preview | inspect, pick element, devtools | a dashed square with an arrow cursor at its lower right | cursor, select |
 | flame-graph | Profiler results or a performance trace | profiler, flame graph, performance | stacked horizontal bars, widest at the bottom, getting narrower and splitting toward the top | chart |
 | coverage | "Run with coverage" in a test explorer, coverage bars in the gutter | coverage, test coverage, lines covered | a page of three code lines, a thick bar along its left edge, the top two thirds filled | `flask` |
 | debug-continue | Continue (F5) in the debug toolbar | continue, resume | a short vertical bar, an outlined play triangle right after it | step-over, step-into, step-out |
-| notebook | Notebooks (.ipynb) and the kernel picker in an editor | notebook, jupyter, cells, kernel | a rounded page holding two stacked rounded cells, each with a short marker bar on its left | `code` |
+| notebook | Notebooks (.ipynb) and the kernel picker in an editor | notebook, jupyter, cells, kernel | a rounded page holding two stacked cells, each with a filled marker bar on its left | `code` |
 | lint | Linter status in the status bar, lint problems in a file | lint, linter, squiggle, problems | two short code lines, a wavy squiggle under the lower one | `warning` |
 | git-cherry-pick | Cherry-pick a commit onto the current branch | cherry pick, apply commit | two parallel vertical lines, a ring on the left one, a curved arrow carrying it to a ring on the right one | git-commit |
 | git-rebase | Rebase the current branch | rebase, replay, move branch | a vertical line, a branch of two rings lifted off its middle and set on its top by a curved arrow | git-merge |
