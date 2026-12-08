@@ -40,10 +40,14 @@ pub struct HexResponse {
     pub eyedropper: bool,
 }
 
-/// What it keeps while it is typed into: the words as typed (invalid ones stay, marked).
+/// What it keeps while it is typed into: the words as typed (invalid ones stay, marked), the
+/// colour it had when the typing began (Escape gives it back), and the colour a wrong entry
+/// was left against (it gives way when the colour changes from elsewhere).
 #[derive(Clone, Default)]
 struct Kept {
     buffer: Option<String>,
+    before: Option<Color32>,
+    against: Option<Color32>,
 }
 
 /// A hex as a colour: `#3E7DA0`, `3e7da0`, `#abc`; nothing for anything else.
@@ -149,7 +153,14 @@ impl<'a> HexField<'a> {
         let focused = response.has_focus();
         let before = *self.colour;
         let mut colour = before;
+        // A wrong entry gives way when the colour is changed from elsewhere (a swatch).
+        if !focused && kept.against.is_some_and(|c| c != before) {
+            kept.buffer = None;
+            kept.against = None;
+        }
         if focused {
+            kept.against = None;
+            let at_start = *kept.before.get_or_insert(before);
             ui.memory_mut(|m| {
                 m.set_focus_lock_filter(
                     id,
@@ -159,7 +170,13 @@ impl<'a> HexField<'a> {
                     },
                 )
             });
-            // Typing: hex digits and `#`, into what is typed (a fresh start on the first key).
+            // Copying gives the hex as shown.
+            if ui.input(|i| i.events.iter().any(|e| matches!(e, egui::Event::Copy))) {
+                let shown = kept.buffer.clone().unwrap_or_else(|| hex_of(before));
+                ui.ctx().copy_text(shown);
+            }
+            // Typing goes into what is typed (a fresh start on the first key); anything but a
+            // hex digit or `#` is kept too, so it is shown and marked.
             let typed: String = ui.input(|i| {
                 i.events
                     .iter()
@@ -169,36 +186,51 @@ impl<'a> HexField<'a> {
                     })
                     .collect()
             });
-            for c in typed.chars().filter(|c| c.is_ascii_hexdigit() || *c == '#') {
+            for c in typed.chars().filter(|c| !c.is_control()) {
                 let buffer = kept.buffer.get_or_insert_with(String::new);
                 if buffer.chars().count() < LONGEST {
-                    buffer.push(c.to_ascii_uppercase());
+                    buffer.extend(c.to_uppercase());
                 }
             }
             if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Backspace)) {
                 kept.buffer.get_or_insert_with(|| hex_of(colour)).pop();
             }
             if ui.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape)) {
+                // Escape gives back the colour it had when the typing began.
                 kept.buffer = None;
+                kept.before = None;
+                colour = at_start;
                 ui.memory_mut(|m| m.surrender_focus(id));
-            }
-            // A valid hex sets the colour as it is typed.
-            if let Some(c) = kept.buffer.as_deref().and_then(parse_hex) {
-                colour = c;
-            }
-            if ui.input(|i| i.key_pressed(Key::Enter)) {
-                ui.memory_mut(|m| m.surrender_focus(id));
-                if kept.buffer.as_deref().and_then(parse_hex).is_some() {
-                    kept.buffer = None;
+            } else {
+                // Six digits set the colour as they are typed; three only on Enter or on
+                // leaving (on the way to six they would flash another colour).
+                if let Some(b) = kept.buffer.as_deref()
+                    && b.trim().trim_start_matches('#').len() == 6
+                    && let Some(c) = parse_hex(b)
+                {
+                    colour = c;
+                }
+                if ui.input(|i| i.key_pressed(Key::Enter)) {
+                    ui.memory_mut(|m| m.surrender_focus(id));
+                    kept.before = None;
+                    if let Some(c) = kept.buffer.as_deref().and_then(parse_hex) {
+                        colour = c;
+                        kept.buffer = None;
+                    }
                 }
             }
-        } else if kept
-            .buffer
-            .as_deref()
-            .is_some_and(|b| parse_hex(b).is_some() || b.is_empty())
-        {
-            // Leaving it: a valid hex is the colour's own now; an invalid one stays, marked.
-            kept.buffer = None;
+        } else {
+            kept.before = None;
+            // Leaving it: a valid hex is the colour now; an invalid one stays, marked.
+            if let Some(c) = kept.buffer.as_deref().and_then(parse_hex) {
+                colour = c;
+                kept.buffer = None;
+            } else if kept.buffer.as_deref().is_some_and(str::is_empty) {
+                kept.buffer = None;
+            }
+            if kept.buffer.is_some() && kept.against.is_none() {
+                kept.against = Some(colour);
+            }
         }
         if colour != before {
             *self.colour = colour;
@@ -253,8 +285,24 @@ impl<'a> HexField<'a> {
             } else {
                 from_start(WORDS_AT)
             };
+            // The words' room: to the eyedropper (or 10 from the end); cut there, and the check
+            // told.
+            let room =
+                (field.width() - WORDS_AT - if dropper.is_some() { 2.0 } else { 10.0 }).max(0.0);
+            let words = if rtl {
+                Rect::from_x_y_ranges(
+                    from_start(WORDS_AT) - room..=from_start(WORDS_AT),
+                    rect.y_range(),
+                )
+            } else {
+                Rect::from_x_y_ranges(
+                    from_start(WORDS_AT)..=from_start(WORDS_AT) + room,
+                    rect.y_range(),
+                )
+            };
+            let painter = ui.painter().with_clip_rect(words.intersect(ui.clip_rect()));
             for (dx, galley) in line.runs.iter().filter(|(_, g)| g.num_vertices > 0) {
-                ui.painter().galley(pos2(x + dx, top), galley.clone(), ink);
+                painter.galley(pos2(x + dx, top), galley.clone(), ink);
             }
             crate::record::line(
                 ui.ctx(),
@@ -264,7 +312,7 @@ impl<'a> HexField<'a> {
                 Some(t.well),
                 13.0,
                 false,
-                line.width,
+                room,
             );
             if focused {
                 let cx = x + line.width + 1.5;

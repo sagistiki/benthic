@@ -14,10 +14,13 @@ use crate::shape::{Softness, outline};
 use crate::text::{SetLine, TextStyle, install_fonts, set_line};
 use crate::theme::Look;
 
-/// The sizes of a toggle: a switch 36×22, 46×28, 56×34; a checkbox or radio 18, 22, 26.
+/// The sizes of a toggle: a switch 36×22, 40×24 (the inspector's), 46×28, 56×34; a checkbox or
+/// radio 18, 20, 22, 26.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
 pub enum ToggleSize {
     Small,
+    /// The inspector's (row 37): a switch 40×24.
+    Compact,
     #[default]
     Regular,
     Large,
@@ -27,6 +30,7 @@ impl ToggleSize {
     fn switch(self) -> Vec2 {
         match self {
             Self::Small => vec2(36.0, 22.0),
+            Self::Compact => vec2(40.0, 24.0),
             Self::Regular => vec2(46.0, 28.0),
             Self::Large => vec2(56.0, 34.0),
         }
@@ -34,6 +38,7 @@ impl ToggleSize {
     fn side(self) -> f32 {
         match self {
             Self::Small => 18.0,
+            Self::Compact => 20.0,
             Self::Regular => 22.0,
             Self::Large => 26.0,
         }

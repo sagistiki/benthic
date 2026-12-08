@@ -1566,7 +1566,8 @@ fn window_page(ui: &mut Ui, look: &Look) {
     use photophore::palette::mix;
     use photophore::text::HexField;
     use photophore::widgets::{
-        Button, ButtonRole, ControlSize, IconButton, Segmented, Slider, Swatches, Toggle,
+        Button, ButtonRole, ControlSize, IconButton, Segmented, SegmentedSize, Slider, Swatches,
+        Toggle, ToggleSize,
     };
     let t = look.tokens;
     let rtl = look.rtl;
@@ -1793,7 +1794,9 @@ fn window_page(ui: &mut Ui, look: &Look) {
                     .show(ui);
             })
             .section(say("Colour", "צבע"), |ui| {
-                // A swatch sets the colour; a hex typed chooses its swatch, or none.
+                // A swatch sets the colour; a hex typed chooses its swatch, or none. (The field
+                // 36 under the swatches' top, as the board.)
+                ui.spacing_mut().item_spacing.y = 0.0;
                 if ui
                     .add(Swatches::new(swatch, &LIGHT_PALETTE).names(&names))
                     .changed()
@@ -1822,7 +1825,7 @@ fn window_page(ui: &mut Ui, look: &Look) {
                     .align(Align::Center)
                     .add(
                         Slider::new(level, 0.0..=1.0)
-                            .length(196.0)
+                            .length(198.0)
                             .label(say("Intensity", "עוצמה")),
                     )
                     .add(Spacer::grow())
@@ -1830,11 +1833,51 @@ fn window_page(ui: &mut Ui, look: &Look) {
                     .show(ui);
             })
             .section(say("Behaviour", "התנהגות"), |ui| {
-                ui.spacing_mut().item_spacing.y = 12.0;
-                ui.add(Toggle::new(sync).label(say("Sync to the music", "סנכרון למוזיקה")));
-                ui.add(Toggle::new(strobe).label(say("Strobe", "הבהוב")));
+                // As the board: the words at the start and a switch (40×24) at the end, rows 36
+                // apart; the choice across the whole width, 34 high, 72 under the top.
+                ui.spacing_mut().item_spacing.y = 0.0;
+                let w = ui.available_width();
+                // (The rows' places set here: 28 high, 36 apart, the choice 72 under the top.)
+                let (all, _) = ui.allocate_exact_size(egui::vec2(w, 72.0), Sense::hover());
+                // (In a Ui of their own: egui's `put` moves its Ui's cursor to what it put.)
+                let mut rows = ui.new_child(UiBuilder::new().max_rect(all));
+                for (i, (on, label)) in [
+                    (sync, say("Sync to the music", "סנכרון למוזיקה")),
+                    (strobe, say("Strobe", "הבהוב")),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let row = Rect::from_min_size(
+                        all.min + egui::vec2(0.0, i as f32 * 36.0),
+                        egui::vec2(w, 28.0),
+                    );
+                    let end = if rtl {
+                        row.left() + 20.0
+                    } else {
+                        row.right() - 20.0
+                    };
+                    rows.put(
+                        Rect::from_center_size(pos2(end, row.center().y), egui::vec2(40.0, 24.0)),
+                        Toggle::new(on).size(ToggleSize::Compact).name(label),
+                    );
+                    let words = if rtl {
+                        Rect::from_x_y_ranges(row.left() + 48.0..=row.right(), row.y_range())
+                    } else {
+                        Rect::from_x_y_ranges(row.left()..=row.right() - 48.0, row.y_range())
+                    };
+                    let layout = if rtl {
+                        egui::Layout::right_to_left(egui::Align::Center)
+                    } else {
+                        egui::Layout::left_to_right(egui::Align::Center)
+                    };
+                    rows.new_child(UiBuilder::new().max_rect(words).layout(layout))
+                        .add(Text::new(label));
+                }
                 ui.add(
                     Segmented::new(gradient)
+                        .size(SegmentedSize::Compact)
+                        .width(w)
                         .item(0, say("Mesh", "רשת"))
                         .item(1, say("Linear", "ליניארי"))
                         .item(2, say("Aurora", "זוהר")),

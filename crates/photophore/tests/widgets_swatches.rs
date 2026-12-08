@@ -1,7 +1,7 @@
 //! Swatches (row 37's colour section): the palette as discs spread over the width; the chosen
 //! one smaller in a ring in the accent with a clear gap between. A radio group.
 
-use egui::accesskit::Role;
+use egui::accesskit::{Role, Toggled};
 use egui::{Color32, Event, Key, Modifiers, PointerButton, Pos2, Rect, Ui, UiBuilder, pos2, vec2};
 use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, SnapshotResults};
@@ -108,8 +108,15 @@ fn a_click_chooses_a_colour() {
     click_at(&mut h, at);
     assert_eq!(h.state().chosen, 4);
     assert_eq!(h.state().changed, 1);
-    assert_eq!(swatch(&h, 4).accesskit_node().is_selected(), Some(true));
-    assert_eq!(swatch(&h, 0).accesskit_node().is_selected(), Some(false));
+    // A radio button is checked (AccessKit's toggled), as the kit's Radio.
+    assert_eq!(
+        swatch(&h, 4).accesskit_node().toggled(),
+        Some(Toggled::True)
+    );
+    assert_eq!(
+        swatch(&h, 0).accesskit_node().toggled(),
+        Some(Toggled::False)
+    );
 }
 
 #[test]
@@ -202,7 +209,14 @@ fn the_chosen_one_has_a_ring() {
 #[test]
 fn swatches_fit() {
     // One colour, twenty, in a narrow panel: never one over another, all inside.
-    for (count, width) in [(1, 276.0), (20, 276.0), (8, 120.0), (20, 120.0)] {
+    for (count, width) in [
+        (1, 276.0),
+        (10, 244.0),
+        (20, 244.0),
+        (20, 276.0),
+        (8, 120.0),
+        (20, 120.0),
+    ] {
         let mut h = swatches(Theme::default(), count, width);
         h.run();
         let rects: Vec<Rect> = (0..count).map(|i| swatch(&h, i).rect()).collect();
@@ -212,6 +226,10 @@ fn swatches_fit() {
             assert!(
                 area.expand(0.5).contains_rect(*a),
                 "{count} in {width}: {a:?} inside"
+            );
+            assert!(
+                a.width() >= 23.99 && a.height() >= 23.99,
+                "{count} in {width}: a target of 24: {a:?}"
             );
             for b in rects.iter().skip(i + 1) {
                 let both = a.intersect(*b);
@@ -280,8 +298,8 @@ fn none_is_chosen_past_the_palette() {
     h.run();
     for i in 0..8 {
         assert_eq!(
-            swatch(&h, i).accesskit_node().is_selected(),
-            Some(false),
+            swatch(&h, i).accesskit_node().toggled(),
+            Some(Toggled::False),
             "{i}"
         );
     }

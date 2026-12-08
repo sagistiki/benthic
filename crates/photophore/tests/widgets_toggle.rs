@@ -162,6 +162,8 @@ fn the_sizes() {
     for (size, w, h, side) in [
         // (What is drawn is 22 high at the smallest; what takes a click is never under 24.)
         (ToggleSize::Small, 36.0, 24.0, 24.0),
+        // (The inspector's switch, row 37's board.)
+        (ToggleSize::Compact, 40.0, 24.0, 24.0),
         (ToggleSize::Regular, 46.0, 28.0, 24.0),
         (ToggleSize::Large, 56.0, 34.0, 26.0),
     ] {

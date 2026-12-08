@@ -149,9 +149,11 @@ fn hex_of_any_kind() {
                     Color32::from_rgb(0x3e, 0x7d, 0xa0),
                     "{typed:?} keeps the colour"
                 );
-                if typed == "#12" {
+                if !typed.is_empty() {
                     assert!(marked(&h), "{typed:?} is marked");
-                    assert_eq!(value(&h), "#12", "shown as typed");
+                }
+                if typed == "#12" || typed == "zz" {
+                    assert_eq!(value(&h), typed.to_uppercase(), "shown as typed");
                 }
             }
         }
@@ -227,4 +229,94 @@ fn hex_fields_look_like_this() {
     h.event(Event::PointerGone);
     h.run();
     results.add(h.try_snapshot("hex_day_rtl_wrong"));
+}
+
+// ---- After the review of 4c ----
+
+fn type_keys(h: &mut Harness<'static, S>, keys: &str) {
+    for c in keys.chars() {
+        h.event(Event::Text(c.to_string()));
+        h.run();
+    }
+}
+
+#[test]
+fn typing_key_by_key_never_passes_through_a_short_hex() {
+    // Typing #EE6055 a key at a time: the colour stays until six digits are there (a light must
+    // not flash #EE6 on the way), and Backspace does not pass through three digits either.
+    let start = Color32::from_rgb(0x3e, 0x7d, 0xa0);
+    let mut h = field(Theme::default(), false);
+    h.run();
+    click_at(&mut h, AREA.center());
+    type_keys(&mut h, "#EE6");
+    assert_eq!(
+        h.state().colour,
+        start,
+        "three digits are not set while typing"
+    );
+    type_keys(&mut h, "055");
+    assert_eq!(
+        h.state().colour,
+        Color32::from_rgb(0xee, 0x60, 0x55),
+        "six are"
+    );
+    for _ in 0..3 {
+        press_key(&mut h, Key::Backspace);
+    }
+    assert_eq!(
+        h.state().colour,
+        Color32::from_rgb(0xee, 0x60, 0x55),
+        "nor on the way back"
+    );
+    // Three digits are set on Enter.
+    press_key(&mut h, Key::Enter);
+    assert_eq!(h.state().colour, Color32::from_rgb(0xee, 0xee, 0x66));
+}
+
+#[test]
+fn escape_gives_back_the_colour_before() {
+    let mut h = field(Theme::default(), false);
+    h.run();
+    type_in(&mut h, "#ee6055");
+    assert_eq!(
+        h.state().colour,
+        Color32::from_rgb(0xee, 0x60, 0x55),
+        "set as typed"
+    );
+    press_key(&mut h, Key::Escape);
+    assert_eq!(
+        h.state().colour,
+        Color32::from_rgb(0x3e, 0x7d, 0xa0),
+        "given back"
+    );
+    assert_eq!(value(&h), "#3E7DA0");
+}
+
+#[test]
+fn a_wrong_entry_gives_way_to_a_colour_from_elsewhere() {
+    let mut h = field(Theme::default(), false);
+    h.run();
+    type_in(&mut h, "#12");
+    press_key(&mut h, Key::Enter);
+    assert!(marked(&h));
+    h.state_mut().colour = Color32::from_rgb(0xee, 0x60, 0x55);
+    h.run();
+    assert_eq!(value(&h), "#EE6055");
+    assert!(!marked(&h));
+}
+
+#[test]
+fn the_hex_is_copied() {
+    let mut h = field(Theme::default(), false);
+    h.run();
+    click_at(&mut h, AREA.center());
+    h.event(Event::Copy);
+    h.step();
+    let copied = h
+        .output()
+        .platform_output
+        .commands
+        .iter()
+        .any(|c| matches!(c, egui::OutputCommand::CopyText(t) if t == "#3E7DA0"));
+    assert!(copied, "{:?}", h.output().platform_output.commands);
 }

@@ -39,7 +39,8 @@ impl<'a> Swatches<'a> {
     fn per_row(&self, width: f32) -> (usize, f32) {
         let n = self.colours.len().max(1);
         let room = (width - DISC - 2.0).max(0.0);
-        let fit = (room / RING).floor() as usize + 1;
+        // (A ring apart and 2 more, so the end swatches' share of the row is 24 too.)
+        let fit = (room / (RING + 2.0)).floor() as usize + 1;
         let k = n.min(fit).max(1);
         let step = if k > 1 { room / (k - 1) as f32 } else { 0.0 };
         (k, step)
@@ -80,7 +81,11 @@ impl Widget for Swatches<'_> {
             } else {
                 rect.left() + along
             };
-            pos2(x, rect.top() + RING / 2.0 + row as f32 * (RING + ROW_GAP))
+            // (The board's 11 under the top: the ring reaches 1 above it.)
+            pos2(
+                x,
+                rect.top() + DISC / 2.0 + 1.0 + row as f32 * (RING + ROW_GAP),
+            )
         };
         // (An index past the palette: none chosen, as for a colour typed that is none of it.)
         let current = (*self.chosen < n).then_some(*self.chosen);
@@ -107,7 +112,7 @@ impl Widget for Swatches<'_> {
             } else {
                 (rect.left() + from, rect.left() + to)
             };
-            let top = centre(i).y - RING / 2.0;
+            let top = rect.top() + (i / k) as f32 * (RING + ROW_GAP);
             let hit = Rect::from_x_y_ranges(left..=right, top..=top + RING);
             let (response, state) = control_with(ui, id.with(i), hit, true, sense);
             if response.hovered() {
@@ -161,10 +166,6 @@ impl Widget for Swatches<'_> {
             response.widget_info(|| {
                 WidgetInfo::selected(egui::Role::RadioButton, true, on, name.clone())
             });
-            ui.ctx().accesskit_node_builder(response.id, |node| {
-                node.clear_toggled();
-                node.set_selected(on);
-            });
             // The ring comes in on the spring (at once with reduced motion); a hovered disc
             // grows a touch.
             let k_on = spring(
@@ -206,8 +207,8 @@ mod tests {
         let mut chosen = 0;
         let s = Swatches::new(&mut chosen, &colours);
         let (k, step) = s.per_row(276.0);
-        assert_eq!(k, 11);
-        assert!(step >= RING);
+        assert_eq!(k, 10);
+        assert!(step >= RING + 2.0);
         let (k, _) = s.per_row(10.0);
         assert_eq!(k, 1);
     }

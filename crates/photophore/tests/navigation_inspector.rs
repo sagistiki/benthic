@@ -3,7 +3,7 @@
 
 use egui::accesskit::Role;
 use egui::{Event, Key, Modifiers, Rect, Ui, UiBuilder, pos2, vec2};
-use egui_kittest::kittest::Queryable;
+use egui_kittest::kittest::{NodeT, Queryable};
 use egui_kittest::{Harness, SnapshotResults};
 use photophore::navigation::Inspector;
 use photophore::text::{NumberField, Text};
@@ -218,4 +218,131 @@ fn inspectors_look_like_this() {
         results.extend_harness(&mut h);
     }
     results.unwrap();
+}
+
+// ---- After the review of 4c ----
+
+#[test]
+fn a_chevron_says_if_its_section_is_open() {
+    let mut h = panel(Theme::default());
+    h.run();
+    let expanded = |h: &Harness<'_, S>| {
+        h.get_by_role_and_label(Role::Button, "Behaviour")
+            .accesskit_node()
+            .data()
+            .is_expanded()
+    };
+    assert_eq!(expanded(&h), Some(true));
+    press(&mut h, "Behaviour");
+    assert_eq!(expanded(&h), Some(false));
+}
+
+#[test]
+fn the_chevrons_and_more_are_where_the_board_has_them() {
+    // The chevron's middle 23 in from the end, the "more" button's 24; a target of 24 or more.
+    let mut h = panel(Theme::default());
+    h.run();
+    let chevron = h.get_by_role_and_label(Role::Button, "Position").rect();
+    assert!(
+        (chevron.center().x - (PANEL.right() - 23.0)).abs() < 1.0,
+        "{chevron:?}"
+    );
+    assert!(chevron.width() >= 24.0 && chevron.height() >= 24.0);
+    let mut h = long(Theme::default(), true);
+    h.run();
+    let more = h.get_by_role_and_label(Role::Button, "More").rect();
+    assert!(
+        (more.center().x - (PANEL.right() - 24.0)).abs() < 1.0,
+        "{more:?}"
+    );
+}
+
+struct L {
+    with_position: bool,
+}
+
+fn long(theme: Theme, with_position: bool) -> Harness<'static, L> {
+    Harness::builder()
+        .with_size(vec2(600.0, 600.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            move |ui: &mut Ui, l: &mut L| {
+                photophore::install(ui.ctx(), theme);
+                let mut child = ui.new_child(UiBuilder::new().max_rect(PANEL));
+                let mut inspector = Inspector::new("long")
+                    .head(
+                        "spotlight",
+                        "A light with a name far too long for the panel it is in",
+                        "Moving head",
+                    )
+                    .more("More");
+                if l.with_position {
+                    inspector = inspector.section("Position", |ui| {
+                        ui.add(Button::secondary("Here"));
+                    });
+                }
+                inspector
+                    .section(
+                        "A section title far too long to fit beside its chevron",
+                        |ui| {
+                            ui.add(Button::secondary("Inside"));
+                        },
+                    )
+                    .show(&mut child);
+            },
+            L { with_position },
+        )
+}
+
+#[test]
+fn long_titles_are_cut_and_told() {
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let mut h = long(Theme::default().direction(direction), true);
+        h.run();
+        photophore::record::start(&h.ctx);
+        h.run();
+        let lines = photophore::record::take(&h.ctx);
+        for start in ["A light with", "A section title"] {
+            let line = lines
+                .iter()
+                .find(|l| l.text.starts_with(start))
+                .unwrap_or_else(|| panic!("{start} recorded"));
+            assert!(line.cut > 0.0, "{direction:?}: {start} is cut");
+        }
+        // The words stop before the buttons at the end.
+        let more = h.get_by_role_and_label(Role::Button, "More").rect();
+        let title = h
+            .get_by_role_and_label(
+                Role::Label,
+                "A light with a name far too long for the panel it is in",
+            )
+            .rect();
+        assert!(
+            title.intersect(more).width() <= 0.0 || !title.intersects(more),
+            "{direction:?}: {title:?} under {more:?}"
+        );
+    }
+}
+
+#[test]
+fn folds_stay_with_their_section() {
+    // A section that comes and goes before another does not move the other's fold to it.
+    let mut h = long(Theme::default(), true);
+    h.run();
+    h.get_by_role_and_label(
+        Role::Button,
+        "A section title far too long to fit beside its chevron",
+    )
+    .click();
+    h.run();
+    assert!(h.query_by_label("Inside").is_none(), "folded");
+    assert!(h.query_by_label("Here").is_some());
+    h.state_mut().with_position = false;
+    h.run();
+    assert!(h.query_by_label("Inside").is_none(), "still folded");
+    h.state_mut().with_position = true;
+    h.run();
+    assert!(h.query_by_label("Here").is_some(), "Position still open");
+    assert!(h.query_by_label("Inside").is_none());
 }

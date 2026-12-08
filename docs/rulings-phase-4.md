@@ -45,13 +45,17 @@ Decisions made while building, each with what it costs if wrong, and the review'
 ## 4c: the inspector, swatches, the hex field (8.12)
 
 - Task 2: Ruling: each swatch is pressed in its share of the row (halfway to its neighbours, the ends to the edges), so targets are 24 high and meet: the kit's check asks 24 × 24 and gaps on the scale, and discs 20 spread evenly leave neither — the discs stand where the board has them.
+- Task 2: Ruling: a row holds swatches at least 26 apart (a ring and 2), so the end ones' share is 24 too; the row's middle is 11 under its top, as the board (the ring reaches 1 above it) — a full row holds one fewer than rings would allow.
 - Task 2: Ruling: swatches that do not fit one row (a ring apart at the least) go on in rows 8 apart — the board shows one row.
 - Task 2: Ruling: an index past the palette chooses none (a colour typed that is none of it); Tab then lands on the first — an app must pass such an index itself.
 - Task 2: Ruling: the ring comes in on the spring (at once with reduced motion), a hovered disc grows a touch — the board is still.
 - Task 3: Ruling: `HexField::eyedropper(label)` takes the button's words from the app (the plan said a bool; every word is the app's), and `show(ui)` gives a `HexResponse` saying it was pressed; `Widget` still works without it — none.
-- Task 3: Ruling: a valid hex sets the colour as it is typed; an invalid one is marked once the field is left (or Enter pressed), not while typing; Escape gives the colour's own hex back; more than 16 letters are not kept — a typed `#12` stays in the field, marked, until changed.
+- Task 3: Ruling: six digits set the colour as they are typed, three only on Enter or on leaving (changed after the review: on the way to six they flashed another colour); an invalid entry is marked once the field is left (or Enter pressed), and gives way when the colour changes from elsewhere; Escape gives back the colour the typing began from; more than 16 letters are not kept — none.
 - Task 3: Ruling: the hex reads left to right in Hebrew too, after the disc from the right — none.
 - Task 4: Ruling: the gallery's eyedropper takes the accent (the gallery has no screen to pick from); the intensity's value beside its bar is the gallery's (the kit's Slider shows none) — none.
+- Task 1: Ruling: `Inspector::more(label)` names the "more" button and `InspectorResponse::more` says it was pressed (the plan had `.more(|ui| ..)`); what it opens is the app's (a menu with `dropdown`) — none.
+- Task 4: Ruling: the board's switch (40×24) is a new size of the kit's, `ToggleSize::Compact`, used for the inspector's switches; the Behaviour rows are the gallery's (words at the start, the switch at the end, 36 apart, the choice across the width at 72), as the board — none.
+- Task 2: Ruling (open for Sagi): the swatches' ring comes in on the spring and a hovered disc grows a touch; the board is still — one line each to take out.
 - Found while building: Segmented lost the focus after one arrow (the item moved to was sensed without focus later in the frame) — fixed, with `the_focus_goes_with_the_arrows`; Swatches share the fix.
 
 ## 4d: charts and number tiles (8.12, built in a session of its own, branch `charts-4d`)
@@ -89,3 +93,20 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Very large magnitudes (around 1e38) overflow the scale to infinity and the chart lies flat (nothing NaN drawn): the scale in f64.
 - `BarChart` has no `.colour(n)` (it always takes the accent); `labels` takes `&[&str]`, so an app holding `Vec<String>` makes a `Vec<&str>`; the tile has no group name and its trend is not read.
 - `series_are_told_apart` checks the first four series at 0.08 (the code skips below 0.1); the check test (`photophore-check/tests/charts.rs`) does not hover, so the tooltip's words are checked only by the unit tests; `common::bad_points` looks for NaN, not infinity.
+
+### Fixed after the review of 4c
+
+- Typing a hex a key at a time set a three-digit colour on the way to six (a light flashed #33EE77), and Escape could not undo: six digits live, three on Enter or leaving, Escape gives back the colour from before (`typing_key_by_key_never_passes_through_a_short_hex`, `escape_gives_back_the_colour_before`).
+- A wrong entry stayed after the colour changed elsewhere: it gives way (`a_wrong_entry_gives_way_to_a_colour_from_elsewhere`).
+- Screen readers heard no swatch chosen (selected instead of a radio's checked): checked, as the kit's Radio (`a_click_chooses_a_colour`).
+- The chevrons did not say whether a section was open: expanded or not (`a_chevron_says_if_its_section_is_open`).
+- The end swatches of a full row were under 24 (`swatches_fit`, ten and twenty in 244).
+- Long titles ran under the buttons and the check was not told: cut before them and recorded (`long_titles_are_cut_and_told`).
+- Minors fixed too: a section's fold, height and widgets' ids are kept by its title, so sections that come and go move nothing (`folds_stay_with_their_section`); the chevron 13 at 23 in and "more" 16 at 24 in, as the board (`the_chevrons_and_more_are_where_the_board_has_them`); anything typed that is not a hex is shown and marked (`zz`); Cmd+C copies the hex (`the_hex_is_copied`); a long entry is cut at the eyedropper and the check told; the gallery's Behaviour, Colour and Intensity sections as the board (switches 40×24 at the end, rows 36 apart, the choice 34 high across the width, the hex field 36 under the swatches, the bar 198).
+
+### Deferred minors (4c)
+
+- Folding is not a glide shut: the content goes at once and the room springs closed (opening is revealed through the clip).
+- The hex field has no caret, selection or Cmd+A; the first key replaces the hex but a first Backspace edits it; `##abc` is accepted and `#RRGGBBAA` is not.
+- A hex field without `.label()` is a text input with no name.
+- Swatches: no radio group around them with a name; Up and Down do not move between rows; the focus ring (15) reaches the neighbours at the closest spacing.

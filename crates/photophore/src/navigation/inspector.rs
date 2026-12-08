@@ -10,8 +10,9 @@ use egui::{
 };
 
 use crate::palette::{contrast, mix};
-use crate::text::paint_line;
-use crate::widgets::{ButtonRole, ControlSize, IconButton};
+use crate::text::paint_line_in;
+use crate::theme::Look;
+use crate::widgets::{control, focus_ring};
 
 /// In from either side; the head's top; the tile; a section's title row; after a section.
 const PAD: f32 = 16.0;
@@ -19,6 +20,56 @@ const HEAD_TOP: f32 = 14.0;
 const TILE: f32 = 32.0;
 const TITLE_ROW: f32 = 34.0;
 const AFTER: f32 = 12.0;
+/// The chevron's middle from the end and its icon; the "more" button's; their targets.
+const CHEVRON_AT: f32 = 23.0;
+const CHEVRON: f32 = 13.0;
+const MORE_AT: f32 = 24.0;
+const MORE: f32 = 16.0;
+const TARGET: f32 = 30.0;
+
+/// A quiet icon button of the inspector, at the board's icon size: a wash under the pointer,
+/// the icon muted (the text's ink under the pointer), the kit's focus ring.
+#[allow(clippy::too_many_arguments)]
+fn quiet_icon(
+    ui: &mut Ui,
+    look: &Look,
+    quiet: Color32,
+    id: Id,
+    centre: egui::Pos2,
+    icon: &str,
+    size: f32,
+    label: &str,
+    expanded: Option<bool>,
+) -> Response {
+    let t = look.tokens;
+    let rect = Rect::from_center_size(centre, Vec2::splat(TARGET));
+    let (response, state) = control(ui, id, rect, true);
+    if ui.is_rect_visible(rect) {
+        if state.hover > 0.01 {
+            ui.painter().add(Shape::convex_polygon(
+                crate::shape::outline(rect, 9.0, look.softness),
+                mix(t.bg, t.text, 0.07 * state.hover),
+                Stroke::NONE,
+            ));
+        }
+        crate::icon::Icon::new(icon).paint_on(
+            ui.painter(),
+            Rect::from_center_size(centre, Vec2::splat(size)),
+            mix(quiet, t.text, state.hover),
+            look.rtl,
+        );
+        if state.focus {
+            focus_ring(ui, look, rect.shrink(3.5), 5.5);
+        }
+    }
+    let label = label.to_owned();
+    response.widget_info(|| WidgetInfo::labeled(egui::Role::Button, true, label.clone()));
+    if let Some(open) = expanded {
+        ui.ctx()
+            .accesskit_node_builder(response.id, |node| node.set_expanded(open));
+    }
+    response
+}
 
 type Body<'a> = Box<dyn FnOnce(&mut Ui) + 'a>;
 
@@ -116,15 +167,23 @@ impl<'a> Inspector<'a> {
             k += 0.05;
             quiet = mix(t.muted, t.text, k);
         }
+        // Words from the start, cut where their room ends (and the check told so).
         let words = |ui: &Ui,
                      at: egui::Pos2,
                      text: &str,
                      size: f32,
                      weight: u16,
                      ink: Color32,
-                     salt: (&str, usize)| {
-            let drawn = paint_line(
-                &painter,
+                     room: f32,
+                     salt: (&str, &str)| {
+            let room = room.max(0.0);
+            let span = if rtl {
+                Rect::from_x_y_ranges(at.x - room..=at.x, area.y_range())
+            } else {
+                Rect::from_x_y_ranges(at.x..=at.x + room, area.y_range())
+            };
+            let drawn = paint_line_in(
+                &painter.with_clip_rect(span.intersect(painter.clip_rect())),
                 at,
                 start_anchor,
                 text,
@@ -132,7 +191,9 @@ impl<'a> Inspector<'a> {
                 weight,
                 ink,
                 Some(ground),
-            );
+                room,
+            )
+            .intersect(span);
             let text = text.to_owned();
             ui.interact(drawn, id.with(salt), Sense::hover())
                 .widget_info(|| WidgetInfo::labeled(egui::Role::Label, true, text.clone()));
@@ -162,6 +223,14 @@ impl<'a> Inspector<'a> {
                 mark,
             );
             let after = PAD + TILE + 10.0;
+            // (The words end before the "more" button, or 16 from the end.)
+            let room = area.width()
+                - after
+                - if self.more.is_some() {
+                    MORE_AT + TARGET / 2.0 + 4.0
+                } else {
+                    PAD
+                };
             words(
                 ui,
                 pos2(x(after), y + 8.0),
@@ -169,7 +238,8 @@ impl<'a> Inspector<'a> {
                 14.5,
                 700,
                 t.text,
-                ("title", 0),
+                room,
+                ("title", ""),
             );
             words(
                 ui,
@@ -178,33 +248,33 @@ impl<'a> Inspector<'a> {
                 11.5,
                 400,
                 quiet,
-                ("detail", 0),
+                room,
+                ("detail", ""),
             );
             if let Some(label) = self.more {
-                let side = ControlSize::Small.height();
-                let centre = pos2(
-                    if rtl {
-                        area.left() + PAD + side / 2.0
-                    } else {
-                        area.right() - PAD - side / 2.0
-                    },
-                    y + TILE / 2.0,
-                );
-                more = ui
-                    .put(
-                        Rect::from_center_size(centre, Vec2::splat(side)),
-                        IconButton::new("more", label)
-                            .size(ControlSize::Small)
-                            .role(ButtonRole::Quiet),
-                    )
-                    .clicked();
+                let centre = pos2(x(area.width() - MORE_AT), y + TILE / 2.0);
+                more = quiet_icon(
+                    ui,
+                    &look,
+                    quiet,
+                    id.with("photophore-more"),
+                    centre,
+                    "more",
+                    MORE,
+                    label,
+                    None,
+                )
+                .clicked();
             }
             y += TILE + HEAD_TOP;
         }
 
         // ---- The sections ----
         let travel = look.character.travel();
-        for (i, section) in self.sections.into_iter().enumerate() {
+        for section in self.sections {
+            // (Its fold, its height and its widgets' ids are kept by its title, so a section
+            // that comes and goes before it moves nothing of its.)
+            let key = section.title;
             painter.line_segment(
                 [pos2(area.left(), y), pos2(area.right(), y)],
                 Stroke::new(1.0, t.line.gamma_multiply(0.8)),
@@ -216,51 +286,45 @@ impl<'a> Inspector<'a> {
                 12.0,
                 700,
                 t.text,
-                ("section", i),
+                area.width() - PAD - CHEVRON_AT - TARGET / 2.0 - 4.0,
+                ("section", key),
             );
-            // Open or folded, kept by the section's place; its chevron changes it.
-            let open_id = id.with(("photophore-open", i));
+            // Open or folded; its chevron changes it.
+            let open_id = id.with(("photophore-open", key));
             let mut open = ui
                 .ctx()
                 .data(|d| d.get_temp(open_id))
                 .unwrap_or(section.open);
-            let side = ControlSize::Small.height();
-            let centre = pos2(
-                if rtl {
-                    area.left() + PAD + side / 2.0 - 8.0
+            let centre = pos2(x(area.width() - CHEVRON_AT), y + 18.0);
+            if quiet_icon(
+                ui,
+                &look,
+                quiet,
+                id.with(("photophore-chevron", key)),
+                centre,
+                if open {
+                    "chevron-down"
                 } else {
-                    area.right() - PAD - side / 2.0 + 8.0
+                    "chevron-right"
                 },
-                y + 18.0,
-            );
-            if ui
-                .put(
-                    Rect::from_center_size(centre, Vec2::splat(side)),
-                    IconButton::new(
-                        if open {
-                            "chevron-down"
-                        } else {
-                            "chevron-right"
-                        },
-                        section.title,
-                    )
-                    .size(ControlSize::Small)
-                    .role(ButtonRole::Quiet),
-                )
-                .clicked()
+                CHEVRON,
+                section.title,
+                Some(open),
+            )
+            .clicked()
             {
                 open = !open;
             }
             ui.ctx().data_mut(|d| d.insert_temp(open_id, open));
             // The content's height last time; the room it takes glides there (or to nothing).
-            let tall_id = id.with(("photophore-tall", i));
+            let tall_id = id.with(("photophore-tall", key));
             let known: Option<f32> = ui.ctx().data(|d| d.get_temp(tall_id));
             let tall = known.unwrap_or(0.0);
             // (Not yet measured, a section shows as it is: it does not grow open on its first frame.)
             let mut room = match known {
                 Some(tall) => crate::motion::spring(
                     ui,
-                    id.with(("photophore-room", i)),
+                    id.with(("photophore-room", key)),
                     if open { tall } else { 0.0 },
                     travel,
                 )
@@ -281,7 +345,7 @@ impl<'a> Inspector<'a> {
                 };
                 let mut body = ui.new_child(
                     UiBuilder::new()
-                        .id_salt(("photophore-section", i))
+                        .scope_id(id.with(("photophore-section", key)))
                         .max_rect(inner)
                         .layout(layout),
                 );
