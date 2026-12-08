@@ -68,8 +68,7 @@ fn bars(theme: Theme) -> Harness<'static, B> {
 }
 
 fn bar(h: &Harness<'_, B>, day: usize) -> Rect {
-    let label = format!("{}, {}", DAYS[day], grouped(PLAYS[day]));
-    h.get_by_role_and_label(Role::Image, &label).rect()
+    h.get_by_role_and_label(Role::Image, DAYS[day]).rect()
 }
 
 fn hover(h: &mut Harness<'_, impl Sized>, at: egui::Pos2) {
@@ -186,6 +185,88 @@ fn odd_values_draw_nothing_wrong() {
 }
 
 #[test]
+fn a_missing_value_is_not_written() {
+    for v in [f32::NAN, f32::INFINITY] {
+        let mut h = bars(Theme::default());
+        h.state_mut().values = vec![v, 1000.0];
+        h.state_mut().labels = vec!["a", "b"];
+        h.run();
+        assert_eq!(
+            h.query_all_by_role(Role::Image).count(),
+            1,
+            "only the bar with a value is read"
+        );
+        // The pointer over the missing bar's slot.
+        let slot = (AREA.width() - 32.0) / 2.0;
+        hover(
+            &mut h,
+            pos2(AREA.left() + 16.0 + slot / 2.0, AREA.top() + 150.0),
+        );
+        photophore::record::start(&h.ctx);
+        h.run();
+        let lines = photophore::record::take(&h.ctx);
+        assert!(
+            lines
+                .iter()
+                .all(|l| l.text == "a" || l.text == "b" || l.text == "Plays this week"),
+            "{v}: nothing written for it: {:?}",
+            lines.iter().map(|l| &l.text).collect::<Vec<_>>()
+        );
+        assert!(
+            !lines.iter().any(|l| l.text == "a" && l.strong),
+            "{v}: its slot is not hot"
+        );
+    }
+}
+
+#[test]
+fn the_tip_stays_on_the_screen() {
+    let mut h = bars(Theme::default());
+    h.state_mut().area = Rect::from_min_size(pos2(20.0, -40.0), vec2(440.0, 300.0));
+    h.run();
+    let fr = bar(&h, 4);
+    hover(&mut h, fr.center());
+    photophore::record::start(&h.ctx);
+    h.run();
+    let lines = photophore::record::take(&h.ctx);
+    let tip = lines.iter().find(|l| l.text == "2,310").expect("the value");
+    assert!(tip.rect.top() >= 0.0, "{tip:?}");
+}
+
+#[test]
+fn off_the_card_on_the_apps_ground() {
+    let panel = egui::Color32::from_rgb(40, 44, 52);
+    let mut h = Harness::builder()
+        .with_size(vec2(480.0, 700.0))
+        .build_ui(move |ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            ui.add(
+                BarChart::new(&PLAYS)
+                    .labels(&DAYS)
+                    .title("Plays")
+                    .card(false)
+                    .on(panel),
+            );
+            ui.add(
+                LineChart::new()
+                    .title("Month")
+                    .series("Shows", &SHOWS)
+                    .card(false)
+                    .on(panel),
+            );
+            ui.add(Stat::new("Plays", "12").card(false).on(panel));
+        });
+    h.run();
+    photophore::record::start(&h.ctx);
+    h.run();
+    let lines = photophore::record::take(&h.ctx);
+    assert!(lines.len() >= 3 + 7 + 2);
+    for l in &lines {
+        assert_eq!(l.under, Some(panel), "{}", l.text);
+    }
+}
+
+#[test]
 fn a_narrow_chart_keeps_its_bars_inside() {
     let mut h = bars(Theme::default());
     let narrow = Rect::from_min_size(pos2(20.0, 20.0), vec2(120.0, 300.0));
@@ -241,9 +322,14 @@ fn lines(theme: Theme) -> Harness<'static, L> {
 }
 
 fn point(h: &Harness<'_, L>, series: &str, week: usize) -> Rect {
+    let label = format!("{series}, {}", WEEKS[week]);
+    let node = h.get_by_role_and_label(Role::Image, &label);
     let value = if series == "Shows" { SHOWS } else { LIGHTS }[week];
-    let label = format!("{series}, {}, {value}", WEEKS[week]);
-    h.get_by_role_and_label(Role::Image, &label).rect()
+    assert_eq!(
+        node.accesskit_node().value().as_deref(),
+        Some(value.to_string().as_str())
+    );
+    node.rect()
 }
 
 #[test]
@@ -295,6 +381,63 @@ fn the_legend_reads_in_order() {
     let lights = h.get_by_role_and_label(Role::Label, "Lights").rect();
     assert!(lights.right() < shows.left(), "{shows:?} {lights:?}");
     assert!((lights.left() - (AREA.left() + 16.0)).abs() < 0.5);
+}
+
+#[test]
+fn a_long_legend_stays_in_the_card() {
+    for rtl in [false, true] {
+        let theme = if rtl {
+            Theme::default().direction(Direction::Rtl)
+        } else {
+            Theme::default()
+        };
+        let mut h = lines(theme);
+        let card = Rect::from_min_size(pos2(20.0, 20.0), vec2(240.0, 190.0));
+        h.state_mut().area = card;
+        h.state_mut().series = vec![
+            ("Returning listeners", SHOWS.to_vec()),
+            ("Monthly listeners", LIGHTS.to_vec()),
+        ];
+        h.run();
+        photophore::record::start(&h.ctx);
+        h.run();
+        let recorded = photophore::record::take(&h.ctx);
+        let inner = card.shrink2(vec2(16.0, 0.0));
+        for l in &recorded {
+            let seen = l.rect.intersect(l.clip);
+            assert!(
+                seen.width() <= 0.0 || inner.expand(0.5).contains_rect(seen),
+                "rtl {rtl}: {} seen at {seen:?}",
+                l.text
+            );
+            if !inner.expand(0.5).contains_rect(l.rect) {
+                assert!(l.cut > 0.0, "rtl {rtl}: {} cut and told", l.text);
+            }
+        }
+        let title = recorded
+            .iter()
+            .find(|l| l.text == "This month")
+            .expect("the title");
+        assert!(
+            title.rect.intersect(title.clip).width() >= title.rect.width() - 0.5,
+            "rtl {rtl}: the title keeps its room: {title:?}"
+        );
+        // Nothing painted past the card's sides.
+        for c in h.output().shapes.iter() {
+            if let egui::Shape::Circle(dot) = &c.shape
+                && (dot.radius - 4.0).abs() < 0.01
+            {
+                assert!(
+                    c.clip_rect
+                        .intersect(Rect::from_center_size(dot.center, vec2(8.0, 8.0)))
+                        .is_negative()
+                        || inner.expand(0.5).contains(dot.center),
+                    "rtl {rtl}: a legend dot outside: {:?}",
+                    dot.center
+                );
+            }
+        }
+    }
 }
 
 /// How far apart two colours are, in OKLab.
@@ -365,6 +508,26 @@ fn the_first_colours_are_the_boards() {
     assert_eq!(
         c[0], accent,
         "the accent lifted as the board has it by night"
+    );
+}
+
+#[test]
+fn later_colours_are_the_palette_as_shown() {
+    let mut h = Harness::builder()
+        .with_size(vec2(100.0, 100.0))
+        .build_ui_state(
+            |ui: &mut Ui, c: &mut egui::Color32| {
+                photophore::install(ui.ctx(), Theme::default().mode(Mode::Dark));
+                *c = series_colour(&photophore::look(ui), 2);
+            },
+            egui::Color32::TRANSPARENT,
+        );
+    h.run();
+    let lilac = Scheme::LILAC.tokens(true).accent;
+    assert_eq!(
+        *h.state(),
+        lilac,
+        "the third as the theme shows Lilac, not lifted"
     );
 }
 

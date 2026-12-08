@@ -65,18 +65,18 @@ const TIP_ABOVE: f32 = 8.0;
 /// The kit's Strong weight (as the board's Strong face).
 pub(crate) const STRONG: u16 = 620;
 
-/// The colour of the `nth` series (from 0): the accent (lifted a little by night, as the
-/// board has it), the board's second, then the palette in order, each as the theme shows it.
-/// A colour too close to one already taken is skipped; past the last, they come round again.
+/// The colour of the `nth` series (from 0): the accent (lifted 16% toward white by night, as
+/// the board has it), the board's second, then the palette in order, each as the theme shows
+/// it. A colour too close to one already taken is skipped; past the last distinct one (about
+/// ten), they come round again.
 pub fn series_colour(look: &Look, nth: usize) -> Color32 {
     let night = look.night.clamp(0.0, 1.0);
-    let lift = |c: Color32| mix(c, Color32::WHITE, 0.16 * night);
     let palette = palette_shown()
         .iter()
-        .map(|(day, by_night)| lift(mix(*day, *by_night, night)));
+        .map(|(day, by_night)| mix(*day, *by_night, night));
     let mut taken: Vec<Color32> = Vec::with_capacity(nth + 1);
     for c in [
-        lift(look.tokens.accent),
+        mix(look.tokens.accent, Color32::WHITE, 0.16 * night),
         mix(SECOND_DAY, SECOND_NIGHT, night),
     ]
     .into_iter()
@@ -174,13 +174,26 @@ impl Scale {
     }
 }
 
-/// What a chart stands on: the card (painted here), or the page.
-fn ground(ui: &Ui, look: &Look, rect: Rect, card: bool) -> Color32 {
+/// What a chart or tile stands on: the card (painted here), or the app's ground (the page by
+/// default).
+pub(crate) fn ground(ui: &Ui, look: &Look, rect: Rect, card: bool, on: Option<Color32>) -> Color32 {
     if card {
         surface(ui, look, rect, CARD, Role::Surface, CARD_LIFT).fill
     } else {
-        look.tokens.bg
+        on.unwrap_or(look.tokens.bg)
     }
+}
+
+/// How wide `words` are in the kit's face at `size` and `weight`.
+fn width_of(ui: &Ui, words: &str, size: f32, weight: u16) -> f32 {
+    crate::text::set_line(
+        ui.ctx(),
+        words,
+        &crate::text::font_at(size, weight),
+        Color32::WHITE,
+        None,
+    )
+    .width
 }
 
 /// The four fine grid lines across `plot`: its top, thirds and bottom.
@@ -223,21 +236,16 @@ fn title(ui: &Ui, look: &Look, rect: Rect, words: &str, ground: Color32, room: f
 fn tip(ui: &Ui, look: &Look, id: Id, at: Pos2, words: &str) {
     let ctx = ui.ctx();
     let (plate, ink) = (look.tokens.text, look.tokens.bg);
-    let width = crate::text::set_line(
-        ctx,
-        words,
-        &crate::text::font_at(TIP_WORDS, STRONG),
-        ink,
-        None,
-    )
-    .width;
-    let size = vec2((width + 24.0).max(48.0), TIP);
+    let width = width_of(ui, words, TIP_WORDS, STRONG);
+    let size = vec2((width + 18.0).max(48.0), TIP);
     let screen = ctx.content_rect();
     let left = (at.x - size.x / 2.0).clamp(
         screen.left() + 4.0,
         (screen.right() - 4.0 - size.x).max(screen.left() + 4.0),
     );
-    let rect = Rect::from_min_size(pos2(left, at.y - TIP_ABOVE - size.y), size);
+    // Above what it is about, kept on the screen.
+    let top = (at.y - TIP_ABOVE - size.y).max(screen.top() + 4.0);
+    let rect = Rect::from_min_size(pos2(left, top), size);
     let painter = ctx.layer_painter(LayerId::new(
         Order::Tooltip,
         id.with("photophore-chart-tip"),
@@ -266,17 +274,17 @@ fn tip(ui: &Ui, look: &Look, id: Id, at: Pos2, words: &str) {
         STRONG,
         ink,
         Some(plate),
-        size.x - 16.0,
+        size.x - 12.0,
     );
 }
 
-/// A bar or point for screen readers: `name` and the value as written.
-fn read(ui: &Ui, id: Id, rect: Rect, name: String, value: String) {
+/// A bar or point for screen readers: its name and its value as written (each made only when
+/// screen readers ask).
+fn read(ui: &Ui, id: Id, rect: Rect, name: impl Fn() -> String, value: impl Fn() -> String) {
     let response = ui.interact(rect, id, Sense::hover());
-    let said = name.clone();
-    response.widget_info(|| WidgetInfo::labeled(accesskit::Role::Image, true, said.clone()));
+    response.widget_info(|| WidgetInfo::labeled(accesskit::Role::Image, true, name()));
     ui.ctx()
-        .accesskit_node_builder(response.id, |node| node.set_value(value));
+        .accesskit_node_builder(response.id, |node| node.set_value(value()));
 }
 
 /// Runs `draw` in a Ui screen readers know as a figure, named by the title.
@@ -298,6 +306,7 @@ pub struct BarChart<'a> {
     format: Option<Format<'a>>,
     height: f32,
     card: bool,
+    on: Option<Color32>,
 }
 
 impl<'a> BarChart<'a> {
@@ -309,6 +318,7 @@ impl<'a> BarChart<'a> {
             format: None,
             height: BARS_HEIGHT,
             card: true,
+            on: None,
         }
     }
     /// What each bar is, written under it (a day, a month), in the app's words.
@@ -340,9 +350,16 @@ impl<'a> BarChart<'a> {
             ..self
         }
     }
-    /// On the kit's card (the default), or straight on the page.
+    /// On the kit's card (the default), or straight on what is around it.
     pub fn card(self, card: bool) -> Self {
         Self { card, ..self }
+    }
+    /// What it sits on without a card (the page by default; a panel's or card's colour).
+    pub fn on(self, ground: Color32) -> Self {
+        Self {
+            on: Some(ground),
+            ..self
+        }
     }
 }
 
@@ -360,7 +377,7 @@ impl BarChart<'_> {
         let (rect, response) =
             ui.allocate_exact_size(vec2(ui.available_width(), self.height), Sense::hover());
         let id = response.id;
-        let ground = ground(ui, &look, rect, self.card);
+        let ground = ground(ui, &look, rect, self.card, self.on);
         if let Some(words) = self.title {
             title(ui, &look, rect, words, ground, rect.width() - 2.0 * EDGE);
         }
@@ -389,12 +406,14 @@ impl BarChart<'_> {
             };
             Rect::from_x_y_ranges(from..=from + slot, plot.top()..=rect.bottom())
         };
-        // The bar under the pointer: the slot it is in, over the plot and the names.
+        // The bar under the pointer: the slot it is in, over the plot and the names; a bar
+        // without a value is never hot.
         let hot = ui
             .ctx()
             .pointer_hover_pos()
             .filter(|p| ui.rect_contains_pointer(rect) && plot.top() <= p.y)
-            .and_then(|p| (0..n).find(|i| slot_at(*i).contains(p)));
+            .and_then(|p| (0..n).find(|i| slot_at(*i).contains(p)))
+            .filter(|i| self.values[*i].is_finite());
         let colour = series_colour(&look, 0);
         let rest = mix(ground, colour, BAR_REST);
         let quiet = quiet(&look, ground);
@@ -433,15 +452,32 @@ impl BarChart<'_> {
                     slot,
                 );
             }
-            let value = written(&self.format, *v);
-            let name = if label.is_empty() {
-                value.clone()
-            } else {
-                format!("{label}, {value}")
-            };
-            read(ui, id.with(("bar", i)), bar, name, value.clone());
+            // Read by its label (its number without one), its value as written; a bar
+            // without a value is not read, as a missing point is not.
+            if v.is_finite() {
+                let format = &self.format;
+                read(
+                    ui,
+                    id.with(("bar", i)),
+                    bar,
+                    || {
+                        if label.is_empty() {
+                            format!("{}", i + 1)
+                        } else {
+                            label.to_owned()
+                        }
+                    },
+                    || written(format, *v),
+                );
+            }
             if is_hot {
-                tip(ui, &look, id, pos2(cx, bar.top()), &value);
+                tip(
+                    ui,
+                    &look,
+                    id,
+                    pos2(cx, bar.top()),
+                    &written(&self.format, *v),
+                );
             }
         }
         response
@@ -456,6 +492,7 @@ pub struct LineChart<'a> {
     format: Option<Format<'a>>,
     height: f32,
     card: bool,
+    on: Option<Color32>,
 }
 
 impl Default for LineChart<'_> {
@@ -473,6 +510,7 @@ impl<'a> LineChart<'a> {
             format: None,
             height: LINES_HEIGHT,
             card: true,
+            on: None,
         }
     }
     /// One line: its name (in the legend, and for screen readers) and its values, one a step.
@@ -510,9 +548,16 @@ impl<'a> LineChart<'a> {
             ..self
         }
     }
-    /// On the kit's card (the default), or straight on the page.
+    /// On the kit's card (the default), or straight on what is around it.
     pub fn card(self, card: bool) -> Self {
         Self { card, ..self }
+    }
+    /// What it sits on without a card (the page by default; a panel's or card's colour).
+    pub fn on(self, ground: Color32) -> Self {
+        Self {
+            on: Some(ground),
+            ..self
+        }
     }
 }
 
@@ -567,28 +612,48 @@ impl LineChart<'_> {
         let (rect, response) =
             ui.allocate_exact_size(vec2(ui.available_width(), self.height), Sense::hover());
         let id = response.id;
-        let ground = ground(ui, &look, rect, self.card);
+        let ground = ground(ui, &look, rect, self.card, self.on);
         let quiet = quiet(&look, ground);
         let colours: Vec<Color32> = (0..self.series.len())
             .map(|k| series_colour(&look, k))
             .collect();
 
-        // The legend at the reading end of the top line, in the series' order.
+        // The legend at the reading end of the top line, in the series' order. The title keeps
+        // its width (at most half the line); the legend takes what is left, less 16 between
+        // them, and a name with too little room is cut (and the check told).
         let y = rect.top() + TITLE_Y;
-        let toward = if look.rtl { 1.0 } else { -1.0 };
-        let mut x = if look.rtl {
-            rect.left() + EDGE
-        } else {
-            rect.right() - EDGE
-        };
+        let rtl = look.rtl;
+        let inner = rect.shrink2(vec2(EDGE, 0.0));
+        let line = inner.width().max(0.0);
+        let title_keep = self
+            .title
+            .map_or(0.0, |w| width_of(ui, w, TITLE, STRONG).min(line / 2.0));
+        let legend_room =
+            (line - title_keep - if self.title.is_some() { EDGE } else { 0.0 }).max(0.0);
+        let dot_room = 9.0 + LEGEND_DOT;
+        let toward = if rtl { 1.0 } else { -1.0 };
+        let mut x = if rtl { inner.left() } else { inner.right() };
+        let mut used = 0.0;
+        let mut extent = 0.0_f32;
+        let clipped = ui.painter().with_clip_rect(inner.intersect(ui.clip_rect()));
         for (k, (name, _)) in self.series.iter().enumerate().rev() {
-            let anchor = if look.rtl {
+            let available = legend_room - used - dot_room;
+            if available < LEGEND {
+                break;
+            }
+            let drawn = width_of(ui, name, LEGEND, 400).min(available);
+            let near = x + toward * drawn;
+            let span = Rect::from_x_y_ranges(
+                x.min(near)..=x.max(near),
+                rect.top()..=rect.top() + 2.0 * TITLE_Y,
+            );
+            let anchor = if rtl {
                 Align2::LEFT_CENTER
             } else {
                 Align2::RIGHT_CENTER
             };
-            let words = paint_line_in(
-                ui.painter(),
+            paint_line_in(
+                &clipped.with_clip_rect(span.intersect(clipped.clip_rect())),
                 pos2(x, y),
                 anchor,
                 name,
@@ -596,31 +661,23 @@ impl LineChart<'_> {
                 400,
                 quiet,
                 Some(ground),
-                f32::INFINITY,
+                available,
             );
-            let near = if look.rtl {
-                words.right()
-            } else {
-                words.left()
-            };
-            ui.painter()
-                .circle_filled(pos2(near + toward * 9.0, y), LEGEND_DOT, colours[k]);
+            clipped.circle_filled(pos2(near + toward * 9.0, y), LEGEND_DOT, colours[k]);
             let said = name.to_string();
+            let words = Rect::from_x_y_ranges(span.x_range(), y - LEGEND * 0.7..=y + LEGEND * 0.7);
             ui.interact(words, id.with(("legend", k)), Sense::hover())
                 .widget_info(|| WidgetInfo::labeled(accesskit::Role::Label, true, said.clone()));
+            extent = used + drawn + dot_room;
+            used += drawn + LEGEND_GAP;
             x = near + toward * LEGEND_GAP;
         }
         if let Some(words) = self.title {
-            // Up to the legend, less 16.
-            let room = if look.rtl {
-                rect.right() - EDGE - x - EDGE
+            // Up to the legend's last dot, less 16.
+            let room = if extent > 0.0 {
+                line - extent - EDGE
             } else {
-                x - rect.left() - EDGE - EDGE
-            };
-            let room = if self.series.is_empty() {
-                rect.width() - 2.0 * EDGE
-            } else {
-                room + LEGEND_GAP
+                line
             };
             title(ui, &look, rect, words, ground, room);
         }
@@ -684,17 +741,16 @@ impl LineChart<'_> {
         for (k, (name, values)) in self.series.iter().enumerate() {
             for (i, v) in values.iter().enumerate() {
                 let Some(p) = points[k][i] else { continue };
-                let step = self
-                    .labels
-                    .get(i)
-                    .map_or_else(|| format!("{}", i + 1), |l| l.to_string());
-                let value = written(&self.format, *v);
+                let (labels, format) = (self.labels, &self.format);
                 read(
                     ui,
                     id.with(("point", k, i)),
                     Rect::from_center_size(p, vec2(8.0, 8.0)),
-                    format!("{name}, {step}, {value}"),
-                    value,
+                    || match labels.get(i) {
+                        Some(step) => format!("{name}, {step}"),
+                        None => format!("{name}, {}", i + 1),
+                    },
+                    || written(format, *v),
                 );
             }
         }

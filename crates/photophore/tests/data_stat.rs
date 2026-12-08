@@ -107,11 +107,15 @@ fn the_trend_stays_in_the_tile() {
         h.run();
         let shapes = h.output().shapes.clone();
         assert!(common::bad_points(&shapes).is_empty(), "{trend:?}");
-        // The line and its fill (the only paths and meshes on the tile besides the card).
+        // The line (the only path on the tile besides the card's outline) within the tile's
+        // inner room.
+        let inner = AREA.shrink2(vec2(16.0, 0.0)).expand(0.5);
         for c in &shapes {
-            if let egui::Shape::Path(p) = &c.shape {
+            if let egui::Shape::Path(p) = &c.shape
+                && !p.closed
+            {
                 for q in &p.points {
-                    assert!(AREA.expand(0.5).contains(*q), "{trend:?}: {q:?}");
+                    assert!(inner.contains(*q), "{trend:?}: {q:?}");
                 }
             }
         }
@@ -174,4 +178,32 @@ fn the_trend_stands_from_zero() {
         (line[1].x - (AREA.right() - 16.0)).abs() < 0.1,
         "to 16 from the end"
     );
+}
+
+#[test]
+fn no_room_no_trend() {
+    let mut h = Harness::builder()
+        .with_size(vec2(240.0, 220.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            let mut child = ui.new_child(
+                UiBuilder::new()
+                    .max_rect(Rect::from_min_size(pos2(20.0, 20.0), vec2(120.0, 104.0))),
+            );
+            child.add(
+                Stat::new("Plays", "12")
+                    .moved("Up a long way this week", Tone::Good)
+                    .trend(&[1.0, 2.0, 3.0]),
+            );
+        });
+    h.run();
+    for c in h.output().shapes.iter() {
+        if let egui::Shape::Path(p) = &c.shape
+            && !p.closed
+        {
+            for q in &p.points {
+                assert!(q.x <= 140.0 - 16.0 + 0.5, "the trend in the padding: {q:?}");
+            }
+        }
+    }
 }

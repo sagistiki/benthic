@@ -3,19 +3,16 @@
 //! Hebrew; every word the app's.
 
 use egui::{
-    Align, Align2, Layout, Pos2, Rect, Response, Sense, Ui, UiBuilder, Widget, WidgetInfo, pos2,
-    vec2,
+    Align, Align2, Color32, Layout, Pos2, Rect, Response, Sense, Ui, UiBuilder, Widget, WidgetInfo,
+    pos2, vec2,
 };
 
 use super::chart::{STRONG, Scale, quiet, series_colour, soft_line};
-use crate::surface::{Role, surface};
 use crate::text::paint_line_in;
 use crate::widgets::{Badge, Tone};
 
-/// The tile's height, corner and lift; the room in from its sides.
+/// The tile's height (on the charts' card); the room in from its sides.
 const HEIGHT: f32 = 104.0;
-const CARD: f32 = 20.0;
-const LIFT: f32 = 0.3;
 const EDGE: f32 = 16.0;
 /// The middles of what it is, the figure and the badge, under the top.
 const WHAT_Y: f32 = 22.0;
@@ -38,6 +35,7 @@ pub struct Stat<'a> {
     trend: &'a [f32],
     colour: usize,
     card: bool,
+    on: Option<Color32>,
 }
 
 impl<'a> Stat<'a> {
@@ -50,6 +48,7 @@ impl<'a> Stat<'a> {
             trend: &[],
             colour: 0,
             card: true,
+            on: None,
         }
     }
     /// How it moved ("+8%"), as a solid badge of `tone` (Good, Bad, Care...).
@@ -75,9 +74,16 @@ impl<'a> Stat<'a> {
             ..self
         }
     }
-    /// On the kit's card (the default), or straight on the page.
+    /// On the kit's card (the default), or straight on what is around it.
     pub fn card(self, card: bool) -> Self {
         Self { card, ..self }
+    }
+    /// What it sits on without a card (the page by default; a panel's or card's colour).
+    pub fn on(self, ground: Color32) -> Self {
+        Self {
+            on: Some(ground),
+            ..self
+        }
     }
 }
 
@@ -87,11 +93,7 @@ impl Widget for Stat<'_> {
         let t = look.tokens;
         let (rect, response) =
             ui.allocate_exact_size(vec2(ui.available_width(), HEIGHT), Sense::hover());
-        let ground = if self.card {
-            surface(ui, &look, rect, CARD, Role::Surface, LIFT).fill
-        } else {
-            t.bg
-        };
+        let ground = super::chart::ground(ui, &look, rect, self.card, self.on);
         let rtl = look.rtl;
         // From the reading start, `d` points in.
         let start = |d: f32| {
@@ -154,12 +156,14 @@ impl Widget for Stat<'_> {
             let badge = child.add(Badge::new(moved).tone(tone).height(BADGE)).rect;
             trend_from = (badge.width() + EDGE + TREND_AFTER).max(TREND_FROM);
         }
+        // Its room from there to 16 before the end: none, no trend.
+        let trend_room = rect.width() - EDGE - trend_from;
         let (a, b) = (start(trend_from), start(rect.width() - EDGE));
         let spark = Rect::from_x_y_ranges(
             a.min(b)..=a.max(b),
             rect.top() + TREND_TOP..=rect.top() + TREND_BOTTOM,
         );
-        if spark.width() > 0.0 && self.trend.iter().any(|v| v.is_finite()) {
+        if trend_room > 0.0 && self.trend.iter().any(|v| v.is_finite()) {
             // As the lines: from zero, the highest at 92% of its height.
             let scale = Scale::of(self.trend.iter().copied(), false);
             let n = self.trend.len();
