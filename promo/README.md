@@ -27,3 +27,9 @@ Sagi's cinematic film (`remotion/`, the six real screens under a moving camera) 
    `film/parts/*.mp4` to `remotion/public/clips/`.
 2. `python3 sound/render.py` (the sound, synthesized: `sound/sound.py`).
 3. `python3 final/build.py` gives `final/benthic-promo.mp4`.
+
+**The chosen version (8.12): `final/benthic-promo-drill.mp4`**, with the drill track (`sound/drill.py`:
+144 BPM, G minor, Tymbal's trap pack played as UK drill, its form cut to the film's bars, the film's
+sounds on top). Build it with `python3 sound/render.py` (the film's sounds, which the track carries),
+then `python3 sound/render.py drill` and `python3 final/build.py --audio drill`. The track alone:
+`final/benthic-drill-144.mp3`. `final/benthic-promo.mp4` (sounds only, no music) stays as an option.
