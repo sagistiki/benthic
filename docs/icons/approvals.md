@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -30,3 +30,12 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | Video 2 | 2026-12-08 | clip-compound, clips-linked, multicam, proxy, track-video, freeze-frame, frame-prev, frame-next, transition, dissolve, retime, speed-ramp, ease-linear, ease-in, ease-out, ease-in-out, ease-hold | — | all 17 |
 | Video 3 | 2026-12-08 | graph-editor, keyframe-prev, keyframe-next, motion-path, onion-skin, anchor-point, tracker, stabilize, motion-blur, chroma-key, scopes, safe-area, reframe, render, render-queue, transcript, title | — | all 17 |
 | Video 4 | 2026-12-08 | fx, null-object, pick-whip, roto-brush, timecode, lift, match-frame, lower-third, edit-j-cut, edit-l-cut, edit-replace, edit-append, edit-place-top, track-select, marker-range, tracker-planar | edit-replace (arrows looked broken; redrawn as the `swap` arrows) | all 16 |
+| Audio 1 | 2026-12-08 | track-mute, track-solo, track-audio, track-midi, loop-region, midi, piano-roll, quantize, velocity, drum-pads, step-sequencer, arpeggiator, plugin, plugin-rack, mix-bus, aux-send, sidechain, tempo, tap-tempo | — | all 19 |
+| Audio 2 | 2026-12-08 | automation, adsr, wave-square, wave-saw, wave-triangle, eq-low-cut, eq-high-cut, eq-low-shelf, eq-high-shelf, eq-bell, compressor, level-meter, panner, stereo, bounce, time-stretch, tuner, drum, guitar | — | all 19 |
+| Audio 3 | 2026-12-08 | fade-in, fade-out, crossfade, input-monitor, audio-to-midi, groove, sampler, transpose, reverb, delay, distortion, lfo, limiter, chord, takes, punch-in, capture-midi, clip-launcher | — | all 18 |
+| 3D 1 | 2026-12-08 | sphere, cylinder, cone, torus, plane, mesh, mesh-vertex, mesh-edge, mesh-face, extrude, inset, bevel, loop-cut, knife, subdivision, array | — | all 16 |
+| 3D 2 | 2026-12-08 | bone, move-3d, rotate-3d, scale-3d, pivot, cursor-3d, orbit, view-persp, view-ortho, frame-selected, x-ray, shading-wireframe, shading-solid, shading-rendered, material, uv-unwrap | — | all 16 |
+| 3D 3 | 2026-12-08 | light-point, light-area, camera-3d, sculpt, proportional-edit, wrench, mirror-3d, solidify, remesh, normals, particles, physics, sculpt-grab, sculpt-smooth, sculpt-crease | — | all 15 |
+| Code 1 | 2026-12-08 | git-commit, git-merge, git-pull-request, git-pull-request-closed, git-pull-request-draft, git-fork, git-compare, git-graph, git-push, git-pull, git-stash, git-conflict, diff, repo, issue, code-review, pipeline, rocket | — | all 18 |
+| Code 2 | 2026-12-08 | package, container, api, webhook, remote, variable, function, brackets, debug, breakpoint, step-over, step-into, step-out, debug-continue, puzzle, schema, symbol-class, symbol-method | — | all 18 |
+| Code 3 | 2026-12-08 | symbol-field, symbol-interface, symbol-enum, symbol-constant, inspect, flame-graph, notebook, coverage, lint, git-cherry-pick, git-rebase, git-squash, git-blame, references, hammer, folders | — | all 16 |

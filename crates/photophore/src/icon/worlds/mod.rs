@@ -1,6 +1,7 @@
 //! The icons drawn after the first 256, one file per world, each from its row of
 //! `docs/icons/catalogue.md`.
 
+mod ai;
 mod arrows;
 mod audio;
 mod code;
@@ -8,6 +9,7 @@ mod design;
 mod files;
 mod interface;
 mod paint;
+mod stage;
 mod text;
 mod three_d;
 mod video;
@@ -44,6 +46,8 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(audio::icons());
     every.extend(three_d::icons());
     every.extend(code::icons());
+    every.extend(stage::icons());
+    every.extend(ai::icons());
     every
 }
 
@@ -228,4 +232,20 @@ pub(crate) fn arrow_to(from: (f32, f32), to: (f32, f32), size: f32) -> Vec<Part>
         line(&[from, (to.0 - ux * 0.4, to.1 - uy * 0.4)]),
         arrow_head(to, (ux, uy), size),
     ]
+}
+
+/// The kit's `sparkles` star as points: four long points and four short ones, `r` from
+/// its middle to a long point.
+pub(crate) fn spark(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
+    soft(
+        &(0..8)
+            .map(|i| {
+                let (sin, cos) = (i as f32 * 45.0 - 90.0).to_radians().sin_cos();
+                let rr = if i % 2 == 0 { r } else { r * 0.395 };
+                (cx + rr * cos, cy + rr * sin)
+            })
+            .collect::<Vec<_>>(),
+        (r * 0.2).max(0.55),
+        true,
+    )
 }
