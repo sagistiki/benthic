@@ -114,21 +114,34 @@ fn a_click_chooses_a_colour() {
 
 #[test]
 fn the_swatches_are_where_the_board_has_them() {
-    // Discs 20 across, the first and last 11 in from the ends, the rest evenly between.
-    let mut h = swatches(Theme::default(), 8, 276.0);
-    h.run();
-    let first = swatch(&h, 0).rect().center();
-    let last = swatch(&h, 7).rect().center();
-    assert!((first.x - 31.0).abs() < 0.6, "{first:?}");
-    assert!((last.x - (20.0 + 276.0 - 11.0)).abs() < 0.6, "{last:?}");
+    // Discs 20 across, the first and last 11 in from the ends, the rest evenly between. Each
+    // swatch is pressed in its share of the row (halfway to its neighbours, the ends to the
+    // edges), so the targets meet with no gaps and are wider than a disc.
     let step = (276.0 - 22.0) / 7.0;
-    let third = swatch(&h, 2).rect().center();
-    assert!((third.x - (31.0 + 2.0 * step)).abs() < 0.6);
-    // In Hebrew the first is at the right.
-    let mut h = swatches(Theme::default().direction(Direction::Rtl), 8, 276.0);
-    h.run();
-    let first = swatch(&h, 0).rect().center();
-    assert!((first.x - (20.0 + 276.0 - 11.0)).abs() < 0.6, "{first:?}");
+    for direction in [Direction::Ltr, Direction::Rtl] {
+        let mut h = swatches(Theme::default().direction(direction), 8, 276.0);
+        h.run();
+        let rects: Vec<Rect> = (0..8).map(|i| swatch(&h, i).rect()).collect();
+        // From the reading start: `along(x)` is how far in from the start `x` is.
+        let along = |x: f32| match direction {
+            Direction::Rtl => 296.0 - x,
+            _ => x - 20.0,
+        };
+        let ends = |r: &Rect| match direction {
+            Direction::Rtl => (along(r.right()), along(r.left())),
+            _ => (along(r.left()), along(r.right())),
+        };
+        assert!(ends(&rects[0]).0.abs() < 0.6, "{direction:?}: the first from the start");
+        assert!((ends(&rects[7]).1 - 276.0).abs() < 0.6, "the last to the end");
+        for i in 0..7 {
+            let between = 11.0 + (i as f32 + 0.5) * step;
+            assert!((ends(&rects[i]).1 - between).abs() < 0.6, "{direction:?} {i}");
+            assert!((ends(&rects[i + 1]).0 - between).abs() < 0.6, "{direction:?} {i}");
+        }
+        for r in &rects {
+            assert!(r.width() >= 24.0 && r.height() >= 24.0, "a target of 24: {r:?}");
+        }
+    }
 }
 
 #[test]
@@ -241,4 +254,21 @@ fn swatches_look_like_this() {
         h.run();
         results.add(h.try_snapshot(name));
     }
+}
+
+#[test]
+fn none_is_chosen_past_the_palette() {
+    // A colour typed that is none of the palette's: no swatch has the ring, Tab lands on the
+    // first, and an arrow chooses from there.
+    let mut h = swatches(Theme::default(), 8, 276.0);
+    h.state_mut().chosen = usize::MAX;
+    h.run();
+    for i in 0..8 {
+        assert_eq!(swatch(&h, i).accesskit_node().is_selected(), Some(false), "{i}");
+    }
+    press_key(&mut h, Key::Tab);
+    assert!(swatch(&h, 0).accesskit_node().is_focused());
+    assert_eq!(h.state().chosen, usize::MAX, "the focus alone chooses nothing");
+    press_key(&mut h, Key::ArrowRight);
+    assert_eq!(h.state().chosen, 1);
 }

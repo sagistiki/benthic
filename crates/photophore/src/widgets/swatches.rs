@@ -22,6 +22,7 @@ pub struct Swatches<'a> {
 }
 
 impl<'a> Swatches<'a> {
+    /// `chosen` past the palette shows none chosen (a colour typed that is none of it).
     pub fn new(chosen: &'a mut usize, colours: &'a [Color32]) -> Self {
         Self {
             chosen,
@@ -81,26 +82,39 @@ impl Widget for Swatches<'_> {
             };
             pos2(x, rect.top() + RING / 2.0 + row as f32 * (RING + ROW_GAP))
         };
-        let current = (*self.chosen).min(n - 1);
+        // (An index past the palette: none chosen, as for a colour typed that is none of it.)
+        let current = (*self.chosen < n).then_some(*self.chosen);
         let mut chosen = current;
         let mut changed = false;
         let mut moved = false;
         for i in 0..n {
-            // One stop for Tab, the chosen one; the arrows move from it.
+            // One stop for Tab, the chosen one (the first when none is); the arrows move from it.
             // (One the arrows moved the focus to earlier this frame keeps it: sensed without
             // focus, egui would take it away.)
-            let sense = if i == current || ui.memory(|m| m.has_focus(id.with(i))) {
+            let sense = if i == current.unwrap_or(0) || ui.memory(|m| m.has_focus(id.with(i))) {
                 Sense::click()
             } else {
                 Sense::CLICK
             };
-            let hit = Rect::from_center_size(centre(i), vec2(DISC + 2.0, DISC + 2.0));
+            // Pressed in its share of the row: halfway to its neighbours, the ends to the edges
+            // (targets that meet, at least a ring wide).
+            let (at, last) = (i % k, i % k == k - 1 || i == n - 1);
+            let middle = DISC / 2.0 + 1.0 + at as f32 * step;
+            let from = if at == 0 { 0.0 } else { middle - step / 2.0 };
+            let to = if last { width } else { middle + step / 2.0 };
+            let (left, right) = if rtl {
+                (rect.right() - to, rect.right() - from)
+            } else {
+                (rect.left() + from, rect.left() + to)
+            };
+            let top = centre(i).y - RING / 2.0;
+            let hit = Rect::from_x_y_ranges(left..=right, top..=top + RING);
             let (response, state) = control_with(ui, id.with(i), hit, true, sense);
             if response.hovered() {
                 ui.ctx().set_cursor_icon(egui::CursorIcon::PointingHand);
             }
-            if response.clicked() && i != chosen {
-                chosen = i;
+            if response.clicked() && Some(i) != chosen {
+                chosen = Some(i);
                 changed = true;
             }
             // (One move a frame: the one moved to reads the same keys after it.)
@@ -134,8 +148,8 @@ impl Widget for Swatches<'_> {
                 });
                 if let Some(to) = to {
                     let to = to.clamp(0, n as isize - 1) as usize;
-                    if to != chosen {
-                        chosen = to;
+                    if Some(to) != chosen {
+                        chosen = Some(to);
                         changed = true;
                         moved = true;
                         ui.memory_mut(|m| m.request_focus(id.with(to)));
@@ -143,7 +157,7 @@ impl Widget for Swatches<'_> {
                 }
             }
             let name = self.name(i);
-            let on = i == chosen;
+            let on = Some(i) == chosen;
             response.widget_info(|| {
                 WidgetInfo::selected(egui::Role::RadioButton, true, on, name.clone())
             });
@@ -160,7 +174,7 @@ impl Widget for Swatches<'_> {
                 look.character.touch(),
             )
             .clamp(0.0, 1.0);
-            if ui.is_rect_visible(hit.expand(4.0)) {
+            if ui.is_rect_visible(Rect::from_center_size(centre(i), vec2(RING, RING)).expand(4.0)) {
                 let c = centre(i);
                 let p = ui.painter();
                 let ring = mix(t.accent, Color32::WHITE, 0.3 * look.night);
@@ -174,7 +188,7 @@ impl Widget for Swatches<'_> {
                 }
             }
         }
-        if changed {
+        if changed && let Some(chosen) = chosen {
             *self.chosen = chosen;
             group.mark_changed();
         }

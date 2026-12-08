@@ -1510,7 +1510,21 @@ struct WindowDemo {
     sync: bool,
     strobe: bool,
     gradient: usize,
+    swatch: usize,
+    colour: Color32,
 }
+
+/// The light's palette on the Window page (the board's).
+const LIGHT_PALETTE: [Color32; 8] = [
+    Color32::from_rgb(0x3e, 0x7d, 0xa0),
+    Color32::from_rgb(0x8e, 0x7d, 0xbe),
+    Color32::from_rgb(0xe4, 0xc1, 0xf9),
+    Color32::from_rgb(0xd8, 0x8c, 0x9a),
+    Color32::from_rgb(0xee, 0x60, 0x55),
+    Color32::from_rgb(0xff, 0xd9, 0x7d),
+    Color32::from_rgb(0x60, 0xd3, 0x94),
+    Color32::from_rgb(0xa9, 0xde, 0xf9),
+];
 
 impl Default for WindowDemo {
     fn default() -> Self {
@@ -1525,14 +1539,15 @@ impl Default for WindowDemo {
             sync: true,
             strobe: false,
             gradient: 1,
+            swatch: 0,
+            colour: LIGHT_PALETTE[0],
         }
     }
 }
 
 /// The window Sagi chose (screen C), built from the kit: the sidebar, the work under the bar of
 /// the page and the bar of tools (Plain, part of the page, since 7.12), and, in a wide window,
-/// a column of settings. What belongs to phase 4 (the
-/// inspector's folding, colour swatches, avatars) is not here.
+/// the inspector of the light that is chosen (Plain, row 37).
 /// Screen C alone, filling `ui`: the window example's whole window.
 pub fn window_screen(ui: &mut Ui) {
     let look = photophore::look(ui);
@@ -1542,10 +1557,13 @@ pub fn window_screen(ui: &mut Ui) {
 
 fn window_page(ui: &mut Ui, look: &Look) {
     use photophore::layout::Spacer;
-    use photophore::navigation::{Breadcrumbs, Sidebar, ToolButton, ToolSeparator, Toolbar};
+    use photophore::navigation::{
+        Breadcrumbs, Inspector, Sidebar, ToolButton, ToolSeparator, Toolbar,
+    };
+    use photophore::text::HexField;
     use photophore::palette::mix;
     use photophore::widgets::{
-        Button, ButtonRole, ControlSize, Divider, IconButton, Segmented, Slider, Toggle,
+        Button, ButtonRole, ControlSize, IconButton, Segmented, Slider, Swatches, Toggle,
     };
     let t = look.tokens;
     let rtl = look.rtl;
@@ -1723,49 +1741,87 @@ fn window_page(ui: &mut Ui, look: &Look) {
         Piece::show(&mut sidebar, ui, id.with("sidebar"), side);
     }
 
-    // The settings, in a wide window: plain sections set off by fine lines.
+    // The inspector of the light that is chosen, in a wide window (Plain): a fine line toward
+    // the work, sections that fold.
     if props_w > 0.0 {
-        let edge = if rtl {
-            props.right() - 0.5
-        } else {
-            props.left() + 0.5
-        };
-        ui.painter().line_segment(
-            [pos2(edge, props.top()), pos2(edge, props.bottom())],
-            Stroke::new(1.0, t.line),
-        );
-        let mut column =
-            ui.new_child(egui::UiBuilder::new().max_rect(props.shrink2(egui::vec2(16.0, 16.0))));
-        Column::new()
-            .gap(Space::S12)
-            .align(Align::Stretch)
-            .add(Text::new(say("Light 12", "פנס 12")).style(TextStyle::Heading))
-            .add(Text::new(say("Moving head", "ראש נע")).colour(t.muted))
-            .add(Divider::new())
-            .add(Text::new(say("Position", "מיקום")).style(TextStyle::Label))
-            .add(
+        let mut column = ui.new_child(egui::UiBuilder::new().max_rect(props));
+        let WindowDemo {
+            x,
+            y,
+            level,
+            sync,
+            strobe,
+            gradient,
+            swatch,
+            colour,
+            ..
+        } = &mut d;
+        let names = [
+            say("Blue", "כחול"),
+            say("Violet", "סגול"),
+            say("Lilac", "לילך"),
+            say("Rose", "ורד"),
+            say("Red", "אדום"),
+            say("Sun", "שמש"),
+            say("Green", "ירוק"),
+            say("Sky", "תכלת"),
+        ];
+        let accent = t.accent;
+        Inspector::new("photophore-gallery-light")
+            .head("spotlight", say("Light 12", "פנס 12"), say("Moving head", "ראש נע"))
+            .more(say("More", "עוד"))
+            .section(say("Position", "מיקום"), |ui| {
                 Row::new()
                     .gap(Space::S8)
-                    .add(photophore::text::NumberField::new(&mut d.x).label("X"))
-                    .add(photophore::text::NumberField::new(&mut d.y).label("Y")),
-            )
-            .add(Divider::new())
-            .add(Text::new(say("Intensity", "עוצמה")).style(TextStyle::Label))
-            .add(
-                Slider::new(&mut d.level, 0.0..=1.0)
-                    .length(228.0)
-                    .label(say("Intensity", "עוצמה")),
-            )
-            .add(Divider::new())
-            .add(Text::new(say("Behaviour", "התנהגות")).style(TextStyle::Label))
-            .add(Toggle::new(&mut d.sync).label(say("Sync to the music", "סנכרון למוזיקה")))
-            .add(Toggle::new(&mut d.strobe).label(say("Strobe", "הבהוב")))
-            .add(
-                Segmented::new(&mut d.gradient)
-                    .item(0, say("Mesh", "רשת"))
-                    .item(1, say("Linear", "ליניארי"))
-                    .item(2, say("Aurora", "זוהר")),
-            )
+                    .add(photophore::text::NumberField::new(x).label("X").width(118.0))
+                    .add(photophore::text::NumberField::new(y).label("Y").width(118.0))
+                    .show(ui);
+            })
+            .section(say("Colour", "צבע"), |ui| {
+                // A swatch sets the colour; a hex typed chooses its swatch, or none.
+                if ui.add(Swatches::new(swatch, &LIGHT_PALETTE).names(&names)).changed() {
+                    *colour = LIGHT_PALETTE[*swatch];
+                }
+                ui.add_space(12.0);
+                let hex = HexField::new(colour)
+                    .label(say("Colour", "צבע"))
+                    .eyedropper(say("Pick from the screen", "דגימה מהמסך"))
+                    .show(ui);
+                if hex.eyedropper {
+                    *colour = accent;
+                }
+                if hex.response.changed() || hex.eyedropper {
+                    *swatch = LIGHT_PALETTE
+                        .iter()
+                        .position(|c| c == colour)
+                        .unwrap_or(usize::MAX);
+                }
+            })
+            .section(say("Intensity", "עוצמה"), |ui| {
+                // The Bar, with its value at the end (as the board).
+                let percent = format!("{}%", (*level * 100.0).round() as i32);
+                Row::new()
+                    .align(Align::Center)
+                    .add(
+                        Slider::new(level, 0.0..=1.0)
+                            .length(196.0)
+                            .label(say("Intensity", "עוצמה")),
+                    )
+                    .add(Spacer::grow())
+                    .add(Text::new(&percent).style(TextStyle::Label))
+                    .show(ui);
+            })
+            .section(say("Behaviour", "התנהגות"), |ui| {
+                ui.spacing_mut().item_spacing.y = 12.0;
+                ui.add(Toggle::new(sync).label(say("Sync to the music", "סנכרון למוזיקה")));
+                ui.add(Toggle::new(strobe).label(say("Strobe", "הבהוב")));
+                ui.add(
+                    Segmented::new(gradient)
+                        .item(0, say("Mesh", "רשת"))
+                        .item(1, say("Linear", "ליניארי"))
+                        .item(2, say("Aurora", "זוהר")),
+                );
+            })
             .show(&mut column);
     }
     ui.ctx().data_mut(|data| data.insert_temp(id, d));
