@@ -39,13 +39,17 @@ pub struct Part {
 /// An icon's drawing on a 24-unit grid centred at 0,0.
 pub struct IconDef {
     pub name: &'static str,
+    /// Its world.
     pub group: Group,
+    /// What people type to find it ("delete" finds `trash`).
+    pub words: &'static [&'static str],
     pub parts: Vec<Part>,
 }
 
-/// The families the icons were approved in.
+/// The block an icon of the first 256 was approved in (history; its world is in `words.rs`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Group {
+#[allow(dead_code)]
+pub(crate) enum Block {
     Interface,
     Things,
     Doing,
@@ -59,6 +63,89 @@ pub enum Group {
     Making,
     Rig,
     World,
+}
+
+/// The worlds the icons are sorted into: where apps use them (`docs/icons/catalogue.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Group {
+    Interface,
+    Arrows,
+    Files,
+    Text,
+    Design,
+    Paint,
+    Video,
+    Audio,
+    ThreeD,
+    Code,
+    People,
+    Data,
+    Devices,
+    Security,
+    Time,
+    Commerce,
+    Maps,
+    Weather,
+    Status,
+    Playback,
+    Ai,
+    Stage,
+}
+
+impl Group {
+    /// Every world, in the catalogue's numbering.
+    pub const ALL: [Group; 22] = [
+        Group::Interface,
+        Group::Arrows,
+        Group::Files,
+        Group::Text,
+        Group::Design,
+        Group::Paint,
+        Group::Video,
+        Group::Audio,
+        Group::ThreeD,
+        Group::Code,
+        Group::People,
+        Group::Data,
+        Group::Devices,
+        Group::Security,
+        Group::Time,
+        Group::Commerce,
+        Group::Maps,
+        Group::Weather,
+        Group::Status,
+        Group::Playback,
+        Group::Ai,
+        Group::Stage,
+    ];
+
+    /// The world's name, as in the catalogue.
+    pub fn title(self) -> &'static str {
+        match self {
+            Group::Interface => "Interface and window",
+            Group::Arrows => "Arrows and navigation",
+            Group::Files => "Files and documents",
+            Group::Text => "Text and writing",
+            Group::Design => "Design and vector",
+            Group::Paint => "Colour, paint and photo",
+            Group::Video => "Video and motion editing",
+            Group::Audio => "Audio and music production",
+            Group::ThreeD => "3D",
+            Group::Code => "Code, development and git",
+            Group::People => "Communication and people",
+            Group::Data => "Data and charts",
+            Group::Devices => "Devices and connectivity",
+            Group::Security => "Security and privacy",
+            Group::Time => "Time and calendar",
+            Group::Commerce => "Commerce",
+            Group::Maps => "Maps, travel and transport",
+            Group::Weather => "Weather and nature",
+            Group::Status => "Status, feedback and badges",
+            Group::Playback => "Media playback",
+            Group::Ai => "AI and generation",
+            Group::Stage => "Stage and lighting",
+        }
+    }
 }
 
 fn arc(cx: f32, cy: f32, r: f32, from: f32, to: f32) -> Vec<(f32, f32)> {
@@ -274,8 +361,15 @@ fn dot(cx: f32, cy: f32, r: f32) -> Part {
     }
 }
 
-fn icon(name: &'static str, group: Group, parts: Vec<Part>) -> IconDef {
-    IconDef { name, group, parts }
+/// One of the first 256: its world and words come from `words.rs`.
+fn icon(name: &'static str, _block: Block, parts: Vec<Part>) -> IconDef {
+    let (group, words) = super::words::of(name);
+    IconDef {
+        name,
+        group,
+        words,
+        parts,
+    }
 }
 
 /// Moves and scales parts: each point becomes `(x * k + dx, y * k + dy)`.
@@ -340,24 +434,24 @@ pub fn contained(parts: Vec<Part>, square: bool) -> Vec<Part> {
 
 /// Every approved icon, built once by `super::all`.
 pub(super) fn build() -> Vec<IconDef> {
-    const UI: Group = Group::Interface;
-    const THINGS: Group = Group::Things;
-    const DO: Group = Group::Doing;
-    const NAV: Group = Group::Navigation;
-    const STATE: Group = Group::State;
-    const OBJ: Group = THINGS;
-    const TOOLS: Group = DO;
+    const UI: Block = Block::Interface;
+    const THINGS: Block = Block::Things;
+    const DO: Block = Block::Doing;
+    const NAV: Block = Block::Navigation;
+    const STATE: Block = Block::State;
+    const OBJ: Block = THINGS;
+    const TOOLS: Block = DO;
     // Approved as blocks M, A, B and C.
-    const MODS: Group = Group::Variants;
-    const PAIRS: Group = Group::Pairs;
-    const EDIT: Group = Group::Editing;
-    const STAGE: Group = Group::Stage;
+    const MODS: Block = Block::Variants;
+    const PAIRS: Block = Block::Pairs;
+    const EDIT: Block = Block::Editing;
+    const STAGE: Block = Block::Stage;
     // Blocks under review, shown to him as sheets in the conversation.
-    const EDIT2: Group = EDIT;
-    const PLACES: Group = Group::Places;
-    const MAKE: Group = Group::Making;
-    const RIG: Group = Group::Rig;
-    const WORLD: Group = Group::World;
+    const EDIT2: Block = EDIT;
+    const PLACES: Block = Block::Places;
+    const MAKE: Block = Block::Making;
+    const RIG: Block = Block::Rig;
+    const WORLD: Block = Block::World;
     let tray = || bend(&[(-8.0, 3.5), (-8.0, 8.0), (8.0, 8.0), (8.0, 3.5)], 2.6);
     // A heart from two round lobes and a point, then eased: the point generously, the notch a little.
     let heart = |r: f32, c: f32, cy: f32, tip: f32, bottom: f32, notch: f32| -> Vec<(f32, f32)> {

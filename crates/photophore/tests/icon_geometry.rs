@@ -1,14 +1,14 @@
-//! The icon set's geometry: 256 icons, on their grid, with no sharp point.
+//! The icon set's geometry: every icon on its grid, with no sharp point.
 
 use photophore::icon::{Kind, Variant, all, get, names, parts, solid_stroke};
 
 #[test]
-fn there_are_256_with_names_of_their_own() {
-    assert_eq!(all().len(), 256);
+fn names_are_their_own() {
+    assert!(all().len() >= 256);
     let mut seen: Vec<&str> = names().collect();
     seen.sort_unstable();
     seen.dedup();
-    assert_eq!(seen.len(), 256);
+    assert_eq!(seen.len(), all().len(), "two icons share a name");
     for name in names() {
         assert!(
             !name.is_empty()

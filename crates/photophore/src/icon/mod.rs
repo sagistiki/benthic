@@ -1,9 +1,11 @@
-//! Icons: the 256 Sagi approved, as a fine line or solid, plain or with a variant.
+//! Icons: every one Sagi approved, in 22 worlds, as a fine line or solid, plain or with a variant.
 
 mod geometry;
 mod morph;
 mod raster;
 mod widget;
+mod words;
+mod worlds;
 
 use std::collections::HashMap;
 use std::sync::OnceLock;
@@ -15,7 +17,16 @@ pub use widget::{Icon, MorphIcon, textures_kept};
 /// Every icon, built once.
 pub fn all() -> &'static [IconDef] {
     static ALL: OnceLock<Vec<IconDef>> = OnceLock::new();
-    ALL.get_or_init(geometry::build)
+    ALL.get_or_init(|| {
+        let mut every = geometry::build();
+        every.extend(worlds::all());
+        every
+    })
+}
+
+/// The icons of one world, in the order they were approved.
+pub fn of_group(group: Group) -> impl Iterator<Item = &'static IconDef> {
+    all().iter().filter(move |d| d.group == group)
 }
 
 /// An icon by its name.
