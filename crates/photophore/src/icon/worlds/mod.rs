@@ -6,6 +6,7 @@ mod design;
 mod files;
 mod interface;
 mod paint;
+mod text;
 
 use super::geometry::{bend, dot, line, outline, ring, rrect, soft, turned};
 use super::{Group, IconDef, Kind, Part};
@@ -34,6 +35,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(interface::icons());
     every.extend(arrows::icons());
     every.extend(files::icons());
+    every.extend(text::icons());
     every
 }
 
