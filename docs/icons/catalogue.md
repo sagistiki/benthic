@@ -252,15 +252,15 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | corner-down-left | The Return ⏎ glyph in shortcut hints, or "insert line break" | return, enter, newline | A line that runs down, then turns left into an arrowhead | corner-down-right |
 | corner-down-right | Marks a child row ("nested under") in an outliner, or "move into group" | child, nested, sub-item | A line that runs down, then turns right into an arrowhead | corner-down-left |
 | corner-left-up | Go up to the enclosing folder or parent level (Cmd+↑) | parent, up a level, enclosing | A line that runs left, then turns up into an arrowhead | folder-up |
-| rotate-cw | Image → Rotate 90° clockwise in a photo editor or viewer | rotate right, 90, clockwise | A rounded square, with a curved arrow over its top-right corner turning clockwise | rotate-ccw, flip-h |
-| rotate-ccw | Rotate 90° counter-clockwise | rotate left, 90, counter-clockwise | The same drawing mirrored, with the arrow turning counter-clockwise | rotate-cw |
-| rotate | The free-rotate tool or the rotation field in a transform panel | rotate tool, angle, spin | An open arc around a small centre dot, with a head at each end of the arc | rotate-cw, move, resize |
+| rotate-cw | Image → Rotate 90° clockwise in a photo editor or viewer | rotate right, 90, clockwise | A rounded square whose own outline turns: its top edge runs into a head pointing clockwise, with gaps on the top and the left | rotate-ccw, flip-h |
+| rotate-ccw | Rotate 90° counter-clockwise | rotate left, 90, counter-clockwise | The same drawing mirrored, the head pointing counter-clockwise | rotate-cw |
+| rotate | The free-rotate tool or the rotation field in a transform panel | rotate tool, angle, spin | An arc turning round a centre dot, open at its upper left, with one head | rotate-cw, move, resize |
 | fit-width | Fit to width in a timeline, or fit page width in a viewer | fit width, stretch horizontal | Two arrows pointing out from the centre to short vertical bars at the left and right | fit-height, zoom-fit |
 | fit-height | Fit to height in a waveform, track or page view | fit height, stretch vertical | Two arrows pointing out from the centre to short horizontal bars at the top and bottom | fit-width |
 | shrink | Restore a maximised pane back to its slot, or scale down | minimize, reduce, inward | Two short diagonal arrows that point in toward the centre from opposite corners | resize, collapse |
 | arrows-merge | Merge layers, merge cells, merge down | merge, join, combine | Two arrows from the top left and top right that meet and continue down as one | arrows-split |
 | arrows-split | Split a cell or group into parts | split, fork, divide | One arrow up from the bottom that branches into two at the top left and top right | arrows-merge |
-| undo-all | File → Revert to Saved, or reset a panel to its defaults | reset, revert, restore defaults | A long counter-clockwise arc nearly closing into a circle, with its head pointing back to a short vertical stop line at its start | undo, history |
+| undo-all | File → Revert to Saved, or reset a panel to its defaults | reset, revert, restore defaults | The kit's `undo` arrow, its head stopped against a vertical bar on the left | undo, history |
 
 ## 3. Files and documents (34)
 

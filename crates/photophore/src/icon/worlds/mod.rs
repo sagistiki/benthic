@@ -1,6 +1,7 @@
 //! The icons drawn after the first 256, one file per world, each from its row of
 //! `docs/icons/catalogue.md`.
 
+mod arrows;
 mod design;
 mod interface;
 mod paint;
@@ -30,6 +31,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(design::icons());
     every.extend(paint::icons());
     every.extend(interface::icons());
+    every.extend(arrows::icons());
     every
 }
 
