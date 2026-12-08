@@ -37,8 +37,15 @@ pub(crate) struct Plan {
 impl Plan {
     /// Part by part in order, ink with ink and what clears with what clears (a line never
     /// turns into a hole); the rest shrinks to its middle or grows from it.
-    pub fn general(a: &[Part], b: &[Part]) -> Plan {
-        let clears = |p: &Part| matches!(p.kind, Kind::Gap | Kind::Clear);
+    pub fn general(a: &[Part], b: &[Part], solid: bool) -> Plan {
+        let clears = |p: &Part| {
+            matches!(p.kind, Kind::Gap | Kind::Clear)
+                || (solid
+                    && matches!(
+                        p.kind,
+                        Kind::Cut | Kind::CutBody | Kind::CutFill | Kind::CutDot
+                    ))
+        };
         let mut taken = vec![false; b.len()];
         let mut links = Vec::new();
         for (i, pa) in a.iter().enumerate() {
@@ -92,7 +99,7 @@ pub(crate) fn plan_for(
     if let Some((b2, a2, plan)) = by_hand(to, from, &b, &a, solid) {
         return (a2, b2, plan.inverted());
     }
-    let plan = Plan::general(&a, &b);
+    let plan = Plan::general(&a, &b, solid);
     (a, b, plan)
 }
 
@@ -153,7 +160,7 @@ fn by_hand(
         }
         // Shaft to shaft, head to head: the head folds through flat.
         ("arrow-down", "arrow-up") | ("volume", "volume-x") if plain => {
-            Some((a.to_vec(), b.to_vec(), Plan::general(a, b)))
+            Some((a.to_vec(), b.to_vec(), Plan::general(a, b, solid)))
         }
         // Any icon switched off: the slash and the gap under it draw themselves on from the
         // slash's start.
@@ -391,7 +398,7 @@ mod tests {
     #[test]
     fn the_ends_are_the_icons() {
         let (a, b) = (icon("menu"), icon("close"));
-        let plan = Plan::general(&a, &b);
+        let plan = Plan::general(&a, &b, false);
         let at = |t| morph(&a, &b, &plan, t).0;
         let points = |p: &[Part]| p.iter().map(|p| p.points.clone()).collect::<Vec<_>>();
         assert_eq!(points(&at(0.0)), points(&a));
@@ -447,7 +454,7 @@ mod tests {
             kind: crate::icon::Kind::Line,
         };
         let (a, b) = (vec![part(ring)], vec![part(square)]);
-        let plan = Plan::general(&a, &b);
+        let plan = Plan::general(&a, &b, false);
         let start = morph(&a, &b, &plan, 0.001).0;
         let end = morph(&a, &b, &plan, 0.999).0;
         assert_eq!(start.len(), 1);
@@ -472,7 +479,7 @@ mod tests {
             line(vec![(-8.0, -8.0), (8.0, 8.0)], crate::icon::Kind::Gap),
             line(vec![(-8.0, -8.0), (8.0, 8.0)], crate::icon::Kind::Line),
         ];
-        let plan = Plan::general(&a, &b);
+        let plan = Plan::general(&a, &b, false);
         assert!(
             plan.links.contains(&Link::Both(0, 1)),
             "the line goes to the line: {plan:?}"
@@ -501,7 +508,8 @@ mod tests {
                 let to = &icons[(i * step + 3) % n];
                 let a = parts(from, variants[i % 5]);
                 let b = parts(to, variants[(i + k) % 5]);
-                let plan = Plan::general(&a, &b);
+                let solid = i % 2 == 0;
+                let plan = Plan::general(&a, &b, solid);
                 for t in [-0.1, 0.3, 0.5, 1.1] {
                     let m = morph(&a, &b, &plan, t).0;
                     assert!(

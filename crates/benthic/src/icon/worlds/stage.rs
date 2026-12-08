@@ -3,7 +3,6 @@
 //! Fixtures are drawn side-on like the kit's `spotlight`; attributes (gobo, prism,
 //! frost, framing) as the shape of the light they make.
 
-use super::text::glyph;
 use super::{all_turned, clear, dashed, dotted, icon};
 use crate::icon::Group::Stage;
 use crate::icon::geometry::{arc, bend, body, cut, dot, fill, line, outline, ring, rrect, soft};
@@ -46,7 +45,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
             vec![
                 bend(&[(-4.6, -3.6), (-4.6, -7.4), (0.6, -7.4), (0.6, -3.6)], 1.4),
                 body(rrect(-9.0, -3.6, 12.6, 9.6, 2.2)),
-                body(ell(4.6, 1.2, 2.6, 6.2)),
+                of_kind(ell(4.8, 1.2, 2.6, 6.2), true, Kind::Cover),
             ],
         ),
         icon("wash", Stage, &["wash", "led wash", "flood", "fixture"], {
@@ -309,9 +308,18 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["dmx", "universe", "art-net", "sacn", "output"],
             {
-                let mut parts = vec![body(rrect(-9.6, -5.0, 19.2, 10.0, 2.6))];
-                for (ch, x) in [('D', -7.2), ('M', -2.0), ('X', 3.2)] {
-                    parts.extend(glyph(ch, x, -2.4, 4.0, 4.8).into_iter().map(cut));
+                // 5-pin DMX-512 XLR connector: circular shell with top keyway and 5 lower-arc pins.
+                let mut parts = vec![
+                    body(ring(0.0, 0.4, 8.6)),
+                    of_kind(rrect(-1.8, -9.2, 3.6, 2.8, 0.9), true, Kind::CutBody),
+                ];
+                for deg in [18.0_f32, 54.0, 90.0, 126.0, 162.0] {
+                    let (s, c) = deg.to_radians().sin_cos();
+                    parts.push(of_kind(
+                        ring(4.8 * c, 0.2 + 4.8 * s, 1.05),
+                        true,
+                        Kind::CutDot,
+                    ));
                 }
                 parts
             },
@@ -353,21 +361,12 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["address", "dmx address", "dip switch", "start channel"],
             {
-                // A DIP-switch block: four switches, some up and some down.
-                let mut parts = vec![body(rrect(-9.6, -6.2, 19.2, 12.4, 2.4))];
-                for (i, up) in [true, false, true, false].into_iter().enumerate() {
-                    let x = -6.0 + 4.0 * i as f32;
-                    parts.push(of_kind(
-                        rrect(x - 1.1, -3.8, 2.2, 7.6, 1.0),
-                        true,
-                        Kind::Cut,
-                    ));
-                    let y = if up { -3.8 } else { 0.6 };
-                    parts.push(of_kind(
-                        rrect(x - 1.1, y, 2.2, 3.2, 0.8),
-                        true,
-                        Kind::CutDot,
-                    ));
+                // A DIP-switch block: three bold vertical tracks with toggle heads set up/down/up.
+                let mut parts = vec![body(rrect(-9.6, -6.4, 19.2, 12.8, 2.4))];
+                for (x, up) in [(-5.0, true), (0.0, false), (5.0, true)] {
+                    parts.push(cut(line(&[(x, -3.6), (x, 3.6)])));
+                    let y = if up { -2.4 } else { 2.4 };
+                    parts.push(of_kind(ring(x, y, 1.65), true, Kind::CutDot));
                 }
                 parts
             },
@@ -401,9 +400,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["go", "fire", "next cue", "advance"],
             vec![
-                of_kind(arc(-4.6, 0.0, 4.4, 325.0, 35.0), false, Kind::Line),
-                bend(&[(-1.0, 2.5), (-1.0, 0.4), (-3.4, 0.4)], 0.6),
-                outline(ring(4.8, 0.0, 4.4)),
+                body(rrect(-9.6, -6.2, 19.2, 12.4, 3.4)),
+                cut(of_kind(arc(-4.2, 0.0, 3.2, 315.0, 18.0), false, Kind::Line)),
+                cut(line(&[(-3.8, 0.7), (-1.1, 0.7)])),
+                of_kind(ring(4.2, 0.0, 3.2), true, Kind::Cut),
             ],
         ),
         icon(
@@ -436,8 +436,9 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     false,
                     Kind::Line,
                 )];
-                for x in [-6.75, -2.25, 2.25, 6.75] {
-                    parts.push(dot(x, f(x), 1.5));
+                for x in [-4.5_f32, 0.0, 4.5] {
+                    parts.push(clear(ring(x, f(x), 3.1)));
+                    parts.push(body(ring(x, f(x), 2.0)));
                 }
                 parts
             },

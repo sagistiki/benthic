@@ -25,9 +25,9 @@ pub(crate) fn rasterise_widths(parts: &[Part], widths: &[f32], solid: bool, side
     // (A fine line is never drawn thinner than 1.2 pixels: it would fade away.)
     let fine = 1.5_f32.max(1.2 / k);
     let heavy = solid_stroke(parts);
-    let keeps_outlines = parts
-        .iter()
-        .any(|p| matches!(p.kind, Kind::Fill | Kind::CutFill));
+    // Only a plain `Kind::Fill` keeps sibling `Body` parts as outlines in solid mode;
+    // `Kind::CutFill` belongs to a contained variant whose outer `Body` must fill solid.
+    let keeps_outlines = parts.iter().any(|p| p.kind == Kind::Fill);
     let mut ink = Paint::default();
     ink.set_color_rgba8(255, 255, 255, 255);
     let hole = Paint {
@@ -201,12 +201,29 @@ mod fill_tests {
             off.iter().any(|p| p.kind == Kind::Gap),
             "the slash clears its path"
         );
-        let held = contained(parts, false);
-        let filled: Vec<&Part> = held.iter().filter(|p| p.kind == Kind::CutFill).collect();
-        assert_eq!(filled.len(), 1);
-        assert!(
-            filled[0].points.iter().all(|(x, y)| x.hypot(*y) < 10.5),
-            "the fill stays inside the circle"
-        );
+        for square_box in [false, true] {
+            let held = contained(parts.clone(), square_box);
+            let filled: Vec<&Part> = held.iter().filter(|p| p.kind == Kind::CutFill).collect();
+            assert_eq!(filled.len(), 1);
+            assert!(
+                filled[0].points.iter().all(|(x, y)| x.hypot(*y) < 10.5),
+                "the fill stays inside the container"
+            );
+            // In solid mode, the outer container is filled, the CutFill is carved out,
+            // and the inner bodies stay carved as outlines rather than hollowing the container.
+            let m = rasterise(&held, true, 96);
+            assert!(
+                alpha(&m, 96, 0.0, -7.2) > 240,
+                "square={square_box}: outer container must be filled solid"
+            );
+            assert!(
+                alpha(&m, 96, 0.0, 0.0) < 20,
+                "square={square_box}: CutFill must be cut out of the container"
+            );
+            assert!(
+                alpha(&m, 96, -3.2, -3.2) > 200,
+                "square={square_box}: non-fill body interior stays filled inside container"
+            );
+        }
     }
 }

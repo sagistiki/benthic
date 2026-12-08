@@ -157,14 +157,78 @@ pub(crate) fn along(points: &[(f32, f32)], n: usize) -> Vec<(f32, f32)> {
     out
 }
 
-/// A closed path drawn as dashes: `n` dashes, each `share` of its stretch.
+/// A closed path drawn as dashes: up to `n` dashes, leaving enough gap (`>= 3.5` grid units)
+/// that the round caps of solid strokes (`<= 2.3`) never weld the dashes into a continuous line.
 pub(crate) fn dashed(points: &[(f32, f32)], n: usize, share: f32) -> Vec<Part> {
-    let marks = along(points, n * 8);
-    (0..n)
+    if points.len() <= 2 {
+        return dashed_open(points, n, share);
+    }
+    let m = points.len();
+    let total: f32 = (0..m)
+        .map(|i| {
+            let (a, b) = (points[i], points[(i + 1) % m]);
+            (b.0 - a.0).hypot(b.1 - a.1)
+        })
+        .sum();
+    let min_gap = 3.5_f32;
+    let min_stride = 5.2_f32;
+    let n_eff = n.min(((total / min_stride).floor() as usize).max(3));
+    let stride = total / n_eff as f32;
+    let eff_share = ((stride - min_gap).max(1.2) / stride).clamp(0.22, share);
+    let steps = 16usize;
+    let marks = along(points, n_eff * steps);
+    (0..n_eff)
         .map(|k| {
-            let from = k * 8;
-            let to = from + ((8.0 * share).round() as usize).max(1);
+            let from = k * steps;
+            let to = from + ((steps as f32 * eff_share).round() as usize).max(1);
             line(&marks[from..=to.min(marks.len() - 1)])
+        })
+        .collect()
+}
+
+/// An open polyline drawn as `n` dashes without wrapping back from end to start,
+/// preserving clear gaps in solid mode.
+pub(crate) fn dashed_open(points: &[(f32, f32)], n: usize, share: f32) -> Vec<Part> {
+    if points.len() < 2 || n == 0 {
+        return Vec::new();
+    }
+    let m = points.len() - 1;
+    let segs: Vec<f32> = (0..m)
+        .map(|i| (points[i + 1].0 - points[i].0).hypot(points[i + 1].1 - points[i].1))
+        .collect();
+    let total: f32 = segs.iter().sum();
+    if total < 1e-4 {
+        return Vec::new();
+    }
+    let min_gap = 3.4_f32;
+    let max_n = (((total + min_gap) / (min_gap + 1.4)).floor() as usize).max(2);
+    let n_eff = n.min(max_n);
+    let gap = min_gap.max((total / n_eff as f32) * (1.0 - share));
+    let dash = ((total - gap * (n_eff - 1) as f32) / n_eff as f32).max(1.0);
+    let at = |dist: f32| -> (f32, f32) {
+        let d = dist.clamp(0.0, total);
+        let mut walked = 0.0;
+        for (i, &len) in segs.iter().enumerate() {
+            if walked + len >= d || i + 1 == m {
+                let t = ((d - walked) / len.max(1e-6)).clamp(0.0, 1.0);
+                return (
+                    points[i].0 + (points[i + 1].0 - points[i].0) * t,
+                    points[i].1 + (points[i + 1].1 - points[i].1) * t,
+                );
+            }
+            walked += len;
+        }
+        *points.last().unwrap()
+    };
+    (0..n_eff)
+        .map(|k| {
+            let start = k as f32 * (dash + gap);
+            let end = (start + dash).min(total);
+            let samples = ((end - start) / 0.8).ceil().max(1.0) as usize;
+            let pts: Vec<(f32, f32)> = (0..=samples)
+                .map(|s| at(start + (end - start) * s as f32 / samples as f32))
+                .collect();
+            line(&pts)
         })
         .collect()
 }

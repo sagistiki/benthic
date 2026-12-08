@@ -223,9 +223,9 @@ pub(crate) fn icons() -> Vec<IconDef> {
             },
         ),
         icon("plugin-rack", Audio, &["rack", "chain", "container"], {
-            let mut parts = rack_unit(-9.0, 5.0);
-            parts.extend(rack_unit(-2.5, 5.0));
-            parts.extend(rack_unit(4.0, 5.0));
+            let mut parts = rack_unit(-9.1, 4.2);
+            parts.extend(rack_unit(-2.1, 4.2));
+            parts.extend(rack_unit(4.9, 4.2));
             parts
         }),
         icon(
@@ -366,13 +366,13 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "eq-low-cut",
             Audio,
             &["low cut", "high-pass", "hpf"],
-            vec![bend(&[(-7.6, 7.6), (-3.4, -1.6), (9.0, -1.6)], 3.0)],
+            vec![bend(&[(-8.0, 4.8), (-3.6, -4.8), (9.0, -4.8)], 3.0)],
         ),
         icon(
             "eq-high-cut",
             Audio,
             &["high cut", "low-pass", "lpf"],
-            vec![bend(&[(-9.0, -1.6), (3.4, -1.6), (7.6, 7.6)], 3.0)],
+            vec![bend(&[(-9.0, -4.8), (3.6, -4.8), (8.0, 4.8)], 3.0)],
         ),
         icon(
             "eq-low-shelf",
@@ -416,14 +416,13 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Audio,
             &["meter", "peak", "vu", "level"],
             vec![
-                body(rrect(-5.0, -1.4, 4.0, 10.0, 1.2)),
-                cut(line(&[(-5.0, 1.9), (-1.0, 1.9)])),
-                cut(line(&[(-5.0, 5.2), (-1.0, 5.2)])),
-                body(rrect(1.0, -8.6, 4.0, 17.2, 1.2)),
-                cut(line(&[(1.0, -4.9), (5.0, -4.9)])),
-                cut(line(&[(1.0, -1.2), (5.0, -1.2)])),
-                cut(line(&[(1.0, 2.5), (5.0, 2.5)])),
-                cut(line(&[(1.0, 5.2), (5.0, 5.2)])),
+                body(rrect(-6.2, -2.0, 4.4, 10.6, 1.2)),
+                cut(line(&[(-6.2, 1.6), (-1.8, 1.6)])),
+                cut(line(&[(-6.2, 5.1), (-1.8, 5.1)])),
+                body(rrect(1.8, -8.6, 4.4, 17.2, 1.2)),
+                cut(line(&[(1.8, -4.3), (6.2, -4.3)])),
+                cut(line(&[(1.8, 0.0), (6.2, 0.0)])),
+                cut(line(&[(1.8, 4.3), (6.2, 4.3)])),
             ],
         ),
         icon("panner", Audio, &["pan", "balance", "left right"], {

@@ -6,7 +6,7 @@
 
 use super::{all_turned, clear, icon};
 use crate::icon::Group::Files;
-use crate::icon::geometry::{arc, bend, body, cut, dot, line, outline, placed, ring, rrect, soft};
+use crate::icon::geometry::{arc, bend, body, cut, line, outline, placed, ring, rrect, soft};
 use crate::icon::{IconDef, Kind, Part};
 
 const PAGE: [(f32, f32); 5] = [
@@ -135,28 +135,15 @@ fn pencil(k: f32, dx: f32, dy: f32) -> Vec<Part> {
             .map(|(x, y)| (x * s + dx, y * s + dy))
             .collect()
     };
-    // The cleared margin is a wide stroke of the background along the pencil's outline.
+    // A tight cleared halo around the pencil so it separates cleanly without cratering the floppy.
     vec![
-        clear(at(k)),
-        of_kind(at(k), true, Kind::Gap),
+        clear(at(k * 1.25)),
         body(at(k)),
         cut(line(&[
             (0.6 * k + dx, -4.4 * k + dy),
             (4.4 * k + dx, -0.6 * k + dy),
         ])),
     ]
-}
-
-/// The kit's `settings` cog, as points.
-fn gear(k: f32, dx: f32, dy: f32) -> Vec<(f32, f32)> {
-    let mut pts = Vec::new();
-    for i in 0..8 {
-        for (r, off) in [(6.5_f32, -13.0_f32), (8.9, -8.0), (8.9, 8.0), (6.5, 13.0)] {
-            let t = (i as f32 * 45.0 + off).to_radians();
-            pts.push((r * t.cos() * k + dx, r * t.sin() * k + dy));
-        }
-    }
-    soft(&pts, 0.9 * k, true)
 }
 
 /// The kit's `undo` arrow, scaled and placed.
@@ -171,99 +158,16 @@ fn undo_arrow(k: f32, dx: f32, dy: f32) -> Vec<Part> {
     ]
 }
 
-/// Capital letters as strokes in a box `w` wide and `h` tall at `x`, `y` (top left),
-/// cut into whatever is under them.
-fn letters(text: &str, x: f32, y: f32, w: f32, h: f32, gap: f32) -> Vec<Part> {
-    let mut parts = Vec::new();
-    for (i, ch) in text.chars().enumerate() {
-        let x0 = x + i as f32 * (w + gap);
-        let m = |pts: &[(f32, f32)]| -> Vec<(f32, f32)> {
-            pts.iter().map(|&(u, v)| (x0 + u * w, y + v * h)).collect()
-        };
-        let r = 0.18 * w;
-        match ch {
-            'P' => parts.push(cut(bend(
-                &m(&[(0.0, 1.0), (0.0, 0.0), (1.0, 0.0), (1.0, 0.55), (0.0, 0.55)]),
-                r,
-            ))),
-            'D' => parts.push(of_kind(
-                soft(
-                    &m(&[
-                        (0.0, 0.0),
-                        (0.55, 0.0),
-                        (1.0, 0.4),
-                        (1.0, 0.6),
-                        (0.55, 1.0),
-                        (0.0, 1.0),
-                    ]),
-                    r,
-                    true,
-                ),
-                true,
-                Kind::Cut,
-            )),
-            'F' => {
-                parts.push(cut(bend(&m(&[(1.0, 0.0), (0.0, 0.0), (0.0, 1.0)]), r)));
-                parts.push(cut(line(&m(&[(0.0, 0.5), (0.8, 0.5)]))));
-            }
-            'Z' => parts.push(cut(bend(
-                &m(&[(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]),
-                r * 0.6,
-            ))),
-            'I' => {
-                parts.push(cut(line(&m(&[(0.5, 0.0), (0.5, 1.0)]))));
-                parts.push(cut(line(&m(&[(0.15, 0.0), (0.85, 0.0)]))));
-                parts.push(cut(line(&m(&[(0.15, 1.0), (0.85, 1.0)]))));
-            }
-            'C' => parts.push(cut(bend(
-                &m(&[(1.0, 0.0), (0.0, 0.0), (0.0, 1.0), (1.0, 1.0)]),
-                0.45 * w,
-            ))),
-            'S' => parts.push(cut(bend(
-                &m(&[
-                    (1.0, 0.0),
-                    (0.0, 0.0),
-                    (0.0, 0.5),
-                    (1.0, 0.5),
-                    (1.0, 1.0),
-                    (0.0, 1.0),
-                ]),
-                0.28 * w,
-            ))),
-            'V' => parts.push(cut(bend(
-                &m(&[(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)]),
-                0.25 * w,
-            ))),
-            'G' => parts.push(cut(bend(
-                &m(&[
-                    (1.0, 0.0),
-                    (0.0, 0.0),
-                    (0.0, 1.0),
-                    (1.0, 1.0),
-                    (1.0, 0.55),
-                    (0.5, 0.55),
-                ]),
-                0.4 * w,
-            ))),
-            _ => {}
+/// A clean 6-tooth cog for small file badges (fewer, wider teeth stay crisp in solid).
+fn mini_gear(k: f32, dx: f32, dy: f32) -> Vec<(f32, f32)> {
+    let mut pts = Vec::new();
+    for i in 0..6 {
+        for (r, off) in [(6.0_f32, -18.0_f32), (8.8, -11.0), (8.8, 11.0), (6.0, 18.0)] {
+            let t = (i as f32 * 60.0 + off).to_radians();
+            pts.push((r * t.cos() * k + dx, r * t.sin() * k + dy));
         }
     }
-    parts
-}
-
-/// A label band the full width of the icon across the page's lower half,
-/// with `text` in letters as large as the band allows.
-fn page_tagged(text: &str) -> Vec<Part> {
-    let mut parts = page();
-    let band = rrect(-9.6, -0.4, 19.2, 9.0, 2.2);
-    parts.push(clear(band.clone()));
-    parts.push(of_kind(band.clone(), true, Kind::Gap));
-    parts.push(body(band));
-    let (w, gap) = (4.0, 1.3);
-    let n = text.chars().count() as f32;
-    let total = n * w + (n - 1.0) * gap;
-    parts.extend(letters(text, -total / 2.0, 1.4, w, 5.4, gap));
-    parts
+    soft(&pts, 0.85 * k, true)
 }
 
 pub(crate) fn icons() -> Vec<IconDef> {
@@ -287,7 +191,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
         }),
         icon("save-as", Files, &["save as", "save copy", "new name"], {
             let mut parts = placed(floppy(), 0.88, -1.0, -1.0);
-            parts.extend(pencil(0.5, 5.2, 5.2));
+            parts.extend(pencil(0.5, 5.0, 5.0));
             parts
         }),
         // ---- several files
@@ -382,13 +286,27 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "file-archive",
             Files,
             &["zip", "compressed", "bundle"],
-            page_tagged("ZIP"),
+            // A zipper running down the left-center of the page with alternating teeth and pull tab.
+            page_with(vec![
+                cut(line(&[(-2.4, -6.2), (-0.4, -6.2)])),
+                cut(line(&[(-0.4, -3.4), (1.6, -3.4)])),
+                cut(line(&[(-2.4, -0.6), (-0.4, -0.6)])),
+                cut(line(&[(-0.4, 2.2), (1.6, 2.2)])),
+                of_kind(rrect(-2.0, 4.4, 3.2, 2.6, 0.8), true, Kind::CutBody),
+            ]),
         ),
         icon(
             "file-pdf",
             Files,
             &["pdf", "export pdf", "print file"],
-            page_tagged("PDF"),
+            // The classic PDF triangular ribbon loop cut cleanly into the page.
+            page_with(vec![
+                cut(bend(
+                    &[(-3.4, 5.4), (0.0, -2.0), (3.4, 5.4)],
+                    1.2,
+                )),
+                cut(line(&[(-3.6, 3.4), (3.6, 3.4)])),
+            ]),
         ),
         icon(
             "file-font",
@@ -429,7 +347,12 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "file-spreadsheet",
             Files,
             &["csv", "sheet file", "table"],
-            page_tagged("CSV"),
+            // A crisp 2x2 table grid cut into the lower page.
+            page_with(vec![
+                of_kind(rrect(-3.8, -0.6, 7.6, 6.6, 1.0), true, Kind::Cut),
+                cut(line(&[(0.0, -0.6), (0.0, 6.0)])),
+                cut(line(&[(-3.8, 2.7), (3.8, 2.7)])),
+            ]),
         ),
         icon(
             "file-vector",
@@ -459,7 +382,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "file-settings",
             Files,
             &["preset", "config", "preferences file"],
-            page_with(vec![cut_body(gear(0.56, 0.0, 2.4)), dot(0.0, 2.4, 1.5)]),
+            page_badged(vec![
+                body(mini_gear(0.54, 5.0, 5.0)),
+                cut_dot(5.0, 5.0, 1.4),
+            ]),
         ),
         icon(
             "file-missing",

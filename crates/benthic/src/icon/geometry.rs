@@ -484,6 +484,7 @@ pub fn badged(mut parts: Vec<Part>) -> Vec<Part> {
 /// Any simple icon, in a circle or in the kit's square: outlined in the fine style;
 /// when solid the container is filled and the icon is cut out of it.
 pub fn contained(parts: Vec<Part>, square: bool) -> Vec<Part> {
+    let inner_keeps = parts.iter().any(|p| p.kind == Kind::Fill);
     let mut out = vec![body(if square {
         rrect(-9.2, -9.2, 18.4, 18.4, 5.6)
     } else {
@@ -494,7 +495,9 @@ pub fn contained(parts: Vec<Part>, square: bool) -> Vec<Part> {
             Kind::Fill => Kind::CutFill,
             Kind::CutFill => Kind::Fill,
             Kind::Line => Kind::Cut,
+            Kind::Cut if inner_keeps => Kind::Cut,
             Kind::Cut => Kind::Line,
+            Kind::Body if inner_keeps => Kind::Cut,
             Kind::Body | Kind::Cover => Kind::CutBody,
             Kind::Dot => Kind::CutDot,
             Kind::CutDot => Kind::Dot,
@@ -1618,16 +1621,16 @@ pub(super) fn build() -> Vec<IconDef> {
             vec![
                 Part {
                     points: {
-                        let mut s = vec![(-4.2, -0.8), (-4.2, -4.4)];
-                        s.extend(arc(0.0, -4.4, 4.2, 180.0, 345.0).into_iter().skip(1));
+                        let mut s = vec![(-4.2, -0.2), (-4.2, -5.0)];
+                        s.extend(arc(0.0, -5.0, 4.2, 180.0, 310.0).into_iter().skip(1));
                         s
                     },
                     closed: false,
                     kind: Kind::Line,
                 },
-                body(rrect(-6.8, -0.8, 13.6, 9.6, 2.7)),
+                body(rrect(-6.8, -0.2, 13.6, 9.4, 2.7)),
                 Part {
-                    points: ring(0.0, 3.9, 1.4),
+                    points: ring(0.0, 4.4, 1.4),
                     closed: true,
                     kind: Kind::CutDot,
                 },
@@ -2215,10 +2218,10 @@ pub(super) fn build() -> Vec<IconDef> {
             "scissors",
             EDIT,
             [
-                outline(ring(-4.4, 5.8, 3.0)),
-                outline(ring(4.4, 5.8, 3.0)),
-                line(&[(-2.7, 3.3), (4.4, -8.6)]),
-                line(&[(2.7, 3.3), (-4.4, -8.6)]),
+                outline(ring(-4.0, 5.2, 2.7)),
+                outline(ring(4.0, 5.2, 2.7)),
+                line(&[(-2.5, 2.9), (4.0, -7.8)]),
+                line(&[(2.5, 2.9), (-4.0, -7.8)]),
             ]
             .into_iter()
             .map(|part| spin(part, 45.0))
@@ -2530,7 +2533,7 @@ pub(super) fn build() -> Vec<IconDef> {
             ],
         ),
         icon("bezier", EDIT2, {
-            let (a, c, b) = ((-7.0_f32, 6.0_f32), (0.0_f32, -9.4_f32), (7.0_f32, 6.0_f32));
+            let (a, c, b) = ((-7.2_f32, 4.6_f32), (0.0_f32, -11.4_f32), (7.2_f32, 4.6_f32));
             let curve: Vec<(f32, f32)> = (0..=16)
                 .map(|i| {
                     let t = i as f32 / 16.0;
@@ -2547,17 +2550,17 @@ pub(super) fn build() -> Vec<IconDef> {
                 kind: Kind::Dot,
             };
             vec![
-                line(&[(-6.4, -1.7), (6.4, -1.7)]),
+                line(&[(-6.6, -3.4), (6.6, -3.4)]),
                 Part {
                     points: curve,
                     closed: false,
                     kind: Kind::Line,
                 },
-                dot(-7.0, -1.7, 1.2),
-                dot(7.0, -1.7, 1.2),
-                square(0.0, -1.7),
-                square(-7.0, 6.0),
-                square(7.0, 6.0),
+                dot(-7.2, -3.4, 1.2),
+                dot(7.2, -3.4, 1.2),
+                square(0.0, -3.4),
+                square(-7.2, 4.6),
+                square(7.2, 4.6),
             ]
         }),
         icon(
@@ -3415,8 +3418,13 @@ pub(super) fn build() -> Vec<IconDef> {
             "dimmer",
             RIG,
             vec![
-                outline(ring(0.0, 0.0, 8.6)),
-                body(soft(&arc(0.0, 0.0, 8.6, 90.0, 270.0), 0.9, true)),
+                outline(ring(0.6, 0.0, 5.2)),
+                body(soft(&arc(0.6, 0.0, 5.2, 90.0, 270.0), 0.8, true)),
+                line(&[(-9.2, 0.0), (-7.0, 0.0)]),
+                line(&[(-6.6, -6.4), (-5.0, -4.8)]),
+                line(&[(-6.6, 6.4), (-5.0, 4.8)]),
+                line(&[(0.6, -9.0), (0.6, -7.2)]),
+                line(&[(0.6, 9.0), (0.6, 7.2)]),
             ],
         ),
         icon("bulb-off", RIG, slashed(of(&more, "bulb"))),

@@ -125,17 +125,17 @@ pub(crate) fn icons() -> Vec<IconDef> {
         }),
         icon("ripple-edit", Video, &["ripple", "trim", "shift"], {
             let mut parts = vec![
-                bend(&[(-9.0, -6.6), (-7.0, -6.6), (-7.0, 2.6), (-9.0, 2.6)], 0.8),
-                clip(-4.8, -6.6, 6.0, 9.2),
-                clip(2.8, -6.6, 6.0, 9.2),
+                bend(&[(-9.2, -6.6), (-7.4, -6.6), (-7.4, 2.6), (-9.2, 2.6)], 0.8),
+                clip(-4.8, -6.6, 5.4, 9.2),
+                clip(3.2, -6.6, 5.8, 9.2),
             ];
             parts.extend(arrow_to((-4.8, 7.0), (8.6, 7.0), 2.6));
             parts
         }),
         icon("roll-edit", Video, &["roll", "edit point"], {
             let mut parts = vec![
-                clip(-9.0, -6.6, 7.4, 9.2),
-                clip(1.6, -6.6, 7.4, 9.2),
+                clip(-9.2, -6.6, 6.4, 9.2),
+                clip(2.8, -6.6, 6.4, 9.2),
                 line(&[(0.0, -8.6), (0.0, 4.4)]),
             ];
             parts.extend(double_arrow((-5.6, 7.2), (5.6, 7.2), 2.6));
@@ -378,12 +378,12 @@ pub(crate) fn icons() -> Vec<IconDef> {
         icon("freeze-frame", Video, &["freeze", "hold frame", "still"], {
             let mut parts = frame(-9.0, -7.4, 18.0, 14.8);
             parts.push(of_kind(
-                rrect(-3.0, -3.6, 2.2, 7.2, 0.9),
+                rrect(-3.8, -3.6, 2.2, 7.2, 0.9),
                 true,
                 Kind::CutBody,
             ));
             parts.push(of_kind(
-                rrect(0.8, -3.6, 2.2, 7.2, 0.9),
+                rrect(1.6, -3.6, 2.2, 7.2, 0.9),
                 true,
                 Kind::CutBody,
             ));
@@ -426,13 +426,25 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "dissolve",
             Video,
             &["cross dissolve", "fade", "mix"],
-            vec![
-                outline(rrect(-8.6, -8.6, 11.6, 11.6, 2.4)),
-                outline(rrect(-3.0, -3.0, 11.6, 11.6, 2.4)),
-                line(&[(-3.0, 0.2), (0.2, -3.0)]),
-                line(&[(-2.6, 2.6), (2.6, -2.6)]),
-                line(&[(-0.2, 3.0), (3.0, -0.2)]),
-            ],
+            {
+                let fade = |sign: f32| {
+                    cut(of_kind(
+                        (0..=20)
+                            .map(|i| {
+                                let t = i as f32 / 20.0;
+                                (-6.8 + 13.6 * t, sign * 4.0 * (std::f32::consts::PI * t).cos())
+                            })
+                            .collect(),
+                        false,
+                        Kind::Line,
+                    ))
+                };
+                vec![
+                    body(rrect(-9.2, -6.6, 18.4, 13.2, 2.6)),
+                    fade(-1.0),
+                    fade(1.0),
+                ]
+            },
         ),
         icon(
             "retime",
@@ -798,13 +810,11 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Video,
             &["timecode", "tc", "smpte", "time"],
             vec![
-                body(rrect(-9.4, -5.0, 18.8, 10.0, 2.6)),
-                cut(line(&[(-6.4, -2.4), (-6.4, 2.4)])),
-                cut(line(&[(-3.6, -2.4), (-3.6, 2.4)])),
-                of_kind(ring(0.0, -1.6, 0.8), true, Kind::CutDot),
-                of_kind(ring(0.0, 1.6, 0.8), true, Kind::CutDot),
-                cut(line(&[(3.6, -2.4), (3.6, 2.4)])),
-                cut(line(&[(6.4, -2.4), (6.4, 2.4)])),
+                body(rrect(-9.6, -5.6, 19.2, 11.2, 2.8)),
+                of_kind(rrect(-6.6, -2.8, 4.0, 5.6, 1.4), true, Kind::Cut),
+                of_kind(ring(0.0, -1.6, 0.9), true, Kind::CutDot),
+                of_kind(ring(0.0, 1.6, 0.9), true, Kind::CutDot),
+                of_kind(rrect(2.6, -2.8, 4.0, 5.6, 1.4), true, Kind::Cut),
             ],
         ),
         icon("lift", Video, &["lift", "remove leave gap"], {

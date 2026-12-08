@@ -36,14 +36,19 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Maps,
             &["navigation", "heading", "gps", "arrow"],
             // An arrowhead notched at its tail, turned to point up and to the right.
-            vec![turned(
-                body(soft(
-                    &[(0.0, -9.4), (7.4, 8.2), (0.0, 4.4), (-7.4, 8.2)],
-                    1.3,
-                    true,
-                )),
-                45.0,
-            )],
+            placed(
+                vec![turned(
+                    body(soft(
+                        &[(0.0, -9.2), (7.2, 8.0), (0.0, 4.2), (-7.2, 8.0)],
+                        1.3,
+                        true,
+                    )),
+                    45.0,
+                )],
+                1.0,
+                1.1,
+                -1.1,
+            ),
         ),
         icon(
             "route",

@@ -1,7 +1,7 @@
 //! Design and vector (world 5), drawn from its rows of `docs/icons/catalogue.md`.
 
 use super::{
-    all_turned, clear, cursor_shape, dashed, dotted, head, hollow, icon, node, quad, wave,
+    all_turned, clear, cursor_shape, dashed, head, hollow, icon, node, quad, wave,
 };
 use crate::icon::Group::Design;
 use crate::icon::geometry::{
@@ -81,9 +81,9 @@ fn overlap(g: f32) -> Vec<(f32, f32)> {
 
 /// A thick L-corner (a stroke's join), its outer corner as given.
 fn join_l(outer: &[(f32, f32)]) -> Part {
-    let mut pts = vec![(-3.6, 9.0), (-8.4, 9.0)];
+    let mut pts = vec![(-1.4, 8.8), (-8.6, 8.8)];
     pts.extend_from_slice(outer);
-    pts.extend([(9.0, -8.4), (9.0, -3.6), (-3.6, -3.6)]);
+    pts.extend([(8.8, -8.6), (8.8, -1.4), (-1.4, -1.4)]);
     fill(soft(&pts, 0.45, true))
 }
 
@@ -214,8 +214,9 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Design,
             &["sharp", "corner point", "cusp"],
             vec![
-                bend(&[(-8.6, 5.4), (3.2, 5.4), (3.2, -8.6)], 0.6),
-                node(3.2, 5.4),
+                bend(&[(-8.2, 6.0), (0.0, -5.2), (8.2, 6.0)], 0.6),
+                clear(rrect(-2.6, -7.8, 5.2, 5.2, 1.2)),
+                node(0.0, -5.2),
             ],
         ),
         icon(
@@ -428,12 +429,23 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Design,
             &["centre stroke", "align center"],
             {
-                // The band astride the path, the path dotted through its middle.
+                // The band astride the path, with 8 symmetric dots carved cleanly down its middle.
                 let mut parts = vec![
                     fill(rrect(-8.8, -8.8, 17.6, 17.6, 4.4)),
-                    clear(rrect(-4.4, -4.4, 8.8, 8.8, 1.8)),
+                    clear(rrect(-3.8, -3.8, 7.6, 7.6, 1.8)),
                 ];
-                parts.extend(dotted(&rrect(-6.6, -6.6, 13.2, 13.2, 3.1), 16, 0.8, true));
+                for &(x, y) in &[
+                    (0.0, -6.3),
+                    (5.2, -5.2),
+                    (6.3, 0.0),
+                    (5.2, 5.2),
+                    (0.0, 6.3),
+                    (-5.2, 5.2),
+                    (-6.3, 0.0),
+                    (-5.2, -5.2),
+                ] {
+                    parts.push(clear(ring(x, y, 1.05)));
+                }
                 parts
             },
         ),
@@ -456,8 +468,11 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Design,
             &["butt cap", "flat end", "line cap"],
             vec![
-                fill(rrect(-9.0, -3.0, 12.0, 6.0, 0.5)),
-                line(&[(3.0, -8.0), (3.0, 8.0)]),
+                bend(&[(-8.4, -4.8), (3.2, -4.8), (3.2, 4.8), (-8.4, 4.8)], 0.6),
+                line(&[(3.2, -8.6), (3.2, 8.6)]),
+                line(&[(-8.4, 0.0), (1.0, 0.0)]),
+                clear(ring(3.2, 0.0, 2.5)),
+                dot(3.2, 0.0, 1.7),
             ],
         ),
         icon(
@@ -465,12 +480,18 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Design,
             &["round cap", "rounded end", "line cap"],
             vec![
-                fill({
-                    let mut pts = vec![(-9.0, 3.0), (-9.0, -3.0)];
-                    pts.extend(arc(3.0, 0.0, 3.0, 270.0, 450.0));
-                    soft(&pts, 0.5, true)
-                }),
-                line(&[(3.0, -8.0), (3.0, 8.0)]),
+                Part {
+                    points: {
+                        let mut pts = vec![(-8.6, -5.0)];
+                        pts.extend(arc(2.6, 0.0, 5.0, 270.0, 450.0));
+                        pts.push((-8.6, 5.0));
+                        pts
+                    },
+                    closed: false,
+                    kind: Kind::Line,
+                },
+                line(&[(-8.6, 0.0), (2.6, 0.0)]),
+                dot(2.6, 0.0, 1.8),
             ],
         ),
         icon(
@@ -478,8 +499,9 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Design,
             &["square cap", "projecting cap", "line cap"],
             vec![
-                fill(rrect(-9.0, -3.0, 15.0, 6.0, 0.5)),
-                line(&[(3.0, -8.0), (3.0, 8.0)]),
+                bend(&[(-8.6, -5.0), (7.6, -5.0), (7.6, 5.0), (-8.6, 5.0)], 0.6),
+                line(&[(-8.6, 0.0), (2.6, 0.0)]),
+                dot(2.6, 0.0, 1.8),
             ],
         ),
         // ---- joins: a thick corner
@@ -487,19 +509,19 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "join-miter",
             Design,
             &["miter join", "sharp corner", "line join"],
-            vec![join_l(&[(-8.4, -8.4)])],
+            vec![join_l(&[(-8.6, -8.6)])],
         ),
         icon(
             "join-round",
             Design,
             &["round join", "rounded corner", "line join"],
-            vec![join_l(&arc(-3.6, -3.6, 4.8, 180.0, 270.0))],
+            vec![join_l(&arc(0.4, 0.4, 9.0, 180.0, 270.0))],
         ),
         icon(
             "join-bevel",
             Design,
             &["bevel join", "cut corner", "line join"],
-            vec![join_l(&[(-8.4, -4.4), (-4.4, -8.4)])],
+            vec![join_l(&[(-8.6, -0.8), (-0.8, -8.6)])],
         ),
         // ---- booleans: two squares overlapping
         icon(
@@ -962,36 +984,36 @@ pub(crate) fn icons() -> Vec<IconDef> {
         ),
         icon("hand", Design, &["hand", "pan", "grab", "scroll canvas"], {
             let pts = [
-                (-3.8, 9.0),
-                (-5.0, 6.0),
-                (-6.6, 3.6),
-                (-9.0, 0.2),
-                (-8.6, -1.0),
-                (-7.4, -0.8),
-                (-5.6, 1.0),
-                (-5.6, -6.8),
-                (-4.5, -8.0),
-                (-3.4, -6.8),
-                (-3.4, -2.6),
-                (-2.4, -2.6),
-                (-2.4, -8.0),
-                (-1.3, -9.2),
+                (-3.6, 9.0),
+                (-5.2, 5.8),
+                (-7.2, 3.2),
+                (-9.2, 0.0),
+                (-8.4, -1.2),
+                (-7.2, -0.6),
+                (-5.6, 1.4),
+                (-5.4, -6.6),
+                (-4.6, -7.8),
+                (-3.8, -6.6),
+                (-3.6, -2.0),
+                (-2.0, -2.0),
+                (-1.8, -8.0),
+                (-1.0, -9.2),
                 (-0.2, -8.0),
-                (-0.2, -2.6),
-                (0.8, -2.6),
-                (0.8, -7.2),
-                (1.9, -8.4),
-                (3.0, -7.2),
-                (3.0, -2.6),
-                (4.0, -2.6),
-                (4.0, -5.0),
-                (5.1, -6.2),
-                (6.2, -5.0),
-                (6.2, 3.0),
-                (5.0, 6.4),
+                (0.0, -2.0),
+                (1.6, -2.0),
+                (1.8, -7.2),
+                (2.6, -8.4),
+                (3.4, -7.2),
+                (3.6, -1.6),
+                (5.2, -1.6),
+                (5.4, -4.8),
+                (6.2, -6.0),
+                (7.0, -4.8),
+                (7.0, 3.0),
+                (5.6, 6.6),
                 (4.4, 9.0),
             ];
-            vec![body(soft(&pts, 0.8, true))]
+            vec![body(soft(&pts, 0.65, true))]
         }),
         // ---- transform
         icon(
@@ -1297,10 +1319,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Design,
             &["overlay", "modal", "popup", "open overlay"],
             {
-                let mut parts = hatch(-7.4, 7.4, 2.8);
+                let mut parts = hatch(-7.6, 7.6, 5.8);
                 parts.push(outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)));
-                parts.push(clear(rrect(-5.2, -4.2, 10.4, 8.4, 2.0)));
-                parts.push(outline(rrect(-4.4, -3.4, 8.8, 6.8, 1.6)));
+                parts.push(clear(rrect(-5.8, -4.6, 11.6, 9.2, 2.2)));
+                parts.push(body(rrect(-4.6, -3.4, 9.2, 6.8, 1.6)));
                 parts
             },
         ),

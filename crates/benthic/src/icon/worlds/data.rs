@@ -298,7 +298,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
         ),
         icon("merge-cells", Data, &["merge cells", "combine"], {
             let mut parts = vec![outline(rrect(-9.0, -6.0, 18.0, 12.0, 2.0))];
-            parts.extend(super::dashed(&[(0.0, -6.0), (0.0, 6.0)], 3, 0.5));
+            parts.extend(super::dashed_open(&[(0.0, -6.0), (0.0, 6.0)], 3, 0.5));
             parts.extend(arrow_to((-7.0, 0.0), (-2.2, 0.0), 2.2));
             parts.extend(arrow_to((7.0, 0.0), (2.2, 0.0), 2.2));
             parts

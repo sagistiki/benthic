@@ -19,19 +19,17 @@ fn of_kind(points: Vec<Pt>, closed: bool, kind: Kind) -> Part {
     }
 }
 
-/// A small image frame with a mountain line, its top left at `x`, `y`.
+/// A small image frame with a single clean mountain peak, its top left at `x`, `y`.
 fn picture(x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
     vec![
-        outline(rrect(x, y, w, h, 1.4)),
+        outline(rrect(x, y, w, h, 1.5)),
         bend(
             &[
-                (x + 0.8, y + h * 0.82),
-                (x + w * 0.38, y + h * 0.42),
-                (x + w * 0.62, y + h * 0.66),
-                (x + w * 0.78, y + h * 0.52),
-                (x + w - 0.8, y + h * 0.8),
+                (x + 1.1, y + h * 0.82),
+                (x + w * 0.48, y + h * 0.34),
+                (x + w - 1.1, y + h * 0.82),
             ],
-            0.6,
+            0.8,
         ),
     ]
 }
@@ -40,9 +38,9 @@ fn picture(x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
 fn clip(x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
     let (cx, cy) = (x + w / 2.0, y + h / 2.0);
     vec![
-        outline(rrect(x, y, w, h, 1.4)),
+        outline(rrect(x, y, w, h, 1.5)),
         fill(soft(
-            &[(cx - 1.4, cy - 1.9), (cx + 2.0, cy), (cx - 1.4, cy + 1.9)],
+            &[(cx - 1.5, cy - 2.0), (cx + 2.1, cy), (cx - 1.5, cy + 2.0)],
             0.6,
             true,
         )),
@@ -52,8 +50,8 @@ fn clip(x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
 /// A curved arrow from the upper left down round to the lower right.
 fn turn_arrow() -> Vec<Part> {
     vec![
-        quad((-5.4, 0.6), (-5.4, 5.2), (-0.6, 5.2), 0.0, 1.0),
-        arrow_head((0.0, 5.2), (1.0, 0.0), 2.2),
+        quad((-5.6, 0.8), (-5.6, 5.6), (-1.4, 5.6), 0.0, 1.0),
+        arrow_head((-0.8, 5.6), (1.0, 0.0), 2.1),
     ]
 }
 
@@ -155,7 +153,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     &[(-3.8, 3.0), (-1.2, 0.2), (0.8, 1.8), (2.2, 0.8), (3.8, 2.6)],
                     0.5,
                 )));
-                parts.push(fill(spark(5.6, -5.6, 2.4)));
+                parts.push(of_kind(spark(5.6, -5.6, 2.4), true, Kind::Dot));
                 parts
             },
         ),
@@ -175,7 +173,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 ];
                 let mut parts = placed(all_turned(eraser, -40.0), 0.8, -1.6, 1.6);
                 parts.push(clear(spark(5.6, -5.6, 4.0)));
-                parts.push(fill(spark(5.6, -5.6, 3.2)));
+                parts.push(of_kind(spark(5.6, -5.6, 3.2), true, Kind::Dot));
                 parts
             },
         ),
@@ -246,25 +244,25 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "text-to-image",
             Ai,
             &["text to image", "generate image", "t2i"],
-            mode(t_mark(), picture(1.4, 1.2, 7.6, 7.6)),
+            mode(t_mark(), picture(1.0, 1.0, 8.2, 8.2)),
         ),
         icon(
             "image-to-image",
             Ai,
             &["image to image", "img2img", "transform image", "restyle"],
-            mode(picture(-9.0, -9.2, 7.6, 6.6), picture(1.4, 1.2, 7.6, 7.6)),
+            mode(picture(-9.2, -9.2, 8.2, 7.2), picture(1.0, 1.0, 8.2, 8.2)),
         ),
         icon(
             "text-to-video",
             Ai,
             &["text to video", "generate video", "t2v"],
-            mode(t_mark(), clip(1.4, 1.2, 7.6, 7.6)),
+            mode(t_mark(), clip(1.0, 1.0, 8.2, 8.2)),
         ),
         icon(
             "image-to-video",
             Ai,
             &["image to video", "animate", "i2v", "motion"],
-            mode(picture(-9.0, -9.2, 7.6, 6.6), clip(1.4, 1.2, 7.6, 7.6)),
+            mode(picture(-9.2, -9.2, 8.2, 7.2), clip(1.0, 1.0, 8.2, 8.2)),
         ),
         icon(
             "text-to-speech",
@@ -280,25 +278,24 @@ pub(crate) fn icons() -> Vec<IconDef> {
             ),
         ),
         icon("model", Ai, &["model", "llm", "checkpoint", "ai model"], {
-            // A small neural network: two inputs, three hidden nodes, two outputs, all joined.
-            let ins = [(-6.8, -3.6), (-6.8, 3.6)];
-            let mid = [(0.0, -6.6), (0.0, 0.0), (0.0, 6.6)];
-            let outs = [(6.8, -3.6), (6.8, 3.6)];
-            let mut parts = Vec::new();
-            for &a in &ins {
-                for &b in &mid {
-                    parts.push(line(&[a, b]));
-                }
+            // A crisp neural network: two inputs, a central hub, and two outputs.
+            let ins = [(-7.0, -5.0), (-7.0, 5.0)];
+            let mid = (0.0, 0.0);
+            let outs = [(7.0, -5.0), (7.0, 5.0)];
+            let mut parts = vec![
+                line(&[ins[0], outs[0]]),
+                line(&[ins[1], outs[1]]),
+                line(&[ins[0], mid]),
+                line(&[ins[1], mid]),
+                line(&[mid, outs[0]]),
+                line(&[mid, outs[1]]),
+            ];
+            for &(x, y) in ins.iter().chain(outs.iter()) {
+                parts.push(clear(ring(x, y, 3.0)));
+                parts.push(body(ring(x, y, 2.0)));
             }
-            for &a in &mid {
-                for &b in &outs {
-                    parts.push(line(&[a, b]));
-                }
-            }
-            for &(x, y) in ins.iter().chain(mid.iter()).chain(outs.iter()) {
-                parts.push(clear(ring(x, y, 2.4)));
-                parts.push(outline(ring(x, y, 1.6)));
-            }
+            parts.push(clear(ring(mid.0, mid.1, 3.4)));
+            parts.push(body(ring(mid.0, mid.1, 2.4)));
             parts
         }),
         icon(
@@ -308,16 +305,19 @@ pub(crate) fn icons() -> Vec<IconDef> {
             vec![
                 body(soft(
                     &[
-                        (-8.6, -8.0),
-                        (8.6, -8.0),
-                        (8.6, 4.2),
-                        (-2.4, 4.2),
-                        (-8.6, 8.8),
+                        (-8.6, -6.8),
+                        (7.4, -6.8),
+                        (7.4, 4.8),
+                        (-2.4, 4.8),
+                        (-8.6, 9.0),
                     ],
-                    2.6,
+                    2.4,
                     true,
                 )),
-                of_kind(spark(0.0, -1.9, 4.2), true, Kind::CutBody),
+                cut(line(&[(-4.6, -2.2), (1.4, -2.2)])),
+                cut(line(&[(-4.6, 1.2), (3.0, 1.2)])),
+                clear(spark(5.8, -5.8, 4.8)),
+                of_kind(spark(5.8, -5.8, 3.8), true, Kind::Dot),
             ],
         ),
         icon(
@@ -342,7 +342,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 let mut parts = vec![
                     line(&[(-8.6, -7.4), (1.4, -7.4)]),
                     line(&[(-8.6, -2.6), (-2.4, -2.6)]),
-                    fill(spark(6.0, -6.0, 2.8)),
+                    of_kind(spark(6.0, -6.0, 2.8), true, Kind::Dot),
                 ];
                 parts.extend(placed(pencil, 0.72, 2.4, 2.6));
                 parts
@@ -384,7 +384,8 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     2.4,
                     true,
                 )),
-                of_kind(spark(-3.8, -3.8, 2.8), true, Kind::CutBody),
+                of_kind(ring(-4.8, -4.8, 1.0), true, Kind::CutDot),
+                of_kind(spark(1.2, 1.2, 3.6), true, Kind::CutBody),
             ],
         ),
     ]

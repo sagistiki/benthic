@@ -130,9 +130,9 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Playback,
             &["toggle play", "space"],
             vec![
-                tri(-9.6, 0.2, 6.6),
-                body(rrect(2.6, -6.6, 2.8, 13.2, 1.2)),
-                body(rrect(6.8, -6.6, 2.8, 13.2, 1.2)),
+                tri(-9.4, -0.4, 6.2),
+                body(rrect(2.2, -6.2, 2.5, 12.4, 1.1)),
+                body(rrect(7.1, -6.2, 2.5, 12.4, 1.1)),
             ],
         ),
         icon("replay", Playback, &["replay", "again", "restart"], {
@@ -166,10 +166,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["podcast", "show", "episode"],
             // A round mic head on a short stem, two arcs open at the bottom around it.
             vec![
-                body(ring(0.0, -1.6, 2.6)),
-                body(rrect(-1.5, 2.4, 3.0, 7.0, 1.5)),
-                of_kind(arc(0.0, -1.6, 5.6, 135.0, 405.0), false, Kind::Line),
-                of_kind(arc(0.0, -1.6, 8.8, 125.0, 415.0), false, Kind::Line),
+                body(ring(0.0, -1.0, 2.4)),
+                body(rrect(-1.4, 2.8, 2.8, 6.2, 1.4)),
+                of_kind(arc(0.0, -1.0, 5.1, 135.0, 405.0), false, Kind::Line),
+                of_kind(arc(0.0, -1.0, 8.0, 125.0, 415.0), false, Kind::Line),
             ],
         ),
         icon(

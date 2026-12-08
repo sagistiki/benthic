@@ -4,7 +4,7 @@
 //! edges meeting at the middle. Primitives show their back edges dashed; sculpt
 //! brushes are a ring above a surface line.
 
-use super::{all_turned, arrow_head, arrow_to, clear, dashed, dotted, icon};
+use super::{all_turned, arrow_head, arrow_to, clear, dashed, dashed_open, dotted, icon};
 use crate::icon::Group::ThreeD;
 use crate::icon::geometry::{
     arc, bend, body, cut, dot, fill, line, outline, placed, ring, rrect, soft,
@@ -255,12 +255,18 @@ pub(crate) fn icons() -> Vec<IconDef> {
             },
         ),
         icon("array", ThreeD, &["array", "repeat", "instances"], {
-            let mut parts = placed(cube_body(), 0.36, 6.2, -3.2);
-            parts.push(clear(ring(0.2, 0.0, 4.4)));
-            parts.extend(placed(cube_body(), 0.36, 0.2, 0.0));
-            parts.push(clear(ring(-5.8, 3.2, 4.4)));
-            parts.extend(placed(cube_body(), 0.36, -5.8, 3.2));
-            parts
+            let hex = |dx: f32, dy: f32, kind: Kind| {
+                let pts: Vec<Pt> = soft(&HEX, 1.8, true)
+                    .into_iter()
+                    .map(|(x, y)| (x * 0.48 + dx, y * 0.48 + dy))
+                    .collect();
+                of_kind(pts, true, kind)
+            };
+            vec![
+                hex(4.8, -3.0, Kind::Body),
+                hex(0.0, 0.0, Kind::Cover),
+                hex(-4.8, 3.0, Kind::Cover),
+            ]
         }),
         icon(
             "bone",
@@ -360,14 +366,13 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["perspective view", "projection"],
             vec![
                 outline(soft(
-                    &[(-9.0, 7.6), (9.0, 7.6), (4.0, -3.6), (-4.0, -3.6)],
-                    0.8,
+                    &[(-9.0, 5.8), (9.0, 5.8), (4.4, -5.8), (-4.4, -5.8)],
+                    0.9,
                     true,
                 )),
-                line(&[(-3.0, 7.6), (-1.3, -3.6)]),
-                line(&[(3.0, 7.6), (1.3, -3.6)]),
-                line(&[(-6.6, 2.2), (6.6, 2.2)]),
-                line(&[(-4.9, -1.2), (4.9, -1.2)]),
+                line(&[(-3.0, 5.8), (-1.5, -5.8)]),
+                line(&[(3.0, 5.8), (1.5, -5.8)]),
+                line(&[(-6.7, 0.0), (6.7, 0.0)]),
             ],
         ),
         icon(
@@ -376,13 +381,13 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["orthographic", "ortho", "parallel projection"],
             vec![
                 outline(soft(
-                    &[(-9.0, 6.6), (4.6, 6.6), (9.0, -2.6), (-4.6, -2.6)],
-                    0.8,
+                    &[(-9.0, 4.8), (4.6, 4.8), (9.0, -4.8), (-4.6, -4.8)],
+                    0.9,
                     true,
                 )),
-                line(&[(-4.5, 6.6), (-0.1, -2.6)]),
-                line(&[(0.0, 6.6), (4.4, -2.6)]),
-                line(&[(-6.8, 2.0), (6.8, 2.0)]),
+                line(&[(-4.5, 4.8), (-0.1, -4.8)]),
+                line(&[(0.0, 4.8), (4.4, -4.8)]),
+                line(&[(-6.8, 0.0), (6.8, 0.0)]),
             ],
         ),
         icon(
@@ -511,7 +516,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "sculpt",
             ThreeD,
             &["sculpt", "clay", "draw sculpt"],
-            sculpt(|x| 7.0 - 4.6 * (-(x / 3.0) * (x / 3.0)).exp(), 2.4),
+            sculpt(|x| 4.8 - 5.2 * (-(x / 3.2) * (x / 3.2)).exp(), -0.4),
         ),
         icon(
             "proportional-edit",
@@ -548,9 +553,9 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     line(&[(-8.6, -4.1), (-1.4, 0.1)]),
                 ];
                 let right: Vec<Pt> = left.iter().map(|&(x, y)| (-x, y)).collect();
-                parts.extend(dashed(&soft(&right, 1.4, false), 6, 0.5));
-                parts.extend(dashed(&[(8.6, -4.1), (1.4, 0.1)], 3, 0.5));
-                parts.extend(dashed(&[(0.0, -9.6), (0.0, 9.6)], 6, 0.5));
+                parts.extend(dashed_open(&soft(&right, 1.4, false), 5, 0.5));
+                parts.extend(dashed_open(&[(8.6, -4.1), (1.4, 0.1)], 2, 0.5));
+                parts.extend(dashed_open(&[(0.0, -9.6), (0.0, 9.6)], 4, 0.5));
                 parts
             },
         ),
@@ -623,8 +628,8 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     })
                     .collect();
                 let mut parts = vec![dot(-6.0, -6.0, 2.6), line(&[(-9.0, 8.6), (9.0, 8.6)])];
-                parts.extend(dashed(&arc_pts, 5, 0.5));
-                parts.extend(dashed(&[(4.4, 7.2), (6.6, 2.6), (8.6, 7.2)], 3, 0.5));
+                parts.extend(dashed_open(&arc_pts, 4, 0.5));
+                parts.extend(dashed_open(&[(4.4, 7.2), (6.6, 2.6), (8.6, 7.2)], 3, 0.5));
                 parts
             },
         ),
@@ -641,17 +646,16 @@ pub(crate) fn icons() -> Vec<IconDef> {
             vec![
                 bend(
                     &[
-                        (-9.0, 5.6),
-                        (-7.4, 3.4),
-                        (-5.8, 5.6),
-                        (-4.2, 3.4),
-                        (-2.6, 5.6),
-                        (-1.0, 4.4),
-                        (9.0, 4.4),
+                        (-9.0, 1.4),
+                        (-7.2, -1.0),
+                        (-5.4, 1.4),
+                        (-3.6, -1.0),
+                        (-1.8, 0.2),
+                        (9.0, 0.2),
                     ],
                     0.6,
                 ),
-                outline(ring(0.0, 4.4, 4.6)),
+                outline(ring(0.0, 0.2, 4.6)),
             ],
         ),
         icon(
@@ -660,10 +664,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["crease", "groove", "cut line"],
             vec![
                 bend(
-                    &[(-9.0, 3.4), (-2.4, 3.4), (0.0, 8.0), (2.4, 3.4), (9.0, 3.4)],
+                    &[(-9.0, -0.4), (-2.4, -0.4), (0.0, 4.6), (2.4, -0.4), (9.0, -0.4)],
                     0.8,
                 ),
-                outline(ring(0.0, 3.4, 4.6)),
+                outline(ring(0.0, -0.4, 4.6)),
             ],
         ),
     ]

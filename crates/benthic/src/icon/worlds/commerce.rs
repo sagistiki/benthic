@@ -115,23 +115,23 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["credits", "coins", "tokens", "balance"],
             // Three coins stacked, seen at a slant: the top face and two rims below it.
             {
-                let (rx, ry) = (7.6, 3.4);
-                let mut stack = ell(0.0, -4.6, rx, ry, 180.0, 360.0);
-                stack.extend(ell(0.0, 4.4, rx, ry, 0.0, 180.0));
+                let (rx, ry) = (7.8, 3.1);
+                let mut stack = ell(0.0, -5.4, rx, ry, 180.0, 360.0);
+                stack.extend(ell(0.0, 5.4, rx, ry, 0.0, 180.0));
                 vec![
                     body(stack),
                     cut(of_kind(
-                        ell(0.0, -4.6, rx, ry, 0.0, 180.0),
+                        ell(0.0, -5.4, rx, ry, 0.0, 180.0),
                         false,
                         Kind::Line,
                     )),
                     cut(of_kind(
-                        ell(0.0, -1.6, rx, ry, 0.0, 180.0),
+                        ell(0.0, -1.8, rx, ry, 0.0, 180.0),
                         false,
                         Kind::Line,
                     )),
                     cut(of_kind(
-                        ell(0.0, 1.4, rx, ry, 0.0, 180.0),
+                        ell(0.0, 1.8, rx, ry, 0.0, 180.0),
                         false,
                         Kind::Line,
                     )),

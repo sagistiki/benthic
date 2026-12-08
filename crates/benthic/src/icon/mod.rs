@@ -96,14 +96,65 @@ pub fn parts(def: &IconDef, variant: Variant) -> Vec<Part> {
     }
 }
 
-/// Icons turned over when the interface reads from the right: they point a way.
-pub(crate) const MIRRORED: [&str; 6] = [
+/// Icons turned over when the interface reads from the right: directional arrows, reading-order
+/// controls, and navigation cues. Media timelines, physical symbols, and explicit left/right
+/// alignment buttons stay unmirrored by convention.
+pub(crate) const MIRRORED: &[&str] = &[
+    // Arrows & navigation
     "arrow-left",
     "arrow-right",
+    "arrow-up-left",
+    "arrow-up-right",
+    "arrow-down-left",
+    "arrow-down-right",
+    "arrow-left-to-line",
+    "arrow-right-to-line",
+    "arrow-right-circle",
     "chevron-left",
     "chevron-right",
+    "chevrons-left",
+    "chevrons-right",
+    "chevron-first",
+    "chevron-last",
+    "caret-left",
+    "caret-right",
+    "corner-down-left",
+    "corner-down-right",
+    "corner-left-up",
+    "external",
     "undo",
     "redo",
+    "undo-all",
+    // Reading-order interface & lists
+    "sidebar",
+    "sidebar-right",
+    "sidebar-collapse",
+    "sidebar-expand",
+    "list",
+    "list-ordered",
+    "list-tree",
+    "indent",
+    "outdent",
+    "backspace",
+    // Communication & transfer
+    "reply",
+    "reply-all",
+    "forward",
+    "send",
+    "log-in",
+    "log-out",
+    "file-import",
+    "file-export",
+    // Code stepping & conversion flows
+    "step-into",
+    "step-out",
+    "step-over",
+    "text-to-image",
+    "text-to-video",
+    "text-to-speech",
+    "image-to-image",
+    "image-to-video",
+    "audio-to-midi",
 ];
 
 /// An icon's parts as drawn in a language read from the right.

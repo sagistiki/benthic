@@ -708,19 +708,11 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "vignette",
             Paint,
             &["vignette", "edges", "darken corners"],
-            {
-                let ellipse: Vec<(f32, f32)> = (0..48)
-                    .map(|i| {
-                        let a = i as f32 / 48.0 * std::f32::consts::TAU;
-                        (6.6 * a.cos(), 5.4 * a.sin())
-                    })
-                    .collect();
-                vec![
-                    fill(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)),
-                    clear(ellipse.clone()),
-                    outline(ellipse),
-                ]
-            },
+            vec![
+                fill(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)),
+                clear(ring(0.0, 0.0, 7.6)),
+                outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)),
+            ],
         ),
         icon(
             "grain",
@@ -890,7 +882,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
                         true,
                     )),
                 ];
-                let mut parts = dashed(&arc(-3.6, 3.6, 5.4, -10.0, 280.0), 7, 0.5);
+                let mut parts = super::dashed_open(&arc(-3.6, 3.6, 5.4, -10.0, 280.0), 5, 0.5);
                 parts.extend(placed(all_turned(brush, 45.0), 0.7, 1.55, -1.55));
                 parts
             },
@@ -1003,8 +995,8 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Paint,
             &["layer mask", "mask", "hide"],
             vec![
-                fill(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)),
-                clear(ring(0.0, 0.0, 4.4)),
+                outline(rrect(-9.0, -7.0, 18.0, 14.0, 2.8)),
+                body(ring(0.0, 0.0, 3.8)),
             ],
         ),
         icon(
@@ -1038,10 +1030,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Paint,
             &["new layer", "add layer"],
             vec![
-                body(slab(-2.2, 0.9)),
-                bend(&[(-7.9, 1.8), (0.0, 5.8), (7.9, 1.8)], 1.4),
-                line(&[(4.6, -8.0), (9.4, -8.0)]),
-                line(&[(7.0, -10.4), (7.0, -5.6)]),
+                body(slab(-0.8, 0.88)),
+                bend(&[(-7.7, 3.2), (0.0, 7.2), (7.7, 3.2)], 1.4),
+                line(&[(4.4, -6.8), (9.2, -6.8)]),
+                line(&[(6.8, -9.2), (6.8, -4.4)]),
             ],
         ),
         icon(
