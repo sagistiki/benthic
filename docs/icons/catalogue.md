@@ -793,16 +793,16 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | banknote | the price or payment amount, cash payment | money, cash, price, payment | a wide rectangle with a circle in the middle and small dots at both ends | card |
 | store | the asset, plugin or extension store | shop, store, marketplace, extensions | a shop front with a scalloped awning and a door | building |
 | truck | shipping status on an order | shipping, delivery, freight | a box truck facing right, two wheels | parcel |
-| parcel | an order's package, "Shipped" or "Delivered" | package, box, parcel, order | a closed box in three-quarter view with a band of tape across its top | truck |
+| parcel | an order's package, "Shipped" or "Delivered" | package, box, parcel, order | a closed box in three-quarter view, a band of tape across its top and down its front | truck |
 | seal-percent | a discount or sale on a plan or item | discount, sale, offer, promo | a wavy-edged seal (rosette) with a % inside | seal-check (14), percent |
-| cart-plus | "Add to cart" | add to cart, buy | a cart with a plus above its basket | cart |
-| card-plus | "Add payment method" in billing | add card, new payment method | a card with a plus at its bottom right | card |
-| barcode | a product SKU field, "Scan barcode" | barcode, sku, product code, upc | vertical bars of mixed widths | qr |
+| cart-plus | "Add to cart" | add to cart, buy | the kit's cart with a plus badge at its top right | cart |
+| card-plus | "Add payment method" in billing | add card, new payment method | the kit's card with a plus badge at its bottom right | card |
+| barcode | a product SKU field, "Scan barcode" | barcode, sku, product code, upc | six vertical bars, thin and wide | qr |
 | donate | "Support this project" or "Sponsor" in an open-source app | donate, sponsor, support, tip | an open hand, palm up, a heart floating above it | heart, gift |
-| subscription | the "Subscription" or "Plan" section in billing, renewal date | subscription, recurring, renew, plan | a card with two small arrows chasing in a circle at its bottom right | card, calendar-repeat |
+| subscription | the "Subscription" or "Plan" section in billing, renewal date | subscription, recurring, renew, plan | the kit's card with the kit's refresh arrow as a badge at its bottom right | card, calendar-repeat |
 | bank | a bank account or payout method | bank, payout, transfer, institution | a building with a triangle roof, four columns and a base | building |
 | calculator | the cost or price calculator, a math helper in a panel | calculator, cost, estimate, math | an upright rectangle with a display at top and a 3×3 key grid | — |
-| refund | a refunded order or "Issue refund" | refund, return, money back | a receipt with a curved arrow pointing left across it | receipt |
+| refund | a refunded order or "Issue refund" | refund, return, money back | a receipt with a return arrow across it, bending back to the left | receipt |
 | gem | the "Pro" or premium mark on a paid feature | premium, pro, paid, upgrade | a cut gem: a flat top, a crown band, a point below | crown |
 | briefcase | a work or business account, the "Business" plan | work, business, job, portfolio | a case with a short handle on top and a line across its middle | — |
 

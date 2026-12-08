@@ -165,6 +165,26 @@ pub(crate) fn arc(cx: f32, cy: f32, r: f32, from: f32, to: f32) -> Vec<(f32, f32
         .collect()
 }
 
+/// The kit's `heart` as points: two arcs of radius `r` whose centres are `c` either side of
+/// the middle at height `cy`, meeting at a tip at `tip`; `bottom` eases the tip, `notch` the top.
+pub(crate) fn heart_pts(
+    r: f32,
+    c: f32,
+    cy: f32,
+    tip: f32,
+    bottom: f32,
+    notch: f32,
+) -> Vec<(f32, f32)> {
+    let from = 180.0 + (c / r).acos().to_degrees();
+    let d = c.hypot(tip - cy);
+    let to = 360.0 + (tip - cy).atan2(-c).to_degrees() - (r / d).acos().to_degrees();
+    let right = arc(c, cy, r, from, to);
+    let mut pts = right.clone();
+    pts.push((0.0, tip));
+    pts.extend(right.iter().skip(1).rev().map(|&(x, y)| (-x, y)));
+    ease(&pts, true, |p| if 2.0 < p.1 { bottom } else { notch })
+}
+
 pub(crate) fn ring(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
     let mut pts = arc(cx, cy, r, 0.0, 360.0);
     pts.pop();
@@ -485,16 +505,7 @@ pub(super) fn build() -> Vec<IconDef> {
     const WORLD: Block = Block::World;
     let tray = || bend(&[(-8.0, 3.5), (-8.0, 8.0), (8.0, 8.0), (8.0, 3.5)], 2.6);
     // A heart from two round lobes and a point, then eased: the point generously, the notch a little.
-    let heart = |r: f32, c: f32, cy: f32, tip: f32, bottom: f32, notch: f32| -> Vec<(f32, f32)> {
-        let from = 180.0 + (c / r).acos().to_degrees();
-        let d = c.hypot(tip - cy);
-        let to = 360.0 + (tip - cy).atan2(-c).to_degrees() - (r / d).acos().to_degrees();
-        let right = arc(c, cy, r, from, to);
-        let mut pts = right.clone();
-        pts.push((0.0, tip));
-        pts.extend(right.iter().skip(1).rev().map(|&(x, y)| (-x, y)));
-        ease(&pts, true, |p| if 2.0 < p.1 { bottom } else { notch })
-    };
+    let heart = heart_pts;
     // A link as two open halves, with or without a bar through them, turned by `turn` degrees.
     let link = |centre: f32, r: f32, open: f32, bar: f32, turn: f32| -> Vec<Part> {
         let (sin, cos) = turn.to_radians().sin_cos();

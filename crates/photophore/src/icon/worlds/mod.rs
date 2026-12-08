@@ -5,6 +5,7 @@ mod ai;
 mod arrows;
 mod audio;
 mod code;
+mod commerce;
 mod data;
 mod design;
 mod devices;
@@ -58,6 +59,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(devices::icons());
     every.extend(security::icons());
     every.extend(time::icons());
+    every.extend(commerce::icons());
     every
 }
 
