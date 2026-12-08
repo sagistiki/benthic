@@ -195,6 +195,44 @@ fn join_l(outer: &[(f32, f32)]) -> Part {
     fill(soft(&pts, 0.45, true))
 }
 
+/// `align-top`'s drawing (one of the 256): a line along the top, a tall and a short bar
+/// hanging from it. The other sides turn it.
+fn align_top() -> Vec<Part> {
+    vec![
+        line(&[(-8.6, -8.4), (8.6, -8.4)]),
+        body(rrect(-6.2, -5.0, 4.6, 12.6, 1.8)),
+        body(rrect(1.6, -5.0, 4.6, 7.4, 1.8)),
+    ]
+}
+
+/// Centres aligned on a line across the middle: a long bar above a short one, the line
+/// through both.
+fn align_middle() -> Vec<Part> {
+    vec![
+        body(rrect(-6.3, -6.6, 12.6, 4.6, 1.8)),
+        body(rrect(-3.7, 2.0, 7.4, 4.6, 1.8)),
+        line(&[(0.0, -9.0), (0.0, 9.0)]),
+    ]
+}
+
+fn all_turned(parts: Vec<Part>, deg: f32) -> Vec<Part> {
+    parts.into_iter().map(|p| turned(p, deg)).collect()
+}
+
+/// A frame of auto layout: a rounded square outline.
+fn layout_frame() -> Part {
+    outline(rrect(-8.8, -8.8, 17.6, 17.6, 3.8))
+}
+
+/// A small diamond (a component's mark), `h` from its middle to each point.
+fn diamond(cx: f32, cy: f32, h: f32, r: f32) -> Vec<(f32, f32)> {
+    soft(
+        &[(cx, cy - h), (cx + h, cy), (cx, cy + h), (cx - h, cy)],
+        r,
+        true,
+    )
+}
+
 pub(crate) fn icons() -> Vec<IconDef> {
     // The path the join, break and simplify icons draw: a smile from upper left to upper right.
     let smile = ((-8.6, -3.6), (0.0, 10.2), (8.6, -3.6));
@@ -609,6 +647,223 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 line(&[(0.0, 1.6), (0.0, 3.4)]),
                 head((0.0, 4.0), (0.0, 1.0), 1.8),
                 fill(rrect(-8.6, 6.0, 17.2, 3.0, 1.5)),
+            ],
+        ),
+        // ---- align and distribute (objects), turned from align-top and distribute-h
+        icon(
+            "align-left",
+            Design,
+            &["align left", "objects", "left edges"],
+            all_turned(align_top(), -90.0),
+        ),
+        icon(
+            "align-right",
+            Design,
+            &["align right", "objects", "right edges"],
+            all_turned(align_top(), 90.0),
+        ),
+        icon(
+            "align-center-h",
+            Design,
+            &["align centre", "horizontal centers", "middle"],
+            align_middle(),
+        ),
+        icon(
+            "align-center-v",
+            Design,
+            &["align middle", "vertical centers"],
+            all_turned(align_middle(), 90.0),
+        ),
+        icon(
+            "distribute-v",
+            Design,
+            &["distribute", "vertical spacing", "space evenly"],
+            all_turned(
+                vec![
+                    line(&[(-8.4, -8.0), (-8.4, 8.0)]),
+                    line(&[(8.4, -8.0), (8.4, 8.0)]),
+                    body(rrect(-2.7, -6.0, 5.4, 12.0, 2.0)),
+                ],
+                90.0,
+            ),
+        ),
+        // ---- auto layout
+        icon(
+            "auto-layout-v",
+            Design,
+            &["auto layout", "vertical stack", "column"],
+            vec![
+                layout_frame(),
+                body(rrect(-5.6, -5.8, 6.6, 2.6, 1.2)),
+                body(rrect(-5.6, -1.3, 6.6, 2.6, 1.2)),
+                body(rrect(-5.6, 3.2, 6.6, 2.6, 1.2)),
+                line(&[(4.4, -5.0), (4.4, 3.0)]),
+                head((4.4, 4.4), (0.0, 1.0), 1.8),
+            ],
+        ),
+        icon(
+            "auto-layout-h",
+            Design,
+            &["auto layout", "horizontal stack", "row"],
+            vec![
+                layout_frame(),
+                body(rrect(-5.8, -5.6, 2.6, 6.6, 1.2)),
+                body(rrect(-1.3, -5.6, 2.6, 6.6, 1.2)),
+                body(rrect(3.2, -5.6, 2.6, 6.6, 1.2)),
+                line(&[(-5.0, 4.4), (3.0, 4.4)]),
+                head((4.4, 4.4), (1.0, 0.0), 1.8),
+            ],
+        ),
+        icon(
+            "auto-layout-wrap",
+            Design,
+            &["wrap", "flow", "auto layout wrap"],
+            vec![
+                layout_frame(),
+                body(rrect(-6.0, -6.0, 3.8, 3.8, 1.1)),
+                body(rrect(-0.8, -6.0, 3.8, 3.8, 1.1)),
+                body(rrect(-6.0, 2.4, 3.8, 3.8, 1.1)),
+                bend(
+                    &[(4.6, -4.1), (5.8, -4.1), (5.8, 0.4), (0.6, 0.4), (0.6, 2.6)],
+                    1.2,
+                ),
+                head((0.6, 3.8), (0.0, 1.0), 1.6),
+            ],
+        ),
+        icon(
+            "auto-layout-grid",
+            Design,
+            &["grid layout", "auto layout grid", "rows and columns"],
+            vec![
+                layout_frame(),
+                body(rrect(-6.2, -6.2, 3.6, 3.6, 1.0)),
+                body(rrect(-1.2, -6.2, 3.6, 3.6, 1.0)),
+                body(rrect(-6.2, -1.2, 3.6, 3.6, 1.0)),
+                body(rrect(-1.2, -1.2, 3.6, 3.6, 1.0)),
+                line(&[(-5.6, 5.6), (1.4, 5.6)]),
+                head((2.6, 5.6), (1.0, 0.0), 1.4),
+                line(&[(5.6, -5.6), (5.6, 1.4)]),
+                head((5.6, 2.6), (0.0, 1.0), 1.4),
+            ],
+        ),
+        // ---- spacing and size
+        icon(
+            "gap",
+            Design,
+            &["gap", "spacing", "item spacing"],
+            vec![
+                body(rrect(-9.0, -8.2, 4.0, 16.4, 1.8)),
+                body(rrect(5.0, -8.2, 4.0, 16.4, 1.8)),
+                line(&[(-2.6, 0.0), (2.6, 0.0)]),
+                head((-3.2, 0.0), (-1.0, 0.0), 1.6),
+                head((3.2, 0.0), (1.0, 0.0), 1.6),
+            ],
+        ),
+        icon("padding", Design, &["padding", "inset", "inner spacing"], {
+            let mut parts = vec![outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.8))];
+            parts.extend(dashed(&rrect(-4.4, -4.4, 8.8, 8.8, 1.6), 8, 0.5));
+            parts.extend([
+                line(&[(0.0, -7.6), (0.0, -5.8)]),
+                line(&[(0.0, 5.8), (0.0, 7.6)]),
+                line(&[(-7.6, 0.0), (-5.8, 0.0)]),
+                line(&[(5.8, 0.0), (7.6, 0.0)]),
+            ]);
+            parts
+        }),
+        icon(
+            "size-hug",
+            Design,
+            &["hug contents", "fit content", "shrink"],
+            vec![
+                body(rrect(-2.6, -2.6, 5.2, 5.2, 1.4)),
+                line(&[(-9.0, 0.0), (-5.6, 0.0)]),
+                head((-4.8, 0.0), (1.0, 0.0), 1.7),
+                line(&[(5.6, 0.0), (9.0, 0.0)]),
+                head((4.8, 0.0), (-1.0, 0.0), 1.7),
+            ],
+        ),
+        icon(
+            "size-fill",
+            Design,
+            &["fill container", "stretch", "full width"],
+            vec![
+                line(&[(-9.0, -6.4), (-9.0, 6.4)]),
+                line(&[(9.0, -6.4), (9.0, 6.4)]),
+                outline(rrect(-6.6, -4.4, 13.2, 8.8, 2.0)),
+                line(&[(-2.8, 0.0), (2.8, 0.0)]),
+                head((-3.6, 0.0), (-1.0, 0.0), 1.5),
+                head((3.6, 0.0), (1.0, 0.0), 1.5),
+            ],
+        ),
+        icon(
+            "size-fixed",
+            Design,
+            &["fixed size", "fixed width", "set size"],
+            vec![
+                outline(rrect(-5.4, -9.0, 10.8, 10.8, 2.4)),
+                line(&[(-5.4, 6.4), (5.4, 6.4)]),
+                line(&[(-5.4, 4.4), (-5.4, 8.4)]),
+                line(&[(5.4, 4.4), (5.4, 8.4)]),
+            ],
+        ),
+        // ---- frames and components
+        icon(
+            "frame",
+            Design,
+            &["frame", "artboard", "board"],
+            vec![
+                line(&[(-4.6, -9.0), (-4.6, 9.0)]),
+                line(&[(4.6, -9.0), (4.6, 9.0)]),
+                line(&[(-9.0, -4.6), (9.0, -4.6)]),
+                line(&[(-9.0, 4.6), (9.0, 4.6)]),
+            ],
+        ),
+        icon("slice", Design, &["slice", "export area", "knife"], {
+            let mut parts = dashed(&rrect(-9.0, -1.8, 10.8, 10.8, 1.8), 8, 0.5);
+            let knife = vec![
+                body(soft(&[(-8.8, 1.2), (0.8, -2.0), (0.8, 1.4)], 1.2, true)),
+                body(rrect(2.4, -1.8, 6.6, 3.6, 1.5)),
+            ];
+            parts.extend(placed(all_turned(knife, -42.0), 1.0, 1.6, -1.6));
+            parts
+        }),
+        icon(
+            "component",
+            Design,
+            &["component", "main component", "symbol"],
+            vec![
+                body(diamond(0.0, -5.4, 3.3, 0.8)),
+                body(diamond(5.4, 0.0, 3.3, 0.8)),
+                body(diamond(0.0, 5.4, 3.3, 0.8)),
+                body(diamond(-5.4, 0.0, 3.3, 0.8)),
+            ],
+        ),
+        icon(
+            "instance",
+            Design,
+            &["instance", "copy of component"],
+            vec![outline(diamond(0.0, 0.0, 8.6, 1.8))],
+        ),
+        icon("component-set", Design, &["variants", "component set"], {
+            let mut parts = dashed(&rrect(-9.2, -9.2, 18.4, 18.4, 4.0), 10, 0.5);
+            parts.push(body(diamond(0.0, 0.0, 5.0, 1.2)));
+            parts
+        }),
+        icon("group", Design, &["group", "combine", "bundle"], {
+            let mut parts = dashed(&rrect(-9.2, -9.2, 18.4, 18.4, 3.8), 10, 0.5);
+            parts.push(body(ring(-2.4, -2.4, 3.0)));
+            parts.push(body(rrect(0.2, 0.2, 5.2, 5.2, 1.3)));
+            parts
+        }),
+        icon(
+            "ungroup",
+            Design,
+            &["ungroup", "separate", "release"],
+            vec![
+                bend(&[(-9.0, -3.4), (-9.0, -9.0), (-3.4, -9.0)], 2.4),
+                bend(&[(9.0, 3.4), (9.0, 9.0), (3.4, 9.0)], 2.4),
+                body(ring(-4.4, -4.4, 2.8)),
+                body(rrect(1.8, 1.8, 5.0, 5.0, 1.3)),
             ],
         ),
     ]
