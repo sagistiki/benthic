@@ -2,6 +2,7 @@
 //! `docs/icons/catalogue.md`.
 
 mod design;
+mod interface;
 mod paint;
 
 use super::geometry::{bend, dot, line, outline, ring, rrect, soft, turned};
@@ -28,6 +29,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     let mut every = Vec::new();
     every.extend(design::icons());
     every.extend(paint::icons());
+    every.extend(interface::icons());
     every
 }
 

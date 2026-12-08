@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo
+Worlds done: Design and vector; Colour, paint and photo; Interface and window
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -18,3 +18,5 @@ Worlds done: Design and vector; Colour, paint and photo
 | Paint 2 | 2026-12-08 | blend-mode, opacity, pattern, contrast, exposure, levels, curves, histogram, saturation, vignette, grain, denoise, compare, straighten, aspect-ratio, panorama, aperture | — | all 17 |
 | Paint 3 | 2026-12-08 | lasso, lasso-polygon, lasso-magnetic, marquee, marquee-ellipse, quick-select, select-subject, symmetry, generative-fill, layer-mask, mask-linear, mask-radial | refine-edge (option 3: jagged pixel steps turning smooth), liquify (option 7: a brush ring pushing three lines) | all 14 |
 | Paint 4 | 2026-12-08 | layer-add, layer-merge, brush-size, brush-hardness, pen-pressure, white-balance, colour-grade, invert, preset, lut, clipping, smart-object | — | all 12 |
+| Interface 1 | 2026-12-08 | sidebar-right, sidebar-collapse, sidebar-expand, sidebars, panel-bottom, panel-top, panel-float, columns-2, columns-3, rows-2, dashboard, workspace, grid-dense, gallery, list-tree, window, window-plus, window-maximize | panel-float (small window gapped off the big one), window-maximize (band meets the frame exactly) | all 18 |
+| Interface 2 | 2026-12-08 | window-restore, tabs, more-vertical, grip-horizontal, resize-corner, toggle-left, toggle-right, apps, minimap, zoom-fit, zoom-actual, zoom-selection, drop-zone, paste, present, option, shift, backspace | window-restore (gap around the front window), paste and drop-zone (gaps), zoom-selection (selection corners), toggle-left and toggle-right (column 3: outlined off, filled track with the knob cut out for on) | all 18 |

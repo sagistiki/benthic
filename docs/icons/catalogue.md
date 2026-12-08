@@ -200,22 +200,22 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | workspace | The workspace switcher (Edit, Colour, Audio) in a video editor's title bar | layout, workspace, arrangement, preset | A rounded frame divided into a header band, a left column and a bottom band around an empty middle | sidebar, panel-bottom |
 | grid-dense | The small-thumbnails end of a thumbnail-size slider in an asset browser, or a 3×3 grid view | thumbnails small, dense grid, 3x3 | Nine small rounded squares in a 3×3 block | grid |
 | gallery | The filmstrip view in a photo editor: one large image over a row of thumbnails | filmstrip, loupe, carousel, preview | A large rounded rectangle above a row of three small squares | grid, list |
-| list-tree | The outliner or scene-hierarchy tab, or a nested layers list | outliner, hierarchy, tree, nested | A short line at the top, with two shorter lines below it, indented and joined by an elbow line | list, layers |
+| list-tree | The outliner or scene-hierarchy tab, or a nested layers list | outliner, hierarchy, tree, nested | A line at the top, and an elbow line from its start down to two shorter, indented lines | list, layers |
 | window | The Window menu, or "Show in a new window" | app window, window menu | A rounded frame with a band across the top that holds three small dots on its left | window-plus |
 | window-plus | File → New Window | new window, open window | The window drawing with a plus in its empty area | window, folder-plus |
 | window-maximize | The maximise button on a custom title bar (borderless egui window on Windows or Linux) | maximize, zoom window, title bar | A single rounded square with a thicker band along its top edge | window-restore, minus, close |
 | window-restore | The restore-down button on the same custom title bar, shown while the window is maximised | restore, unmaximize, title bar | Two offset rounded squares, each with a top band. The front one hides the corner of the back one, and the bands set it apart from `copy` | window-maximize |
-| tabs | The tab bar, or "Show all tabs" | tab bar, documents, tabbed | A rounded frame whose top edge rises into one raised tab on the left, with a shorter tab beside it | window |
+| tabs | The tab bar, or "Show all tabs" | tab bar, documents, tabbed | A window whose top band is split into tabs; the first, open tab has no line under it | window |
 | more-vertical | The overflow menu at the end of a list row or panel header, where a vertical kebab fits better than `more` | kebab, overflow, options, ellipsis vertical | Three dots in a vertical column | more |
 | grip-horizontal | The drag handle on a horizontal sheet, bottom panel or row whose grip runs sideways | drag handle, reorder, horizontal | Two rows of three dots | grip |
 | resize-corner | The resize grip in the bottom-right corner of a floating panel or window | resize handle, corner, drag size | Three short diagonal lines in the bottom-right corner, each one shorter than the one before | resize |
 | toggle-left | A switch in its off state, used as the icon for a boolean setting in a menu or command list | switch, off, boolean | A rounded pill outline with a round knob at its left end | toggle-right |
-| toggle-right | The same switch in its on state | switch, on, enabled | A rounded pill outline with a solid knob at its right end | toggle-left |
+| toggle-right | The same switch in its on state | switch, on, enabled | A filled pill with a round knob cut out of its right end | toggle-left |
 | apps | The app or tool launcher, or "All plugins" | launcher, waffle, all apps | Nine dots in a 3×3 grid | grid-dense, grid |
 | minimap | Toggles the navigator or minimap overlay in a code editor, node editor or Photoshop's Navigator | navigator, overview, minimap | A rounded frame with a small filled rectangle in its bottom-right corner, and inside that rectangle a smaller outlined rectangle | zoom-fit |
 | zoom-fit | View → Fit to Window (Cmd+0) on a canvas, timeline or image | fit screen, zoom to fit, fit all | The four corner brackets of `expand`, with a small rounded rectangle inside them | zoom-in, zoom-out, expand |
 | zoom-actual | View → Actual Size, 100 % or 1:1 pixels | 100%, actual pixels, 1:1 | A rounded frame with "1:1" inside | zoom-fit |
-| zoom-selection | Zooms to the selection, or frames the selected object (Shift+2 in Figma, Numpad . in Blender) | frame selected, zoom to selection | A magnifier lens with a small dashed square inside it | zoom-in, select |
+| zoom-selection | Zooms to the selection, or frames the selected object (Shift+2 in Figma, Numpad . in Blender) | frame selected, zoom to selection | A magnifier lens with four small selection corners inside it | zoom-in, select |
 | drop-zone | The empty import panel that says "Drop files here" | drag and drop, drop files, import area | A dashed rounded rectangle with an arrow coming down into it from above | upload, file-import |
 | paste | Edit → Paste, or "Paste in Place" in a vector editor | paste, clipboard | A clipboard with a small sheet in front of its lower-right half | clipboard, copy |
 | present | Present or Play prototype in design tools, slide and storyboard apps | present, presentation, projector, play | A wide rectangle screen on a short centre stand with two splayed legs, and a small play triangle on the screen | play |
