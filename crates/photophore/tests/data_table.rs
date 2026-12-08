@@ -479,3 +479,366 @@ fn the_table_is_read_as_a_table() {
         Some(false)
     );
 }
+
+// ---- After the review of 4b ----
+
+/// Items "Item 0".. shown in `order` (display → item), choosing items.
+struct O {
+    order: Vec<usize>,
+    chosen: Vec<usize>,
+    opened: Option<usize>,
+}
+
+fn ordered(rows: usize) -> Harness<'static, O> {
+    Harness::builder()
+        .with_size(vec2(640.0, 440.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_max_steps(120)
+        .build_ui_state(
+            |ui: &mut Ui, o: &mut O| {
+                photophore::install(ui.ctx(), Theme::default());
+                let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+                let order = o.order.clone();
+                let r = Table::new("ordered", order.len())
+                    .column(Column::text("Item").grow())
+                    .column(Column::number("N").width(80.0))
+                    .order(&order)
+                    .chosen(&mut o.chosen)
+                    .show(&mut child, |cell| {
+                        if cell.column == 0 {
+                            cell.text(&format!("Item {}", cell.item))
+                        } else {
+                            cell.number(&format!("{}", cell.item))
+                        }
+                    });
+                if let Some(item) = r.opened_row {
+                    o.opened = Some(item);
+                }
+            },
+            O {
+                order: (0..rows).collect(),
+                chosen: Vec::new(),
+                opened: None,
+            },
+        )
+}
+
+fn press_key<S>(h: &mut Harness<'static, S>, key: Key, modifiers: Modifiers) {
+    for pressed in [true, false] {
+        h.event(Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers,
+        });
+    }
+    h.run();
+}
+
+fn click_at<S>(h: &mut Harness<'static, S>, at: Pos2) {
+    h.event(Event::PointerMoved(at));
+    h.step();
+    for pressed in [true, false] {
+        h.event(Event::PointerButton {
+            pos: at,
+            button: PointerButton::Primary,
+            pressed,
+            modifiers: Modifiers::NONE,
+        });
+    }
+    h.run();
+}
+
+fn item_at(h: &Harness<'_, O>, item: usize) -> Pos2 {
+    h.get_by_role_and_label(Role::Label, &format!("Item {item}"))
+        .rect()
+        .center()
+        + vec2(120.0, 0.0)
+}
+
+#[test]
+fn the_choice_follows_the_data_through_a_sort() {
+    let mut h = ordered(6);
+    h.run();
+    let at = item_at(&h, 2);
+    click_at(&mut h, at);
+    assert_eq!(h.state().chosen, [2]);
+    h.state_mut().order = (0..6).rev().collect();
+    h.run();
+    assert_eq!(h.state().chosen, [2], "still the same item");
+    let row = h.get_by_role_and_label(Role::Row, "Item 2");
+    assert_eq!(row.accesskit_node().is_selected(), Some(true));
+    // The keyboard goes on from where that item is now shown.
+    press_key(&mut h, Key::ArrowDown, Modifiers::NONE);
+    assert_eq!(h.state().chosen, [1], "the next shown is item 1");
+}
+
+#[test]
+fn the_table_is_one_tab_stop_and_shows_where_it_is() {
+    let mut h = ordered(4);
+    h.run();
+    // The stops: the table, the box that chooses all, and the four rows' boxes; the rows
+    // themselves are not stops (the table is, and says which row it is on).
+    let mut stops = std::collections::HashSet::new();
+    for _ in 0..20 {
+        press_key(&mut h, Key::Tab, Modifiers::NONE);
+        if let Some(id) = h.ctx.memory(|m| m.focused()) {
+            stops.insert(id);
+        }
+    }
+    assert_eq!(stops.len(), 6, "rows are not tab stops of their own");
+    // Tab into the table, then the arrows choose from the first row.
+    let mut h = ordered(4);
+    h.run();
+    press_key(&mut h, Key::Tab, Modifiers::NONE);
+    press_key(&mut h, Key::ArrowDown, Modifiers::NONE);
+    assert_eq!(h.state().chosen, [1], "from the first row, the next");
+}
+
+#[test]
+fn enter_and_a_double_click_open_a_row() {
+    let mut h = ordered(4);
+    h.run();
+    let at = item_at(&h, 2);
+    click_at(&mut h, at);
+    press_key(&mut h, Key::Enter, Modifiers::NONE);
+    assert_eq!(h.state().opened, Some(2));
+    h.state_mut().opened = None;
+    // (Clicks within 0.3 s of the last are counted on: wait, so these two are a double.)
+    for _ in 0..30 {
+        h.step();
+    }
+    let at = item_at(&h, 3);
+    h.event(Event::PointerMoved(at));
+    h.step();
+    for _ in 0..2 {
+        for pressed in [true, false] {
+            h.event(Event::PointerButton {
+                pos: at,
+                button: PointerButton::Primary,
+                pressed,
+                modifiers: Modifiers::NONE,
+            });
+            h.step();
+        }
+    }
+    h.run();
+    assert_eq!(h.state().opened, Some(3));
+}
+
+#[test]
+fn keys_that_go_far() {
+    let mut h = ordered(200);
+    h.run();
+    let at = item_at(&h, 0);
+    click_at(&mut h, at);
+    press_key(&mut h, Key::End, Modifiers::NONE);
+    assert_eq!(h.state().chosen, [199]);
+    press_key(&mut h, Key::Home, Modifiers::NONE);
+    assert_eq!(h.state().chosen, [0]);
+    press_key(&mut h, Key::PageDown, Modifiers::NONE);
+    assert!(
+        h.state().chosen[0] >= 5,
+        "a page down: {:?}",
+        h.state().chosen
+    );
+    // Left and Right stay in the table: the arrows still choose after them.
+    press_key(&mut h, Key::ArrowRight, Modifiers::NONE);
+    press_key(&mut h, Key::ArrowLeft, Modifiers::NONE);
+    let before = h.state().chosen[0];
+    press_key(&mut h, Key::ArrowDown, Modifiers::NONE);
+    assert_eq!(h.state().chosen, [before + 1]);
+}
+
+#[test]
+fn cut_words_are_told_to_the_check() {
+    let mut h = Harness::builder()
+        .with_size(vec2(320.0, 300.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            let mut chosen = Vec::new();
+            Table::new("narrow", 2)
+                .column(Column::text("Name of the show").grow().width(60.0))
+                .column(Column::badge("Status").width(110.0))
+                .column(Column::number("BPM").width(70.0))
+                .chosen(&mut chosen)
+                .show(ui, |cell| match cell.column {
+                    0 => cell.text("A very long name of a show that will not fit"),
+                    1 => cell.badge("Paused", Tone::Care),
+                    _ => cell.number("12345678901234"),
+                });
+        });
+    h.run();
+    photophore::record::start(&h.ctx);
+    h.run();
+    let lines = photophore::record::take(&h.ctx);
+    let name = lines
+        .iter()
+        .find(|l| l.text.starts_with("A very long"))
+        .expect("the name is recorded");
+    assert!(name.cut > 0.0, "the check is told the name is cut");
+    let number = lines
+        .iter()
+        .find(|l| l.text == "12345678901234")
+        .expect("the number, whole");
+    assert!(number.cut > 0.0, "and the number");
+    assert!(
+        lines
+            .iter()
+            .all(|l| l.text.len() > 1 || !l.text.chars().all(|c| c.is_ascii_digit())),
+        "a number is recorded whole, not digit by digit"
+    );
+}
+
+#[test]
+fn a_narrow_table_keeps_its_names() {
+    let mut h = table(Theme::default());
+    h.state_mut().area = Rect::from_min_size(pos2(20.0, 20.0), vec2(300.0, 300.0));
+    h.run();
+    let name = rect_of(&h, "Friday night");
+    assert!(name.width() > 40.0, "the names keep room: {name:?}");
+}
+
+#[test]
+fn the_sort_mark_stays_in_its_column() {
+    let mut h = Harness::builder()
+        .with_size(vec2(640.0, 300.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            let mut sorted = Some((1, Order::Up));
+            let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+            Table::new("sorted", 2)
+                .column(Column::text("Show").grow())
+                .column(Column::number("BPM").width(70.0))
+                .column(Column::text("Key").width(80.0))
+                .sorted(&mut sorted)
+                .show(&mut child, |cell| cell.text("x"));
+        });
+    h.run();
+    let bpm = h.get_by_role_and_label(Role::ColumnHeader, "BPM").rect();
+    // The mark is an image in the header's band; it stays inside BPM's column.
+    let marks: Vec<Rect> = h
+        .output()
+        .shapes
+        .iter()
+        .filter_map(|c| match &c.shape {
+            egui::Shape::Mesh(m) if m.texture_id != egui::TextureId::default() => {
+                Some(m.calc_bounds())
+            }
+            _ => None,
+        })
+        .filter(|r| (r.center().y - bpm.center().y).abs() < 4.0)
+        .collect();
+    assert_eq!(marks.len(), 1, "one sort mark");
+    assert!(
+        marks[0].left() >= bpm.left() - 0.5 && marks[0].right() <= bpm.right() + 0.5,
+        "{:?} inside {bpm:?}",
+        marks[0]
+    );
+}
+
+#[test]
+fn all_counts_only_its_rows() {
+    let mut h = Harness::builder()
+        .with_size(vec2(640.0, 300.0))
+        .build_ui_state(
+            |ui: &mut Ui, chosen: &mut Vec<usize>| {
+                photophore::install(ui.ctx(), Theme::default());
+                Table::new("few", 3)
+                    .column(Column::text("Show").grow())
+                    .chosen(chosen)
+                    .show(ui, |cell| cell.text(["a", "b", "c"][cell.row]));
+            },
+            vec![0, 0, 0, 7],
+        );
+    h.run();
+    let all = h.get_by_label("All");
+    assert_ne!(
+        all.accesskit_node().toggled(),
+        Some(egui::accesskit::Toggled::True),
+        "one row of three is not all"
+    );
+}
+
+#[test]
+fn the_table_tells_its_size_and_sort() {
+    let mut h = Harness::builder()
+        .with_size(vec2(640.0, 300.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            let mut sorted = Some((0, Order::Down));
+            Table::new("told", 3)
+                .column(Column::text("Show").grow())
+                .sorted(&mut sorted)
+                .show(ui, |cell| cell.text(["a", "b", "c"][cell.row]));
+        });
+    h.run();
+    let table = h.get_by_role(Role::Table);
+    assert_eq!(table.accesskit_node().data().row_count(), Some(3));
+    let row = h.get_by_role_and_label(Role::Row, "b");
+    assert_eq!(row.accesskit_node().data().row_index(), Some(1));
+    assert_eq!(
+        row.accesskit_node().is_selected(),
+        None,
+        "nothing can be chosen here"
+    );
+    let header = h.get_by_role_and_label(Role::ColumnHeader, "Show");
+    assert_eq!(
+        header.accesskit_node().data().sort_direction(),
+        Some(egui::accesskit::SortDirection::Descending)
+    );
+}
+
+#[test]
+fn an_icon_before_the_words() {
+    let mut h = Harness::builder()
+        .with_size(vec2(640.0, 300.0))
+        .build_ui(|ui: &mut Ui| {
+            photophore::install(ui.ctx(), Theme::default());
+            let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+            Table::new("icons", 1)
+                .column(Column::text("Show").grow())
+                .show(&mut child, |cell| cell.icon_text("music", "Friday night"));
+        });
+    h.run();
+    let words = h.get_by_role_and_label(Role::Label, "Friday night").rect();
+    assert!(
+        (words.left() - (AREA.left() + 16.0 + 24.0)).abs() < 1.0,
+        "{words:?}"
+    );
+}
+
+#[test]
+fn a_table_says_how_tall_it_is() {
+    for (look, most) in [
+        (TableLook::Lines, None),
+        (TableLook::Hollow, None),
+        (TableLook::Lines, Some(200.0)),
+        (TableLook::Hollow, Some(200.0)),
+    ] {
+        let mut h = Harness::builder()
+            .with_size(vec2(640.0, 600.0))
+            .build_ui_state(
+                move |ui: &mut Ui, drawn: &mut (f32, f32)| {
+                    photophore::install(ui.ctx(), Theme::default());
+                    let mut table = Table::new("tall", 7)
+                        .look(look)
+                        .column(Column::text("Name").grow());
+                    if let Some(most) = most {
+                        table = table.max_height(most);
+                    }
+                    let said = table.height();
+                    let r = table.show(ui, |cell| cell.text("x"));
+                    *drawn = (said, r.response.rect.height());
+                },
+                (0.0, 0.0),
+            );
+        h.run();
+        let (said, drawn) = *h.state();
+        assert_eq!(said, drawn, "{look:?} at most {most:?}");
+        if most.is_some() {
+            assert!(drawn <= 200.0);
+        }
+    }
+}

@@ -2191,8 +2191,9 @@ fn data_page(ui: &mut Ui, look: &Look) {
                 .column(Column::action())
                 .chosen(&mut kept.chosen)
                 .sorted(&mut kept.sorted)
+                .order(&order)
                 .show(ui, |cell| {
-                    let (name, status, tone, bpm) = SHOWS[order[cell.row]];
+                    let (name, status, tone, bpm) = SHOWS[cell.item];
                     match cell.column {
                         0 => cell.text(name),
                         1 => cell.badge(status, tone),
@@ -2205,27 +2206,27 @@ fn data_page(ui: &mut Ui, look: &Look) {
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
         caption(ui, rect.left_top(), "hollow, in a card", t.muted);
         let width = ui.available_width().min(420.0);
-        let card = Rect::from_min_size(ui.cursor().min, vec2(width, 4.0 * 44.0 + 70.0));
-        photophore::surface::surface(ui, look, card, 20.0, Role::Raised, 0.3);
-        let mut inside = ui.new_child(UiBuilder::new().max_rect(card.shrink(12.0)));
-        Table::new("gallery-short", 4)
+        let short = Table::new("gallery-short", 4)
             .look(TableLook::Hollow)
             .column(Column::text("Cue").grow())
             .column(Column::number("Bar").width(50.0))
-            .chosen(&mut kept.short)
-            .show(&mut inside, |cell| {
-                let cues = [
-                    ("Opening", "1"),
-                    ("Lights up", "9"),
-                    ("Drop", "33"),
-                    ("Encore", "97"),
-                ];
-                if cell.column == 0 {
-                    cell.text(cues[cell.row].0)
-                } else {
-                    cell.number(cues[cell.row].1)
-                }
-            });
+            .chosen(&mut kept.short);
+        let card = Rect::from_min_size(ui.cursor().min, vec2(width, short.height() + 24.0));
+        photophore::surface::surface(ui, look, card, 20.0, Role::Raised, 0.3);
+        let mut inside = ui.new_child(UiBuilder::new().max_rect(card.shrink(12.0)));
+        short.show(&mut inside, |cell| {
+            let cues = [
+                ("Opening", "1"),
+                ("Lights up", "9"),
+                ("Drop", "33"),
+                ("Encore", "97"),
+            ];
+            if cell.column == 0 {
+                cell.text(cues[cell.row].0)
+            } else {
+                cell.number(cues[cell.row].1)
+            }
+        });
         ui.allocate_rect(card, Sense::hover());
         ui.add_space(20.0);
         let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
