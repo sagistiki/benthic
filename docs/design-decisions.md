@@ -80,6 +80,7 @@ Every look in Photophore is chosen by Sagi from rendered options. This file reco
 | 72 | 2026-12-08 | The kit's name | 1 Photophore (keep, drop "UI"), 2 Luciferin, 3 Aequorea, 4 Biolume, 5 Benthic, 6 Hadal, 7 Abyssal, 8 Lanternfish (2–8 free on crates.io that day) | **Benthic**, "A design system for Rust" | `promo/names/name_options.png` |
 | 73 | 2026-12-08 | The logo's direction | 1 Lure, 2 Bubbles, 3 Floor, 4 Depth, 5 b, 6 Ring (app icon, small sizes, logo with the name on night and day) | **2 Bubbles**: three soft rings rising; refined next | `promo/brand/logo_options.png` |
 | 74 | 2026-12-08 | The bubbles, refined | A Rings, B Glass, C One lit, D Palette, E Solid | **B Glass**: three bubbles of the kit's glass rising (a clear fill, a rim, a highlight); E Solid stays the natural partner for the smallest sizes if needed | `promo/brand/bubbles_options.png` |
+| 75 | 2026-12-08 | What the site's copied script does | 1 a command-line tool, 2 a shell one-liner, 3 `cargo add` and a line of code | **1**: `cargo install benthic-cli`, then `benthic init --preset <code>` (an empty folder: a starter app in the chosen look; a project: adds the kit, writes the theme file, copies the agent skill) | n/a |
 
 Rows 6, 7 and 8 are superseded by row 10: the engine-made Blue, Violet, Yellow, Bordeaux, Turquoise and Pastel sets are gone.
 
