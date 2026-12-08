@@ -97,6 +97,7 @@ fn pipeline(
     layouts: &[Option<&wgpu::BindGroupLayout>],
     format: wgpu::TextureFormat,
     blend: Option<wgpu::BlendState>,
+    samples: u32,
 ) -> wgpu::RenderPipeline {
     let layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some(label),
@@ -124,14 +125,18 @@ fn pipeline(
         }),
         primitive: wgpu::PrimitiveState::default(),
         depth_stencil: None,
-        multisample: wgpu::MultisampleState::default(),
+        multisample: wgpu::MultisampleState {
+            count: samples.max(1),
+            ..Default::default()
+        },
         multiview_mask: None,
         cache: None,
     })
 }
 
 impl Pipelines {
-    fn new(device: &wgpu::Device, window: wgpu::TextureFormat) -> Pipelines {
+    /// `samples`: the main pass's MSAA (egui-wgpu's `msaa_samples`); backdrops have one.
+    fn new(device: &wgpu::Device, window: wgpu::TextureFormat, samples: u32) -> Pipelines {
         let module = |label: &str, source: String| {
             device.create_shader_module(wgpu::ShaderModuleDescriptor {
                 label: Some(label),
@@ -174,7 +179,7 @@ impl Pipelines {
             ],
         );
         let (u, v) = (Some(&uniform_layout), Some(&views_layout));
-        let for_target = |format, material_fragment| ForTarget {
+        let for_target = |format, material_fragment, samples| ForTarget {
             material: pipeline(
                 device,
                 "photophore material",
@@ -184,6 +189,7 @@ impl Pipelines {
                 &[u],
                 format,
                 None,
+                samples,
             ),
             pane: pipeline(
                 device,
@@ -194,11 +200,12 @@ impl Pipelines {
                 &[u, v],
                 format,
                 Some(OVER),
+                samples,
             ),
         };
         Pipelines {
-            screen: for_target(window, "fs_material"),
-            offscreen: for_target(OFFSCREEN, "fs_material_clean"),
+            screen: for_target(window, "fs_material", samples),
+            offscreen: for_target(OFFSCREEN, "fs_material_clean", 1),
             blur: pipeline(
                 device,
                 "photophore glass blur",
@@ -208,6 +215,7 @@ impl Pipelines {
                 &[Some(&blur_layout)],
                 OFFSCREEN,
                 None,
+                1,
             ),
             sampler: device.create_sampler(&wgpu::SamplerDescriptor {
                 label: Some("photophore glass"),
@@ -356,6 +364,8 @@ impl Backdrop {
 
 /// What the glass plugin found in a frame, waiting to be drawn before the frame's pass.
 pub(crate) struct Frame {
+    /// The viewport it is drawn in (each keeps its own backdrops).
+    pub viewport: egui::ViewportId,
     /// The shapes before the last pane, made into triangles (the app's own callbacks left out).
     pub primitives: Vec<ClippedPrimitive>,
     /// For each backdrop, how many of `primitives` are beneath it.
@@ -371,7 +381,8 @@ pub(crate) struct Gpu {
     pub pipelines: Arc<Pipelines>,
     /// Our own renderer, which draws what is beneath glass.
     pub beneath: egui_wgpu::Renderer,
-    backdrops: Vec<Backdrop>,
+    /// Each viewport's backdrops: as many as its last frame with glass used.
+    backdrops: std::collections::HashMap<egui::ViewportId, Vec<Backdrop>>,
     pub pending: Option<Frame>,
     screen: Option<([u32; 2], f32)>,
     /// Backdrops drawn in the last frame that had glass (for tests).
@@ -379,8 +390,8 @@ pub(crate) struct Gpu {
 }
 
 impl Gpu {
-    pub fn new(device: &wgpu::Device, window: wgpu::TextureFormat) -> Gpu {
-        let pipelines = Arc::new(Pipelines::new(device, window));
+    pub fn new(device: &wgpu::Device, window: wgpu::TextureFormat, samples: u32) -> Gpu {
+        let pipelines = Arc::new(Pipelines::new(device, window, samples));
         let mut beneath =
             egui_wgpu::Renderer::new(device, OFFSCREEN, egui_wgpu::RendererOptions::PREDICTABLE);
         beneath
@@ -389,7 +400,7 @@ impl Gpu {
         Gpu {
             pipelines,
             beneath,
-            backdrops: Vec::new(),
+            backdrops: Default::default(),
             pending: None,
             screen: None,
             drawn: 0,
@@ -398,7 +409,12 @@ impl Gpu {
 
     /// The size the backdrops have now (for tests).
     pub fn backdrop_size(&self) -> Option<[u32; 2]> {
-        self.backdrops.first().map(|b| b.size)
+        self.backdrops.values().flatten().next().map(|b| b.size)
+    }
+
+    /// Lets a viewport's backdrops go.
+    pub fn release(&mut self, viewport: egui::ViewportId) {
+        self.backdrops.remove(&viewport);
     }
 
     /// Draws the frame's backdrops: before egui's pass, from the first of our callbacks.
@@ -415,16 +431,19 @@ impl Gpu {
             return Vec::new();
         };
         let wanted = frame.backdrops.len().min(MAX_BACKDROPS);
-        if self.backdrops.first().is_some_and(|b| b.size != size) {
-            self.backdrops.clear();
+        let pipelines = self.pipelines.clone();
+        let backdrops = self.backdrops.entry(frame.viewport).or_default();
+        if backdrops.first().is_some_and(|b| b.size != size) {
+            backdrops.clear();
         }
-        while self.backdrops.len() < wanted {
-            self.backdrops
-                .push(Backdrop::new(device, queue, &self.pipelines, size));
+        // As many as this frame uses: more are made, the rest let go.
+        backdrops.truncate(wanted);
+        while backdrops.len() < wanted {
+            backdrops.push(Backdrop::new(device, queue, &pipelines, size));
         }
         for (pane, k) in &frame.panes {
             if let Ok(mut pane) = pane.lock() {
-                pane.views = self.backdrops.get(*k).map(|b| b.views.clone());
+                pane.views = backdrops.get(*k).map(|b| b.views.clone());
             }
         }
         let screen = ScreenDescriptor {
@@ -435,8 +454,9 @@ impl Gpu {
             self.beneath
                 .update_buffers(device, queue, encoder, &frame.primitives, &screen);
         let clear = frame.clear.to_normalized_gamma_f32();
+        let backdrops = &self.backdrops[&frame.viewport];
         for (k, &n) in frame.backdrops.iter().take(wanted).enumerate() {
-            let backdrop = &self.backdrops[k];
+            let backdrop = &backdrops[k];
             {
                 let mut pass = encoder
                     .begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -478,7 +498,7 @@ impl Gpu {
                     })],
                     ..Default::default()
                 });
-                pass.set_pipeline(&self.pipelines.blur);
+                pass.set_pipeline(&pipelines.blur);
                 pass.set_bind_group(0, group, &[]);
                 pass.draw(0..3, 0..1);
             }
@@ -556,13 +576,17 @@ impl CallbackTrait for PaneCallback {
 
     fn paint(
         &self,
-        _info: PaintCallbackInfo,
+        info: PaintCallbackInfo,
         pass: &mut wgpu::RenderPass<'static>,
         resources: &CallbackResources,
     ) {
         let Some((pipelines, offscreen)) = pipelines_in(resources) else {
             return;
         };
+        // The whole screen, whatever rect egui gave the callback (it clamps a rect moved off
+        // the screen): the pane is placed in pixels of the screen. The clip stays egui's.
+        let [w, h] = info.screen_size_px;
+        pass.set_viewport(0.0, 0.0, w as f32, h as f32, 0.0, 1.0);
         let Ok(pane) = self.0.lock() else {
             return;
         };
@@ -657,4 +681,52 @@ impl CallbackTrait for MaterialCallback {
         pass.set_bind_group(0, uniform, &[]);
         pass.draw(0..3, 0..1);
     }
+}
+
+/// Draws the screen pipelines into a target of `samples` (for tests: wgpu panics on a
+/// pipeline whose sample count is not the pass's).
+pub(crate) fn draw_test_pass(state: &egui_wgpu::RenderState, samples: u32) {
+    let renderer = state.renderer.read();
+    let Some(gpu) = renderer.callback_resources.get::<Gpu>() else {
+        return;
+    };
+    let p = &gpu.pipelines;
+    let target = state
+        .device
+        .create_texture(&wgpu::TextureDescriptor {
+            label: Some("photophore glass test"),
+            size: wgpu::Extent3d {
+                width: 64,
+                height: 64,
+                depth_or_array_layers: 1,
+            },
+            mip_level_count: 1,
+            sample_count: samples,
+            dimension: wgpu::TextureDimension::D2,
+            format: state.target_format,
+            usage: wgpu::TextureUsages::RENDER_ATTACHMENT,
+            view_formats: &[],
+        })
+        .create_view(&wgpu::TextureViewDescriptor::default());
+    let mut encoder = state
+        .device
+        .create_command_encoder(&wgpu::CommandEncoderDescriptor::default());
+    {
+        let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+            label: Some("photophore glass test"),
+            color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                view: &target,
+                resolve_target: None,
+                ops: wgpu::Operations {
+                    load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                    store: wgpu::StoreOp::Store,
+                },
+                depth_slice: None,
+            })],
+            ..Default::default()
+        });
+        pass.set_pipeline(&p.screen.pane);
+        pass.set_pipeline(&p.screen.material);
+    }
+    state.queue.submit([encoder.finish()]);
 }

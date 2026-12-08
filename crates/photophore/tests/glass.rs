@@ -595,6 +595,7 @@ use photophore::overlay::{Menu, MenuItem, dropdown, menu_id};
 
 struct Menued {
     harness: Harness<'static>,
+    finish: Arc<Mutex<Finish>>,
     menu: Arc<Mutex<Option<egui::Id>>>,
     opener: Arc<Mutex<Rect>>,
 }
@@ -610,6 +611,8 @@ fn menued(finish: Finish, reduced: bool, rtl: bool) -> Menued {
     let menu: Arc<Mutex<Option<egui::Id>>> = Arc::default();
     let opener: Arc<Mutex<Rect>> = Arc::new(Mutex::new(Rect::NOTHING));
     let (m, o) = (menu.clone(), opener.clone());
+    let finish = Arc::new(Mutex::new(finish));
+    let f = finish.clone();
     let mut harness = Harness::builder()
         .with_size(vec2(420.0, 320.0))
         .with_step_dt(1.0 / 60.0)
@@ -621,7 +624,7 @@ fn menued(finish: Finish, reduced: bool, rtl: bool) -> Menued {
                 ui.ctx(),
                 Theme::new(Scheme::BLUE)
                     .mode(Mode::Dark)
-                    .floating_finish(finish)
+                    .floating_finish(*f.lock().unwrap())
                     .reduced_motion(reduced)
                     .direction(if rtl { Direction::Rtl } else { Direction::Ltr }),
             );
@@ -640,6 +643,7 @@ fn menued(finish: Finish, reduced: bool, rtl: bool) -> Menued {
     harness.run_steps(2);
     Menued {
         harness,
+        finish,
         menu,
         opener,
     }
@@ -959,4 +963,229 @@ fn lens_named_and_drawn() {
     let (mut h, _) = lens_harness(true);
     assert!(h.query_by_label("Magnifier").is_some());
     h.snapshot("glass_lens_night");
+}
+
+// ---------- review fixes ----------
+
+/// An app with MSAA (eframe's `multisampling: 4`) draws glass into a 4-sample pass.
+#[test]
+fn glass_draws_into_a_multisampled_pass() {
+    let state = egui_kittest::wgpu::create_render_state(
+        egui_kittest::wgpu::default_wgpu_setup(),
+        Default::default(),
+    );
+    let ctx = egui::Context::default();
+    glass::install_msaa(&ctx, &state, 4);
+    // Draws the pane and material pipelines into a 4-sample target; wgpu panics on a
+    // pipeline whose sample count is not the pass's.
+    glass::draw_test_pass(&state, 4);
+}
+
+/// The fault the test above guards: one-sample glass in a 4-sample pass fails.
+#[test]
+#[should_panic]
+fn one_sample_glass_fails_in_a_multisampled_pass() {
+    let state = egui_kittest::wgpu::create_render_state(
+        egui_kittest::wgpu::default_wgpu_setup(),
+        Default::default(),
+    );
+    glass::install(&egui::Context::default(), &state);
+    glass::draw_test_pass(&state, 4);
+}
+
+#[test]
+fn tab_bar_arrows_step_one_tab_each() {
+    let (mut h, chosen) = tab_bar_harness(true, false, false);
+    h.get_by_label("Albums").focus();
+    // (The frame the kit asks for after a widget gains the focus.)
+    h.run_steps(2);
+    for expected in [1, 2, 3] {
+        h.key_press(egui::Key::ArrowRight);
+        h.run_steps(2);
+        assert_eq!(*chosen.lock().unwrap(), expected);
+    }
+    h.key_press(egui::Key::ArrowLeft);
+    h.run_steps(2);
+    assert_eq!(*chosen.lock().unwrap(), 2);
+}
+
+#[test]
+fn lens_keeps_the_focus_among_neighbours() {
+    let render_state = egui_kittest::wgpu::create_render_state(
+        egui_kittest::wgpu::default_wgpu_setup(),
+        Default::default(),
+    );
+    let renderer = egui_kittest::wgpu::WgpuTestRenderer::from_render_state(render_state.clone());
+    let at = Arc::new(Mutex::new(pos2(160.0, 100.0)));
+    let kept = at.clone();
+    let mut h = Harness::builder()
+        .with_size(vec2(320.0, 200.0))
+        .with_accessibility_check(false)
+        .renderer(renderer)
+        .build_ui(move |ui| {
+            glass::install(ui.ctx(), &render_state);
+            photophore::install(ui.ctx(), Theme::new(Scheme::BLUE).mode(Mode::Dark));
+            for (x, y, name) in [
+                (10.0, 90.0, "West"),
+                (260.0, 90.0, "East"),
+                (140.0, 10.0, "North"),
+                (140.0, 170.0, "South"),
+            ] {
+                ui.put(
+                    Rect::from_min_size(pos2(x, y), vec2(50.0, 24.0)),
+                    photophore::widgets::Button::secondary(name),
+                );
+            }
+            let mut p = *kept.lock().unwrap();
+            Lens::new(&mut p).radius(30.0).name("Magnifier").show(ui);
+            *kept.lock().unwrap() = p;
+        });
+    h.run_steps(2);
+    h.get_by_label("Magnifier").focus();
+    h.run_steps(2);
+    let from = *at.lock().unwrap();
+    for key in [
+        egui::Key::ArrowRight,
+        egui::Key::ArrowRight,
+        egui::Key::ArrowDown,
+        egui::Key::ArrowLeft,
+    ] {
+        h.key_press(key);
+        h.run_steps(1);
+    }
+    assert_eq!(
+        *at.lock().unwrap(),
+        from + vec2(1.0, 1.0),
+        "every press moved the lens"
+    );
+}
+
+/// A pane in a layer moved partly off the screen (a sheet sliding in) stays its own shape.
+#[test]
+fn glass_in_a_layer_moved_off_screen() {
+    let mut g = glassy(vec2(240.0, 160.0), true, |ui, _| {
+        ui.painter().rect_filled(ui.max_rect(), 0.0, Color32::WHITE);
+        let layer = egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("moved"));
+        egui::Area::new(egui::Id::unique("moved"))
+            .order(egui::Order::Foreground)
+            .fixed_pos(pos2(0.0, 0.0))
+            .show(ui.ctx(), |ui| {
+                let look = GlassLook {
+                    shadow: 0.0,
+                    ..regular(ui)
+                };
+                glass::pane(
+                    ui,
+                    Rect::from_min_size(pos2(60.0, 40.0), vec2(120.0, 80.0)),
+                    10.0,
+                    look,
+                );
+            });
+        ui.ctx().set_transform_layer(
+            layer,
+            egui::emath::TSTransform::from_translation(vec2(100.0, 0.0)),
+        );
+    });
+    g.set(1);
+    let image = g.harness.render().unwrap();
+    let bg = image.get_pixel(20, 80).0;
+    let px = |x: u32| image.get_pixel(x, 80).0;
+    // Moved, the pane runs from 160 to 280 (off the screen at 240).
+    assert!(!differs(px(150), bg, 3), "nothing left of the pane");
+    assert!(differs(px(190), bg, 3), "the pane where it was moved");
+}
+
+/// Backdrops are let go when the glass goes (they are a screen's worth of pixels each).
+#[test]
+fn backdrops_go_when_glass_goes() {
+    let mut g = glassy(vec2(200.0, 120.0), true, |ui, n| {
+        if n == 0 {
+            let look = regular(ui);
+            glass::pane(
+                ui,
+                Rect::from_min_size(pos2(20.0, 20.0), vec2(80.0, 60.0)),
+                10.0,
+                look,
+            );
+        }
+    });
+    let _ = g.harness.render().unwrap();
+    assert!((g.stats)().1.is_some());
+    g.set(1);
+    let _ = g.harness.render().unwrap();
+    assert_eq!((g.stats)().1, None);
+}
+
+/// A texture made before `install` and then changed in part does not stop the app.
+#[test]
+fn a_partial_update_of_a_texture_made_before_install() {
+    let handle: Arc<Mutex<Option<egui::TextureHandle>>> = Arc::default();
+    let kept = handle.clone();
+    let render_state = egui_kittest::wgpu::create_render_state(
+        egui_kittest::wgpu::default_wgpu_setup(),
+        Default::default(),
+    );
+    let renderer = egui_kittest::wgpu::WgpuTestRenderer::from_render_state(render_state.clone());
+    let frame = Arc::new(Mutex::new(0_u32));
+    let mut h = Harness::builder()
+        .with_size(vec2(120.0, 80.0))
+        .with_accessibility_check(false)
+        .renderer(renderer)
+        .build_ui(move |ui| {
+            let mut n = frame.lock().unwrap();
+            *n += 1;
+            let mut slot = kept.lock().unwrap();
+            let texture = slot.get_or_insert_with(|| {
+                ui.ctx().load_texture(
+                    "early",
+                    egui::ColorImage::filled([8, 8], Color32::RED),
+                    Default::default(),
+                )
+            });
+            if *n >= 3 {
+                glass::install(ui.ctx(), &render_state);
+            }
+            if *n == 5 {
+                texture.set_partial(
+                    [0, 0],
+                    egui::ColorImage::filled([2, 2], Color32::BLUE),
+                    Default::default(),
+                );
+            }
+            ui.painter().image(
+                texture.id(),
+                Rect::from_min_size(pos2(10.0, 10.0), vec2(40.0, 40.0)),
+                Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)),
+                Color32::WHITE,
+            );
+            photophore::install(ui.ctx(), Theme::default());
+            let look = GlassLook::regular(&photophore::look(ui));
+            glass::pane(
+                ui,
+                Rect::from_min_size(pos2(20.0, 20.0), vec2(60.0, 40.0)),
+                8.0,
+                look,
+            );
+        });
+    for _ in 0..8 {
+        h.run_steps(1);
+        let _ = h.render().unwrap();
+    }
+}
+
+/// A closing glass in a theme changed meanwhile to no glass just goes.
+#[test]
+fn closing_glass_goes_when_the_theme_has_none() {
+    let mut m = menued(Finish::Glass, false, false);
+    m.open();
+    for _ in 0..30 {
+        m.harness.step();
+    }
+    m.harness.key_press(egui::Key::Escape);
+    m.harness.step();
+    assert_eq!(photophore::overlay::closing_rects(&m.harness.ctx).len(), 1);
+    *m.finish.lock().unwrap() = Finish::Soft;
+    m.harness.step();
+    m.harness.step();
+    assert!(photophore::overlay::closing_rects(&m.harness.ctx).is_empty());
 }

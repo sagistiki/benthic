@@ -91,8 +91,23 @@ impl<'a> TabBar<'a> {
             }
             cells.push(response);
         }
-        // The keys, once a frame, for the tab that has the focus.
+        // The keys, once a frame, for the tab that has the focus. It keeps the sideways arrows
+        // (egui would otherwise move the focus on as well, a tab too far).
         if let Some(i) = cells.iter().position(|r| r.has_focus()) {
+            // (egui takes the filter only from a widget that had the focus last frame: one
+            // more frame, so the next arrow finds it set.)
+            if !ui.memory(|m| m.had_focus_last_frame(cells[i].id)) {
+                ui.ctx().request_repaint();
+            }
+            ui.memory_mut(|m| {
+                m.set_focus_lock_filter(
+                    cells[i].id,
+                    egui::EventFilter {
+                        horizontal_arrows: true,
+                        ..Default::default()
+                    },
+                )
+            });
             let (forward, back) = if look.rtl {
                 (Key::ArrowLeft, Key::ArrowRight)
             } else {

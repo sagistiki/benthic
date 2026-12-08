@@ -40,10 +40,25 @@ pub fn installed(ctx: &Context) -> bool {
 /// before the first frame, so glass sees every texture.
 #[cfg(feature = "glass")]
 pub fn install(ctx: &Context, state: &egui_wgpu::RenderState) {
-    if installed(ctx) {
+    install_msaa(ctx, state, 1);
+}
+
+/// As `install`, for an app whose window draws with MSAA (eframe's
+/// `NativeOptions::multisampling`): give the same number of samples.
+#[cfg(feature = "glass")]
+pub fn install_msaa(ctx: &Context, state: &egui_wgpu::RenderState, samples: u32) {
+    // Its renderer is the mark (the context's memory may be cleared by the app).
+    if state
+        .renderer
+        .read()
+        .callback_resources
+        .get::<gpu::Gpu>()
+        .is_some()
+    {
+        ctx.data_mut(|d| d.insert_temp(installed_id(), true));
         return;
     }
-    let gpu = gpu::Gpu::new(&state.device, state.target_format);
+    let gpu = gpu::Gpu::new(&state.device, state.target_format, samples);
     state.renderer.write().callback_resources.insert(gpu);
     ctx.add_plugin(beneath::GlassPlugin {
         state: state.clone(),
@@ -71,4 +86,11 @@ pub fn stats(state: &egui_wgpu::RenderState) -> (usize, Option<[u32; 2]>) {
         .callback_resources
         .get::<gpu::Gpu>()
         .map_or((0, None), |g| (g.drawn, g.backdrop_size()))
+}
+
+/// Draws the glass pipelines into a pass of `samples` (for tests).
+#[doc(hidden)]
+#[cfg(feature = "glass")]
+pub fn draw_test_pass(state: &egui_wgpu::RenderState, samples: u32) {
+    gpu::draw_test_pass(state, samples);
 }

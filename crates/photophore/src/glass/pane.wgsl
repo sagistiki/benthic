@@ -11,7 +11,7 @@ struct Pane {
     joint: vec4f, // that shape's corner extent and power; how wide the flow (0: none); opacity
     more: vec4f,  // how much the flat top magnifies (1: not at all), unused...
     view: vec4f,  // screen size in pixels, pixels per point, 1 by night
-    vp: vec4f,    // where the pass draws it (its viewport): min, size, in pixels
+    vp: vec4f,    // the viewport it is drawn in (the whole screen): min, size, in pixels
 }
 @group(0) @binding(0) var<uniform> u: Pane;
 @group(1) @binding(0) var sharp: texture_2d<f32>;

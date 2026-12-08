@@ -36,19 +36,24 @@ pub(crate) enum Registered {
 #[derive(Clone, Default)]
 struct Registry(Arc<Mutex<Vec<Registered>>>);
 
-fn registry_id() -> Id {
-    Id::unique("photophore-glass-registry")
+/// Each viewport registers its own (an immediate viewport ends its frame inside its parent's).
+fn registry_id(ctx: &Context) -> Id {
+    Id::unique("photophore-glass-registry").with(ctx.viewport_id())
 }
 
 pub(crate) fn register(ctx: &Context, item: Registered) {
-    let registry = ctx.data_mut(|d| d.get_temp_mut_or_default::<Registry>(registry_id()).clone());
+    // (The id first: the context is locked inside `data_mut`.)
+    let id = registry_id(ctx);
+    let registry = ctx.data_mut(|d| d.get_temp_mut_or_default::<Registry>(id).clone());
     if let Ok(mut list) = registry.0.lock() {
         list.push(item);
     }
 }
 
 fn take_registered(ctx: &Context) -> Vec<Registered> {
-    let registry = ctx.data_mut(|d| d.get_temp_mut_or_default::<Registry>(registry_id()).clone());
+    // (The id first: the context is locked inside `data_mut`.)
+    let id = registry_id(ctx);
+    let registry = ctx.data_mut(|d| d.get_temp_mut_or_default::<Registry>(id).clone());
     registry
         .0
         .lock()
@@ -102,6 +107,10 @@ impl egui::Plugin for GlassPlugin {
         }
         mirror_textures(gpu, &self.state, output);
         gpu.pending = plan(ctx, output, &registered, &shared);
+        if gpu.pending.is_none() {
+            // No glass in this viewport now: its backdrops (a screen's worth each) go.
+            gpu.release(ctx.viewport_id());
+        }
     }
 }
 
@@ -109,6 +118,11 @@ impl egui::Plugin for GlassPlugin {
 fn mirror_textures(gpu: &mut Gpu, state: &RenderState, output: &FullOutput) {
     for (id, deltas) in &output.textures_delta.set {
         for delta in deltas {
+            // A change in part of a texture our renderer never had (made before `install`)
+            // cannot be applied: it stays unseen under glass until it is made again.
+            if delta.pos.is_some() && gpu.beneath.texture(id).is_none() {
+                continue;
+            }
             gpu.beneath
                 .update_texture(&state.device, &state.queue, *id, delta);
         }
@@ -211,6 +225,7 @@ fn plan(
         .unwrap_or(0);
     primitives.truncate(cut);
     Some(Frame {
+        viewport: ctx.viewport_id(),
         primitives,
         backdrops,
         clear: ctx.global_style().visuals.panel_fill,
@@ -239,12 +254,7 @@ fn moved(state: &Arc<Mutex<PaneState>>, drawn_at: Rect, now: Rect, ppp: f32) {
     d[4] *= s;
     d[24] *= s;
     d[26] *= s;
-    d[36..40].copy_from_slice(&[
-        now.left() * ppp,
-        now.top() * ppp,
-        now.width() * ppp,
-        now.height() * ppp,
-    ]);
+    // (`vp` stays the whole screen: the pane sets that viewport itself.)
 }
 
 /// Lets glass see an app texture made with wgpu directly (`register_native_texture`).
@@ -274,6 +284,11 @@ fn draw_leaving(ctx: &Context) {
         return;
     }
     let look = crate::theme::look_of(ctx);
+    // The theme changed meanwhile (no glass, or reduced motion): they just go.
+    if look.floating_finish != crate::theme::Finish::Glass || look.reduced_motion {
+        ctx.data_mut(|d| d.insert_temp(leavings_key(), Leavings::default()));
+        return;
+    }
     let now = ctx.input(|i| i.time);
     let motion = look.character.travel();
     leavings.0.retain(|l| leaving_at(l, now, motion).is_some());

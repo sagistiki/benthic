@@ -77,7 +77,8 @@ impl Material {
         if self.still || look.reduced_motion {
             0.0
         } else {
-            (ui.input(|i| i.time) % 3600.0) as f32
+            // (No wrapping: its sines share no period, and a wrap would make it jump.)
+            ui.input(|i| i.time) as f32
         }
     }
 

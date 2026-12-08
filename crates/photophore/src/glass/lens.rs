@@ -69,6 +69,21 @@ impl<'a> Lens<'a> {
             *self.at = keep(*self.at + response.drag_delta());
         }
         if response.has_focus() {
+            // It keeps the arrows while it has the focus (egui would move the focus on); egui
+            // takes the filter from the frame after it gains the focus, so one more frame.
+            if !ui.memory(|m| m.had_focus_last_frame(id)) {
+                ui.ctx().request_repaint();
+            }
+            ui.memory_mut(|m| {
+                m.set_focus_lock_filter(
+                    id,
+                    egui::EventFilter {
+                        horizontal_arrows: true,
+                        vertical_arrows: true,
+                        ..Default::default()
+                    },
+                )
+            });
             let step = if ui.input(|i| i.modifiers.shift) {
                 10.0
             } else {

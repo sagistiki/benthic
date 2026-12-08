@@ -490,6 +490,17 @@ pub(crate) fn show_floating_as(
     .flatten()
     .and_then(|opener| ctx.read_response(opener))
     .map(|r| r.rect);
+    // Morphs of things no longer open (dropped when their opener went) are let go.
+    ctx.data_mut(|d| {
+        let open: Vec<Id> = d
+            .get_temp::<Opened>(key())
+            .map(|o| o.list.iter().map(|e| e.id).collect())
+            .unwrap_or_default();
+        if let Some(mut morphs) = d.get_temp::<Morphs>(morphs_key()) {
+            morphs.0.retain(|(k, ..)| open.contains(k));
+            d.insert_temp(morphs_key(), morphs);
+        }
+    });
     if let Some(from) = morph_from {
         return show_morphing(ctx, id, rect, from, generation, look, add);
     }
