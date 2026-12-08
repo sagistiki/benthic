@@ -185,6 +185,28 @@ pub(crate) fn heart_pts(
     ease(&pts, true, |p| if 2.0 < p.1 { bottom } else { notch })
 }
 
+/// The kit's `moon` as points: a disc with a bite out of it.
+pub(crate) fn moon_pts() -> Vec<(f32, f32)> {
+    // A disc with a bite out of it: the outer arc, then the bite's arc back. Its two tips are eased.
+    let (big, small, bx, by) = (8.6_f32, 7.6_f32, 4.4_f32, -3.8_f32);
+    let d = bx.hypot(by);
+    let toward = by.atan2(bx).to_degrees();
+    let open = ((d * d + big * big - small * small) / (2.0 * d * big))
+        .acos()
+        .to_degrees();
+    let outer = arc(0.0, 0.0, big, toward + open, toward + 360.0 - open);
+    let seen = |p: (f32, f32)| {
+        ((p.1 - by).atan2(p.0 - bx).to_degrees() - toward - 180.0 + 540.0).rem_euclid(360.0) - 180.0
+    };
+    let (from, to) = (seen(outer[outer.len() - 1]), seen(outer[0]));
+    let inner = arc(bx, by, small, toward + 180.0 + from, toward + 180.0 + to);
+    // One outline: the outer arc, then the bite's arc back. Easing every vertex leaves
+    // the arcs as they are and takes the point off the two tips.
+    let mut pts = outer;
+    pts.extend(inner[1..inner.len() - 1].iter());
+    soft(&pts, 1.3, true)
+}
+
 pub(crate) fn ring(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
     let mut pts = arc(cx, cy, r, 0.0, 360.0);
     pts.pop();
@@ -625,27 +647,7 @@ pub(super) fn build() -> Vec<IconDef> {
         });
         soft(&top.chain(bottom).collect::<Vec<_>>(), 1.4, true)
     };
-    let moon: Vec<(f32, f32)> = {
-        // A disc with a bite out of it: the outer arc, then the bite's arc back. Its two tips are eased.
-        let (big, small, bx, by) = (8.6_f32, 7.6_f32, 4.4_f32, -3.8_f32);
-        let d = bx.hypot(by);
-        let toward = by.atan2(bx).to_degrees();
-        let open = ((d * d + big * big - small * small) / (2.0 * d * big))
-            .acos()
-            .to_degrees();
-        let outer = arc(0.0, 0.0, big, toward + open, toward + 360.0 - open);
-        let seen = |p: (f32, f32)| {
-            ((p.1 - by).atan2(p.0 - bx).to_degrees() - toward - 180.0 + 540.0).rem_euclid(360.0)
-                - 180.0
-        };
-        let (from, to) = (seen(outer[outer.len() - 1]), seen(outer[0]));
-        let inner = arc(bx, by, small, toward + 180.0 + from, toward + 180.0 + to);
-        // One outline: the outer arc, then the bite's arc back. Easing every vertex leaves
-        // the arcs as they are and takes the point off the two tips.
-        let mut pts = outer;
-        pts.extend(inner[1..inner.len() - 1].iter());
-        soft(&pts, 1.3, true)
-    };
+    let moon = moon_pts();
 
     let icons = vec![
         // ---- navigation and layout

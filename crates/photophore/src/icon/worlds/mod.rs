@@ -20,6 +20,7 @@ mod text;
 mod three_d;
 mod time;
 mod video;
+mod weather;
 
 use super::geometry::{bend, dot, line, outline, ring, rrect, soft, turned};
 use super::{Group, IconDef, Kind, Part};
@@ -62,6 +63,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(time::icons());
     every.extend(commerce::icons());
     every.extend(maps::icons());
+    every.extend(weather::icons());
     every
 }
 

@@ -828,16 +828,16 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
-| sunset | sunset time, a "golden hour" sky preset in a 3D or photo app | sunset, dusk, evening | a half sun on a horizon line with a down arrow above it | sunrise |
+| sunset | sunset time, a "golden hour" sky preset in a 3D or photo app | sunset, dusk, evening | the kit's sunrise with its top ray turned into an arrow going down | sunrise |
 | cloud-moon | a partly cloudy night in a forecast, a night sky preset | night, cloudy night | a crescent moon behind a cloud's top right | cloud-sun |
 | clouds | an overcast sky preset, cloudy weather | overcast, cloudy | two clouds, the smaller one behind and offset up right | cloud |
-| drizzle | light rain in a forecast, a light-rain effect preset | drizzle, light rain, showers | a cloud with three short dotted drops below | rain |
-| storm | a thunderstorm in a forecast, a lightning effect preset | storm, thunder, lightning | a cloud with a zigzag bolt below | rain, bolt |
+| drizzle | light rain in a forecast, a light-rain effect preset | drizzle, light rain, showers | the kit's rain cloud with its drops broken into dots | rain |
+| storm | a thunderstorm in a forecast, a lightning effect preset | storm, thunder, lightning | a cloud with the kit's bolt, filled, coming out of its bottom | rain, bolt |
 | wind | the wind force field in a 3D simulation; wind speed | wind, breeze, air, force | three horizontal lines, the top and bottom ones curling back at their right ends | tornado |
 | tornado | the vortex force field in a 3D simulation | vortex, twister, swirl, turbulence | stacked horizontal lines, each shorter and shifted, forming a funnel | wind |
 | flower | macro focus mode in a camera or photo app; nature category | flower, macro, bloom, spring | a flower with five round petals around a circle | leaf |
 | sprout | a beginner level or "Getting started", a new or growing project | sprout, grow, beginner, seedling | a short stem with two leaves opening at its top, a ground line | leaf, tree |
-| sun-moon | the "System" (auto) option of a light/dark theme switch | theme, auto, light dark, appearance | a circle split down the middle: sun rays on the left half, a crescent on the right | sun, moon |
+| sun-moon | the "System" (auto) option of a light/dark theme switch | theme, auto, light dark, appearance | a half sun with its rays on the left, a crescent on the right | sun, moon |
 
 ## 19. Status, feedback and badges (11)
 
