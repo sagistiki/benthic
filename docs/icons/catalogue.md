@@ -655,8 +655,8 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | chart-waterfall | Waterfall chart type for running totals | waterfall, bridge, running total | floating columns, each starting where the last ended, stepping up then down | chart |
 | chart-radar | Radar or spider chart type | radar, spider, polar | a pentagon web with a smaller, uneven pentagon inside it |  |
 | chart-funnel | Funnel chart type | funnel, conversion, stages | three horizontal bars stacked and centred, each narrower than the one above | filter |
-| chart-combo | Combo chart type (columns with a line) | combo, combination, dual axis | three columns with a dotted line running across their tops | chart, chart-line |
-| chart-heatmap | Heatmap chart, or colour-scale view | heatmap, matrix, density | a 3×3 grid of cells at three shades (filled, hatched, empty) | conditional-format |
+| chart-combo | Combo chart type (columns with a line) | combo, combination, dual axis | three columns with a line series running across above them | chart, chart-line |
+| chart-heatmap | Heatmap chart, or colour-scale view | heatmap, matrix, density | a 3×3 grid of cells at three shades: filled, outlined, and a small dot for empty | conditional-format |
 | chart-treemap | Treemap chart type | treemap, hierarchy, share | a rectangle split into unequal parts: a large left block, two stacked on the right and one small corner block |  |
 | gauge | Gauge chart or KPI dial on a dashboard | gauge, KPI, meter, dial | a half-circle dial with tick marks and a needle pointing up and to the right |  |
 | trend-down | A KPI or row that has fallen since the last period | trend down, decrease, loss | a zigzag line falling to the right, with an arrowhead at its end | trend |
@@ -666,7 +666,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | column-insert-right | Insert column to the right | insert column, add column right | a column of three cells with a small plus to its right | column-insert-left |
 | row-delete | Delete row | delete row, remove row | a row of three cells with a small x to its right | row-insert-above |
 | column-delete | Delete column | delete column, remove column | a column of three cells with a small x below it | column-insert-left |
-| merge-cells | Merge cells in the toolbar | merge cells, combine | two side-by-side cells with arrows pointing in toward the border they share | split-cells |
+| merge-cells | Merge cells in the toolbar | merge cells, combine | a cell split by a dashed line, arrows pointing in toward the line from both sides | split-cells |
 | split-cells | Unmerge or split cells | unmerge, split | one cell with arrows pointing outward from a line through its centre | merge-cells |
 | freeze-panes | Freeze the top row or the first column | freeze, pin rows, lock header | a grid whose top row and left column are cut off by a thicker line |  |
 | pivot-table | Insert a pivot table | pivot, summarize, cross-tab | a grid with a header row and a header column, and a curved arrow from its top-right to its bottom-left | table |

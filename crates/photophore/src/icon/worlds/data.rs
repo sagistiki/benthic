@@ -67,8 +67,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
             let pts = [(-5.6, 4.4), (-1.6, -1.6), (2.4, 1.6), (7.4, -6.0)];
             let mut parts = vec![axis(), of_kind(pts.to_vec(), false, Kind::Line)];
             for &(x, y) in &pts[1..3] {
-                parts.push(clear(ring(x, y, 2.2)));
-                parts.push(dot(x, y, 1.5));
+                parts.push(dot(x, y, 1.8));
             }
             parts
         }),
@@ -183,34 +182,24 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "chart-combo",
             Data,
             &["combo", "combination", "dual axis"],
-            {
-                let mut parts = vec![
-                    body(rrect(-8.6, 0.6, 4.4, 8.0, 1.4)),
-                    body(rrect(-2.2, -2.6, 4.4, 11.2, 1.4)),
-                    body(rrect(4.2, -0.4, 4.4, 9.0, 1.4)),
-                ];
-                parts.extend(dotted(
-                    &[(-8.6, -3.4), (0.0, -6.8), (8.6, -4.6)],
-                    6,
-                    0.8,
-                    false,
-                ));
-                parts
-            },
+            vec![
+                // Columns, and a line series running across above them.
+                body(rrect(-8.6, 1.4, 4.4, 7.2, 1.4)),
+                body(rrect(-2.2, -1.6, 4.4, 10.2, 1.4)),
+                body(rrect(4.2, 0.4, 4.4, 8.2, 1.4)),
+                bend(&[(-8.6, -3.0), (-2.4, -7.6), (2.2, -4.6), (8.6, -8.0)], 0.8),
+            ],
         ),
         icon("chart-heatmap", Data, &["heatmap", "matrix", "density"], {
             let mut parts = Vec::new();
             let shade = [[2, 1, 0], [1, 2, 1], [0, 1, 2]];
-            for (j, y) in [-8.6, -2.4, 3.8].into_iter().enumerate() {
-                for (i, x) in [-8.6, -2.4, 3.8].into_iter().enumerate() {
-                    let r = rrect(x, y, 4.8, 4.8, 1.2);
+            for (j, y) in [-8.4, -2.0, 4.4].into_iter().enumerate() {
+                for (i, x) in [-8.4, -2.0, 4.4].into_iter().enumerate() {
+                    let r = rrect(x, y, 4.0, 4.0, 1.1);
                     match shade[j][i] {
                         2 => parts.push(fill(r)),
-                        1 => {
-                            parts.push(outline(r));
-                            parts.push(line(&[(x + 1.0, y + 3.8), (x + 3.8, y + 1.0)]));
-                        }
-                        _ => parts.push(outline(r)),
+                        1 => parts.push(outline(r)),
+                        _ => parts.push(dot(x + 2.0, y + 2.0, 0.8)),
                     }
                 }
             }
@@ -420,9 +409,9 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["conditional format", "data bars", "rules"],
             {
                 let mut parts = Vec::new();
-                for (y, w) in [(-8.4, 12.4), (-2.2, 6.0), (4.0, 15.0)] {
-                    parts.push(outline(rrect(-9.0, y, 18.0, 4.4, 1.4)));
-                    parts.push(fill(rrect(-9.0, y, w, 4.4, 1.4)));
+                for (y, w) in [(-8.2, 12.4), (-1.8, 6.0), (4.6, 15.0)] {
+                    parts.push(outline(rrect(-9.0, y, 18.0, 3.6, 1.4)));
+                    parts.push(fill(rrect(-9.0, y, w, 3.6, 1.4)));
                 }
                 parts
             },

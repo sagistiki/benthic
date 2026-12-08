@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing; Audio and music production; 3D; Code, development and git; Stage and lighting; AI and generation
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -39,3 +39,6 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | Code 1 | 2026-12-08 | git-commit, git-merge, git-pull-request, git-pull-request-closed, git-pull-request-draft, git-fork, git-compare, git-graph, git-push, git-pull, git-stash, git-conflict, diff, repo, issue, code-review, pipeline, rocket | — | all 18 |
 | Code 2 | 2026-12-08 | package, container, api, webhook, remote, variable, function, brackets, debug, breakpoint, step-over, step-into, step-out, debug-continue, puzzle, schema, symbol-class, symbol-method | — | all 18 |
 | Code 3 | 2026-12-08 | symbol-field, symbol-interface, symbol-enum, symbol-constant, inspect, flame-graph, notebook, coverage, lint, git-cherry-pick, git-rebase, git-squash, git-blame, references, hammer, folders | — | all 16 |
+| Stage 1 | 2026-12-08 | par, wash, beam, profile, led-bar, blinder, follow-spot, pixel-tube, pan-tilt, gobo, prism, frost, framing, fog-machine | pan-tilt, co2-jet, profile, framing, confetti-cannon, pyro, patch, address, cue, cue-list, fader-bank, fixture-group, fx-engine (redrawn in the one-by-one pass) | all 14 |
+| Stage 2 | 2026-12-08 | co2-jet, confetti-cannon, pyro, dmx-universe, patch, address, cue, cue-list, go, fader-bank, fx-engine, fixture-group, pixel-map | pan-tilt, co2-jet, profile, framing, confetti-cannon, pyro, patch, address, cue, cue-list, fader-bank, fixture-group, fx-engine (redrawn in the one-by-one pass) | all 13 |
+| AI | 2026-12-08 | prompt, regenerate, variations, inpaint, outpaint, remove-object, remove-background, upscale, style-reference, text-to-image, image-to-image, text-to-video, image-to-video, text-to-speech, model, agent, assistant, rewrite, summarize, ai-label | prompt, model, rewrite, agent (redrawn); text-to-* and image-to-* (a gap between the T or picture and the arrow) | all 20 |
