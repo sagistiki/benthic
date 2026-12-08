@@ -681,9 +681,9 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
-| phone | the phone field in a contact or account form, and "Call support" in a help menu | call, telephone, handset, contact | a classic handset, earpiece top left, mouthpiece bottom right | smartphone |
+| phone | the phone field in a contact or account form, and "Call support" in a help menu | call, telephone, handset, contact | a handset: a thick curved bar, earpiece at the top left, mouthpiece at the bottom right | smartphone |
 | phone-call | the "Start call" button in a team space or huddle | ringing, voice call, dial | the handset with two short arcs at its top right | phone |
-| phone-hang-up | the red "End call" button in a call bar | end call, hang up, leave call, disconnect | the handset turned on its back, lying flat, earpiece left and mouthpiece right | phone-call |
+| phone-hang-up | the red "End call" button in a call bar | end call, hang up, leave call, disconnect | the handset lying level with both ends turned down | phone-call |
 | phone-missed | a missed-call notification in the activity feed | missed call, unanswered | the handset with a small bent arrow (down then up-right) beside it | phone |
 | reply | "Reply" on a comment thread or message hover bar | respond, answer, back | a curved arrow leaving right-to-left, then bending down | reply-all, forward, undo |
 | reply-all | "Reply all" in a mail or comment thread | respond all, answer everyone | two nested curved arrows pointing left | reply |
@@ -698,7 +698,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | thumbs-down | "Not helpful" on a help article or AI answer | dislike, downvote, bad | the same hand turned thumb down | thumbs-up |
 | hand-raised | "Raise hand" in a call or live session | raise hand, question, attention | an open hand, palm forward, fingers up | — |
 | screen-share | "Share screen" in a call bar | present, screen sharing, broadcast screen | a monitor with an arrow pointing up out of its screen | monitor |
-| contacts | the address book or "People" directory in a sidebar | address book, directory, people list | a book with a small person on its cover and tabs on the right edge | id-card, users |
+| contacts | the address book or "People" directory in a sidebar | address book, directory, people list | a book with a person cut into its cover and three tabs down its right edge | id-card, users |
 | megaphone | an announcement banner or "What's new" broadcast to a team | announce, news, campaign, promote | a megaphone pointing right with a short handle below | broadcast |
 | team | the "Teams" or "Organisation" switcher, a group bigger than two | group, organisation, workspace, people | three heads and shoulders, the middle one in front and larger | users |
 | user-minus | "Remove from project" in a members list | remove member, kick, unshare | a person with a minus at bottom right | user-plus |
