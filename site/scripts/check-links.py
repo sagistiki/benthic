@@ -20,7 +20,7 @@ def pages():
 
 def target(page, url):
     url = url.split("#")[0].split("?")[0]
-    if not url or url.startswith(("http://", "https://", "mailto:", "data:", "javascript:")):
+    if not url or "${" in url or url.startswith(("http://", "https://", "mailto:", "data:", "javascript:")):
         return None
     if url.startswith("/"):
         if not url.startswith(BASE):

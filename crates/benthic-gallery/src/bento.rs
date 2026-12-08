@@ -101,8 +101,9 @@ fn moment(t: f64) -> Moment {
     }
 }
 
-/// The cards' places in `area`, from the reading side.
-fn cells(area: Rect, rtl: bool) -> [Rect; 6] {
+/// The cards' places in `area`, from the reading side: the project, active users, preferences,
+/// activity, tasks, team capacity.
+pub fn cells(area: Rect, rtl: bool) -> [Rect; 6] {
     let w = area.width() - 2.0 * GAP;
     let total: f32 = COLUMNS.iter().sum();
     let cw = COLUMNS.map(|c| w * c / total);

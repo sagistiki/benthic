@@ -1,4 +1,197 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benthic</title><link rel="icon" href="/benthic/assets/brand/favicon-32.png"><link rel="stylesheet" href="/benthic/assets/site.css"></head>
-<body><nav class="nav"><a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a></nav>
-<main style="padding:80px 56px"><p style="color:var(--muted)">This page is being drawn. <!-- placeholder until its board is picked (plan Task 9) --></p></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benthic · Motion</title>
+<meta name="description" content="Benthic's motion: pages, tabs, swipe back, reorder, icons that bend and glass, on springs in three characters.">
+<meta property="og:title" content="Benthic · Motion">
+<meta property="og:image" content="https://sagistiki.github.io/benthic/assets/brand/og.png">
+<link rel="icon" href="/benthic/assets/brand/favicon-32.png">
+<link rel="stylesheet" href="/benthic/assets/site.css">
+<style>
+  /* Motion, layout B, One stage (Sagi, 8.12). Scrolling the page walks through the motions:
+     each has a stretch of the page; the list, the stage and the words stay in view. */
+  :root { --step: 70vh; }
+  html { scroll-snap-type: y proximity; }
+  .ico { display: inline-block; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; flex: none; }
+  .track { position: relative; max-width: 1440px; margin: 0 auto; }
+  .snap { position: absolute; left: 0; width: 1px; height: 1px; scroll-snap-align: start; }
+  .sticky { position: sticky; top: 76px; height: calc(100vh - 76px); padding: 16px 56px 40px; display: grid; grid-template-columns: 230px 1fr 320px; gap: 28px; align-items: start; }
+  .list { display: flex; flex-direction: column; gap: 2px; }
+  .list button { position: relative; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 11px; corner-shape: squircle; font-weight: 600; font-size: 14.5px; color: var(--muted); text-align: start; overflow: hidden; }
+  .list button .ico { width: 16px; height: 16px; }
+  .list button:hover { color: var(--text); }
+  .list button.on { background: var(--raised); color: var(--text); }
+  /* How far into its stretch the page is, as a thin line under the chosen motion. */
+  .list button i { position: absolute; left: 12px; right: 12px; bottom: 4px; height: 2px; border-radius: 1px; background: var(--sky); transform-origin: left; transform: scaleX(0); opacity: 0; }
+  .list button.on i { opacity: 0.8; }
+  .stage { position: relative; aspect-ratio: 3 / 2; width: 100%; max-height: calc(100vh - 150px); background: radial-gradient(500px 400px at 50% 40%, #173a50, transparent 70%), #0a0f14; border: 1px solid var(--line); border-radius: 28px; corner-shape: squircle; overflow: hidden; }
+  .stage video { position: absolute; inset: -2px; width: calc(100% + 4px); height: calc(100% + 4px); object-fit: cover; opacity: 0; transition: opacity 0.38s ease; }
+  .stage video.shown { opacity: 1; }
+  .side h1 { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+  .side p { color: var(--muted); line-height: 1.5; margin: 8px 0 18px; min-height: 6em; }
+  .side .k { font-size: 12px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+  .seg { display: flex; background: rgba(0, 0, 0, 0.35); padding: 4px; border-radius: 13px; corner-shape: squircle; margin: 10px 0 16px; }
+  .seg button { flex: 1; padding: 8px 0; font-size: 13px; font-weight: 600; color: var(--muted); border-radius: 9px; corner-shape: squircle; }
+  .seg button.on { background: var(--raised); color: var(--text); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.3); }
+  .code { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: start; font: 12.5px ui-monospace, "SF Mono", Menlo, monospace; color: var(--mint); background: rgba(0, 0, 0, 0.35); padding: 11px 12px; border-radius: 12px; corner-shape: squircle; }
+  .code span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .code .ico { width: 15px; height: 15px; color: var(--muted); }
+  .hint { margin-top: 18px; font-size: 13px; color: var(--faint); }
+  /* Narrow screens: no stage; each motion in turn, its clip playing while it is in view. */
+  .stack { display: none; padding: 0 20px 40px; }
+  .stack section { margin-top: 28px; }
+  .stack video { width: 100%; border-radius: 20px; corner-shape: squircle; border: 1px solid var(--line); background: #0a0f14; display: block; }
+  .stack h2 { font-size: 22px; font-weight: 800; margin: 14px 0 6px; }
+  .stack p { color: var(--muted); line-height: 1.5; margin-bottom: 12px; }
+  @media (max-width: 1000px) {
+    html { scroll-snap-type: none; }
+    .track { display: none; }
+    .stack { display: block; }
+    .nav a:not(.gh):not(.brand) { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .stage video { transition: none; } }
+</style>
+</head>
+<body>
+<nav class="nav" style="position:sticky;top:0;z-index:3;background:var(--page)">
+  <a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a>
+  <a href="/benthic/components/">Components</a><a href="/benthic/icons/">Icons</a><a href="/benthic/motion/" aria-current="page">Motion</a><a href="/benthic/builder/">Builder</a><a href="/benthic/start/">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="https://github.com/sagistiki/benthic"><img src="/benthic/assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+
+<div class="track" id="track">
+  <div class="sticky">
+    <nav class="list" id="list" aria-label="Kinds of motion"></nav>
+    <div class="stage" id="stage" aria-live="polite"><video muted loop playsinline></video><video muted loop playsinline></video></div>
+    <div class="side">
+      <h1 id="name"></h1>
+      <p id="line"></p>
+      <span class="k">Character</span>
+      <div class="seg" id="characters" role="radiogroup" aria-label="The springs' character">
+        <button data-character="snappy" class="on" role="radio" aria-checked="true">Snappy</button>
+        <button data-character="bouncy" role="radio" aria-checked="false">Bouncy</button>
+        <button data-character="crisp" role="radio" aria-checked="false">Crisp</button>
+      </div>
+      <button class="code" id="code"><span></span><span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>
+      <p class="hint">Scroll, or use the arrow keys, to go through them.</p>
+    </div>
+  </div>
+</div>
+<div class="stack" id="stack"></div>
+
+<script src="/benthic/assets/site.js"></script>
+<script>
+  const MOTIONS = [
+    { id: "pages", name: "Pages", icon: "swap", code: "Pages::new(&place).show(ui, |ui, place| {})",
+      line: "What a page shows moves along the reading line when it changes: the old page out, the new one in. Going back goes the other way, and in Hebrew it all turns round." },
+    { id: "tabs", name: "Tabs", icon: "tabs", code: 'Tabs::new(&mut tab).tab(0, "Overview").show(ui, |ui, tab| {})',
+      line: "A tab's content slides the way the tab moved, so you always know which way you went." },
+    { id: "swipe", name: "Swipe back", icon: "arrow-left", code: "Pages::with_history(&mut place)",
+      line: "Two fingers on the trackpad pull the page before back into view, the page under it waiting. Past half, or a quick throw, and it goes." },
+    { id: "reorder", name: "Reorder", icon: "grip-horizontal", code: "Reorder::new(&mut rows).show(ui, |ui, row| {})",
+      line: "The held row lifts, grows a little and casts a shadow; the others slide aside. Alt and the arrows move it from the keyboard, and each move is read aloud." },
+    { id: "icons", name: "Icons that bend", icon: "refresh", code: 'IconButton::new("play", "Play").morph("pause", "Pause", on)',
+      line: "A button with two states bends its icon into the other one, on the same spring as everything else." },
+    { id: "glass", name: "Glass", icon: "sparkles", code: "Lens::new(&mut at).show(ui)",
+      line: "A lens of clear glass over the page: it bends the light at its edges, drawn on the GPU." },
+  ];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clip = (id, character) => `/benthic/assets/clips/motion/${id}-${character}.mp4`;
+  let character = "snappy", current = -1;
+
+  // ---- The wide page: one stretch of the page for each motion.
+  const track = document.getElementById("track");
+  const list = document.getElementById("list");
+  const videos = [...document.querySelectorAll("#stage video")];
+  let front = 0;
+  const step = () => window.innerHeight * 0.7;
+  function layout() {
+    track.style.height = `${MOTIONS.length * step() + window.innerHeight}px`;
+    track.querySelectorAll(".snap").forEach((s) => s.remove());
+    MOTIONS.forEach((_, i) => {
+      const s = document.createElement("div");
+      s.className = "snap";
+      s.style.top = `${i * step()}px`;
+      track.prepend(s);
+    });
+  }
+  list.innerHTML = MOTIONS.map((m, i) => `<button data-i="${i}"><span class="ico" style="--i:url(/benthic/assets/icons/${m.icon}.png)"></span>${m.name}<i></i></button>`).join("");
+
+  function show(i) {
+    if (i === current) return;
+    current = i;
+    const m = MOTIONS[i];
+    list.querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === i));
+    document.getElementById("name").textContent = m.name;
+    document.getElementById("line").textContent = m.line;
+    const code = document.getElementById("code");
+    code.firstElementChild.textContent = m.code;
+    code.dataset.copy = m.code;
+    history.replaceState(null, "", `#${m.id}`);
+    swap(clip(m.id, character), 0);
+  }
+
+  // The next clip loads in the hidden video and fades in over the shown one.
+  function swap(src, at) {
+    const next = videos[1 - front], last = videos[front];
+    next.src = src;
+    next.currentTime = at;
+    next.play().catch(() => {});
+    const reveal = () => {
+      next.classList.add("shown");
+      last.classList.remove("shown");
+      setTimeout(() => last.pause(), reduced ? 0 : 400);
+      front = 1 - front;
+    };
+    if (next.readyState >= 2) reveal(); else next.addEventListener("loadeddata", reveal, { once: true });
+  }
+
+  function topOf(i) { return track.getBoundingClientRect().top + window.scrollY + i * step(); }
+  function go(i) {
+    i = Math.max(0, Math.min(MOTIONS.length - 1, i));
+    window.scrollTo({ top: topOf(i), behavior: reduced ? "auto" : "smooth" });
+  }
+  function onScroll() {
+    const into = (window.scrollY - (track.getBoundingClientRect().top + window.scrollY)) / step();
+    const i = Math.max(0, Math.min(MOTIONS.length - 1, Math.round(into)));
+    show(i);
+    const bar = list.querySelectorAll("button i")[i];
+    if (bar) bar.style.transform = `scaleX(${Math.max(0, Math.min(1, into - i + 0.5))})`;
+  }
+
+  list.addEventListener("click", (e) => { const b = e.target.closest("[data-i]"); if (b) go(+b.dataset.i); });
+  document.getElementById("characters").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-character]");
+    if (!b || b.dataset.character === character) return;
+    character = b.dataset.character;
+    document.querySelectorAll("#characters button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); });
+    swap(clip(MOTIONS[current].id, character), videos[front].currentTime || 0);
+    document.querySelectorAll("#stack video").forEach((v, k) => { v.src = clip(MOTIONS[k].id, character); });
+  });
+  document.getElementById("code").addEventListener("click", (e) => copyText(e.currentTarget, e.currentTarget.dataset.copy));
+  document.addEventListener("keydown", (e) => {
+    if (e.target.closest("input, textarea") || getComputedStyle(track).display === "none") return;
+    if (e.key === "ArrowDown" || e.key === "ArrowRight") { e.preventDefault(); go(current + 1); }
+    if (e.key === "ArrowUp" || e.key === "ArrowLeft") { e.preventDefault(); go(current - 1); }
+  });
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", () => { layout(); onScroll(); });
+
+  // ---- The narrow page: each motion in turn; a clip plays while it is in view.
+  document.getElementById("stack").innerHTML = MOTIONS.map((m) =>
+    `<section id="m-${m.id}"><video src="${clip(m.id, character)}" muted loop playsinline preload="metadata"></video><h2>${m.name}</h2><p>${m.line}</p>` +
+    `<button class="code" data-copy='${m.code}'><span>${m.code}</span><span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button></section>`).join("");
+  document.querySelectorAll("#stack [data-copy]").forEach((b) => b.addEventListener("click", () => copyText(b, b.dataset.copy)));
+  const seen = new IntersectionObserver((entries) => entries.forEach((en) => en.isIntersecting && !reduced ? en.target.play().catch(() => {}) : en.target.pause()), { threshold: 0.5 });
+  document.querySelectorAll("#stack video").forEach((v) => seen.observe(v));
+
+  layout();
+  const start = MOTIONS.findIndex((m) => `#${m.id}` === location.hash);
+  if (start > 0) window.scrollTo({ top: topOf(start) });
+  onScroll();
+</script>
+</body>
+</html>

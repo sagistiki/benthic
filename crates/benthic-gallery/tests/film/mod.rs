@@ -21,6 +21,22 @@ pub fn record(
     webm: bool,
     draw: impl Fn(&mut Ui, f64) + 'static,
 ) {
+    record_scripted(out, size, 1.0, seconds, fps, webm, |_, _| {}, draw);
+}
+
+/// The same at `pixels_per_point` (the film is `size` times it), with `script(harness, frame)`
+/// called before each frame: it may send input (a
+/// pointer, two fingers on a trackpad) and read where things are.
+pub fn record_scripted(
+    out: &Path,
+    size: Vec2,
+    pixels_per_point: f32,
+    seconds: f32,
+    fps: u32,
+    webm: bool,
+    mut script: impl FnMut(&mut Harness<'static, f64>, u32),
+    draw: impl Fn(&mut Ui, f64) + 'static,
+) {
     if let Some(dir) = out.parent() {
         std::fs::create_dir_all(dir).unwrap();
     }
@@ -32,7 +48,7 @@ pub fn record(
     let for_install = render_state.clone();
     let mut harness = Harness::builder()
         .with_size(size)
-        .with_pixels_per_point(1.0)
+        .with_pixels_per_point(pixels_per_point)
         .with_step_dt(1.0 / fps as f32)
         .with_accessibility_check(false)
         .renderer(renderer)
@@ -55,7 +71,11 @@ pub fn record(
             "rgba",
             "-s",
         ])
-        .arg(format!("{}x{}", size.x as u32, size.y as u32))
+        .arg(format!(
+            "{}x{}",
+            (size.x * pixels_per_point).round() as u32,
+            (size.y * pixels_per_point).round() as u32
+        ))
         .args(["-r", &fps.to_string(), "-i", "-"])
         .args([
             "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "20", "-preset", "slow",
@@ -69,6 +89,7 @@ pub fn record(
         let stdin = ffmpeg.stdin.as_mut().unwrap();
         for i in 0..frames {
             *harness.state_mut() = i as f64 / fps as f64;
+            script(&mut harness, i);
             harness.step();
             let image = harness.render().expect("render");
             stdin.write_all(image.as_raw()).expect("to ffmpeg");

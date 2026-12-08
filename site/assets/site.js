@@ -3,8 +3,14 @@
 
 // Every element with data-copy copies its text, and says so for a moment.
 function writeClipboard(text) {
-  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
-  // Older browsers and plain http: a hidden text area and the old copy command.
+  if (navigator.clipboard && window.isSecureContext) {
+    return navigator.clipboard.writeText(text).catch(() => oldCopy(text));
+  }
+  return oldCopy(text);
+}
+
+function oldCopy(text) {
+  // Older browsers, plain http, or a page without focus: a hidden text area and the old copy command.
   return new Promise((done, failed) => {
     const area = document.createElement("textarea");
     area.value = text;
