@@ -151,6 +151,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "benthic-cli"
+version = "0.1.0"
+dependencies = [
+ "benthic-preset",
+]
+
+[[package]]
 name = "benthic-gallery"
 version = "0.0.0"
 dependencies = [
@@ -164,6 +171,18 @@ dependencies = [
 [[package]]
 name = "benthic-preset"
 version = "0.1.0"
+
+[[package]]
+name = "benthic-web"
+version = "0.0.0"
+dependencies = [
+ "benthic",
+ "benthic-gallery",
+ "eframe",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
+]
 
 [[package]]
 name = "bit-set"

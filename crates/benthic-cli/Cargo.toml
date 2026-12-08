@@ -1,0 +1,19 @@
+[package]
+name = "benthic-cli"
+version = "0.1.0"
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "benthic init: start a Rust app, or bring Benthic into one, in the look made on Benthic's site."
+readme = "README.md"
+repository = "https://github.com/sagistiki/benthic"
+homepage = "https://sagistiki.github.io/benthic/"
+keywords = ["benthic", "egui", "design-system", "cli"]
+categories = ["command-line-utilities", "gui"]
+
+[[bin]]
+name = "benthic"
+path = "src/main.rs"
+
+[dependencies]
+benthic-preset = { path = "../benthic-preset", version = "0.1" }

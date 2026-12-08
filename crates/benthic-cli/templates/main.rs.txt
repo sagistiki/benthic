@@ -1,0 +1,37 @@
+//! {{NAME}}: a Benthic app. The look is in `theme.rs`; the agent skill in `.claude/skills/benthic/`.
+
+mod theme;
+
+use benthic::layout::{Column, Space};
+use benthic::text::{Text, TextStyle};
+use benthic::widgets::{Button, Toggle};
+use eframe::egui;
+
+fn main() -> eframe::Result {
+    eframe::run_native(
+        "{{NAME}}",
+        eframe::NativeOptions::default(),
+        Box::new(|_| Ok(Box::new(App::default()))),
+    )
+}
+
+#[derive(Default)]
+struct App {
+    notify: bool,
+}
+
+impl eframe::App for App {
+    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+        benthic::install(ui.ctx(), theme::preset().theme);
+        let page = benthic::look(ui).tokens.bg;
+        ui.painter().rect_filled(ui.max_rect(), 0.0, page);
+        Column::new()
+            .gap(Space::S16)
+            .padding(Space::S32)
+            .add(Text::new("Hello, Benthic").style(TextStyle::Title))
+            .add(Text::new("Your look is in src/theme.rs."))
+            .add(Toggle::new(&mut self.notify).label("Notifications"))
+            .add(Button::new("Save"))
+            .show(ui);
+    }
+}

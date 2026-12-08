@@ -1,0 +1,10 @@
+//! Your Benthic look, made by `benthic init --preset {{CODE}}` (the site's builder makes the code).
+
+/// The look's code: change it here, or make a new one on https://sagistiki.github.io/benthic/builder/.
+pub const PRESET: &str = "{{CODE}}";
+
+/// The look: install its `theme` (`benthic::install(ctx, theme::preset().theme)`) and give its
+/// `segmented`, `table` and `toolbar` looks to those pieces.
+pub fn preset() -> benthic::Preset {
+    benthic::Preset::from_code(PRESET).expect("a code benthic made")
+}
