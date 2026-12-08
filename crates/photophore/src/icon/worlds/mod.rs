@@ -16,6 +16,7 @@ mod paint;
 mod people;
 mod security;
 mod stage;
+mod status;
 mod text;
 mod three_d;
 mod time;
@@ -64,6 +65,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(commerce::icons());
     every.extend(maps::icons());
     every.extend(weather::icons());
+    every.extend(status::icons());
     every
 }
 

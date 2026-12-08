@@ -845,11 +845,11 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 |---|---|---|---|---|
 | loader | the inline loading icon in a button or list row (the animated loader component covers big areas) | loading, spinner, busy, wait | a ring with a quarter gap, its ends round | hourglass, refresh |
 | pending | the "Pending" or "Backlog" status of a task, job or render | pending, queued, backlog, waiting | a dashed circle | in-progress |
-| in-progress | the "In progress" status of a task or render job | in progress, started, doing, partial | a ring, inside it a smaller half disc filled on the right, a gap between | pending, success |
+| in-progress | the "In progress" status of a task or render job | in progress, started, doing, partial | a ring, inside it the right half of a smaller disc, filled, a gap between | pending, success |
 | blocked | "Blocked" status, a disabled action, "not allowed" | blocked, banned, forbidden, no entry | an empty circle with one diagonal line from top left to bottom right | error |
 | seal | a "New" or "Featured" sticker on a feature, template or plugin | new, featured, badge, sticker | a wavy-edged seal (rosette), empty | seal-check (14), seal-percent (16) |
 | star-half | a half star in a rating display (4.5 stars) | rating, half star, review | a star outline with its left half filled | star |
-| bell-ring | a notification that just fired, "Notify me" turned on | ringing, alert, notification on | the bell tilted a little, two short arcs at each side | bell, snooze |
+| bell-ring | a notification that just fired, "Notify me" turned on | ringing, alert, notification on | the kit's bell tilted a little, an arc at each side of its top | bell, snooze |
 | construction | "Coming soon", "Under maintenance", a work-in-progress feature | construction, maintenance, coming soon, wip | a barrier: a striped bar on two short legs | warning |
 | party | a celebration: setup done, a milestone reached, release notes | celebrate, party, confetti, success | a party popper cone pointing up-right with confetti bits above | sparkles, success |
 | laugh | the best mark in a five-face satisfaction scale | very happy, delighted, great | a face with a wide open laughing mouth and curved closed eyes | smile, meh, frown, angry |
