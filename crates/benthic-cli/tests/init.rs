@@ -189,3 +189,23 @@ fn the_new_app_compiles() {
     assert!(status.success());
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[test]
+fn a_link_in_the_way_stops_it_too() {
+    // A dangling link where a file would go counts as in the way; nothing is written through it.
+    let dir = temp("dangling-link");
+    std::fs::write(
+        dir.join("Cargo.toml"),
+        "[package]\nname = \"x\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
+    )
+    .unwrap();
+    std::fs::create_dir_all(dir.join("src")).unwrap();
+    std::fs::write(dir.join("src/main.rs"), "fn main() {}\n").unwrap();
+    let target = dir.join("elsewhere.rs");
+    std::os::unix::fs::symlink(&target, dir.join("src/theme.rs")).unwrap();
+    let out = benthic(&dir, &["init", "--kit-path", kit().to_str().unwrap()]);
+    assert_eq!(out.status.code(), Some(1), "{}", said(&out));
+    assert!(said(&out).contains("src/theme.rs"), "{}", said(&out));
+    assert!(!target.exists(), "nothing was written through the link");
+    let _ = std::fs::remove_dir_all(&dir);
+}

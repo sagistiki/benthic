@@ -51,6 +51,11 @@ fn io(path: &Path) -> impl Fn(std::io::Error) -> InitError + '_ {
     move |e| InitError::Io(format!("{}: {e}", path.display()))
 }
 
+/// Whether anything is at `path`, a link that leads nowhere included.
+fn taken(path: &Path) -> bool {
+    std::fs::symlink_metadata(path).is_ok()
+}
+
 /// The files `init` writes, relative to its folder.
 fn planned(new_app: bool) -> Vec<PathBuf> {
     let mut files = vec![PathBuf::from("src/theme.rs")];
@@ -107,19 +112,19 @@ pub fn run(init: &Init) -> Result<String, InitError> {
     let dir = init.dir;
     let new_app = !dir.join("Cargo.toml").exists();
     // First: is anything in the way? Nothing is changed before this is known.
-    if new_app && dir.join("src/main.rs").exists() {
+    if new_app && taken(&dir.join("src/main.rs")) {
         return Err(InitError::InTheWay("src/main.rs".into()));
     }
     for rel in planned(new_app) {
         if new_app && rel == Path::new("src/main.rs") {
             continue;
         }
-        if dir.join(&rel).exists() {
+        if taken(&dir.join(&rel)) {
             return Err(InitError::InTheWay(rel.display().to_string()));
         }
     }
     let skill_dir = dir.join(".claude/skills/benthic");
-    if skill_dir.exists() {
+    if taken(&skill_dir) {
         return Err(InitError::InTheWay(".claude/skills/benthic/".into()));
     }
 
@@ -155,12 +160,30 @@ pub fn run(init: &Init) -> Result<String, InitError> {
         )?;
     }
 
+    // Each file is made new: if anything appeared there since the check, the write fails
+    // rather than following it. The one exception is the main.rs `cargo init` just made.
     let write = |rel: &str, text: &str| -> Result<(), InitError> {
+        use std::io::Write;
         let path = dir.join(rel);
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(io(parent))?;
         }
-        std::fs::write(&path, text).map_err(io(&path))
+        if new_app && rel == "src/main.rs" {
+            let made = std::fs::symlink_metadata(&path).map_err(io(&path))?;
+            if !made.is_file() {
+                return Err(InitError::InTheWay(rel.into()));
+            }
+            std::fs::remove_file(&path).map_err(io(&path))?;
+        }
+        let mut file = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&path)
+            .map_err(|e| match e.kind() {
+                std::io::ErrorKind::AlreadyExists => InitError::InTheWay(rel.into()),
+                _ => InitError::Io(format!("{}: {e}", path.display())),
+            })?;
+        file.write_all(text.as_bytes()).map_err(io(&path))
     };
     write(
         "src/theme.rs",
