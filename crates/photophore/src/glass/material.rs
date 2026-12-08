@@ -89,12 +89,50 @@ impl Material {
         let look = crate::look(ui);
         let stops = self.scheme.stops(0.5 < look.night);
         let time = self.time(ui);
+        #[cfg(feature = "glass")]
+        if super::installed(ui.ctx()) {
+            paint_gpu(ui, rect, stops, time, self.grain);
+        } else {
+            paint_cpu(ui, rect, stops, time);
+        }
+        #[cfg(not(feature = "glass"))]
         paint_cpu(ui, rect, stops, time);
         if time != 0.0 {
             ui.ctx()
                 .request_repaint_after(Duration::from_secs_f32(1.0 / DRIFT_FPS));
         }
     }
+}
+
+/// The Mesh drawn on the GPU, with its grain; glass sees it without the grain.
+#[cfg(feature = "glass")]
+fn paint_gpu(ui: &Ui, rect: Rect, stops: [[f32; 3]; 4], time: f32, grain: Grain) {
+    use std::sync::{Arc, Mutex};
+
+    use super::beneath::{Registered, register};
+    use super::gpu::{MATERIAL_FLOATS, MaterialCallback, MaterialState};
+
+    let ppp = ui.ctx().pixels_per_point();
+    let mut data = [0.0_f32; MATERIAL_FLOATS];
+    data[..4].copy_from_slice(&[
+        rect.left() * ppp,
+        rect.top() * ppp,
+        rect.width() * ppp,
+        rect.height() * ppp,
+    ]);
+    for (i, stop) in stops.iter().enumerate() {
+        data[4 + i * 4..4 + i * 4 + 3].copy_from_slice(stop);
+    }
+    data[20] = time;
+    data[21] = grain.amount();
+    let state = Arc::new(Mutex::new(MaterialState {
+        data,
+        uniform: None,
+    }));
+    let painted = egui_wgpu::Callback::new_paint_callback(rect, MaterialCallback(state.clone()));
+    let callback = painted.callback.clone();
+    ui.painter().add(Shape::Callback(painted));
+    register(ui.ctx(), Registered::Material { callback, state });
 }
 
 /// The Mesh drawn as a grid of coloured triangles (no grain: that needs the GPU).

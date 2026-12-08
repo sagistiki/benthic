@@ -18,12 +18,18 @@ unicode-bidi = "0.3"
 # Already in the build through egui; whole letters for initials.
 unicode-segmentation = "1"
 raw-window-handle = "0.6"
+# Glass and materials on the GPU (phase 5).
+egui-wgpu = { version = "0.38", optional = true }
 
 # The Mac's own window buttons, moved to the middle of the page bar (window::place_lights).
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"
 objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSResponder", "NSView", "NSWindow", "NSControl", "NSButton", "objc2-core-foundation"] }
 objc2-core-foundation = { version = "0.3", default-features = false, features = ["std", "CFCGTypes"] }
+
+[features]
+default = ["glass"]
+glass = ["dep:egui-wgpu"]
 
 [dev-dependencies]
 egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
