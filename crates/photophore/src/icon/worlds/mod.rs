@@ -5,10 +5,14 @@ mod ai;
 mod arrows;
 mod audio;
 mod code;
+mod data;
 mod design;
+mod devices;
 mod files;
 mod interface;
 mod paint;
+mod people;
+mod security;
 mod stage;
 mod text;
 mod three_d;
@@ -48,6 +52,10 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(code::icons());
     every.extend(stage::icons());
     every.extend(ai::icons());
+    every.extend(data::icons());
+    every.extend(people::icons());
+    every.extend(devices::icons());
+    every.extend(security::icons());
     every
 }
 
@@ -248,4 +256,32 @@ pub(crate) fn spark(cx: f32, cy: f32, r: f32) -> Vec<(f32, f32)> {
         (r * 0.2).max(0.55),
         true,
     )
+}
+
+/// The kit's `user`: a head and rounded shoulders, scaled by `k` and moved.
+pub(crate) fn person(k: f32, dx: f32, dy: f32) -> Vec<Part> {
+    let mut shoulders = vec![(-7.8, 8.4)];
+    shoulders.extend(super::geometry::arc(0.0, 8.4, 7.8, 200.0, 340.0));
+    shoulders.push((7.8, 8.4));
+    let parts = vec![
+        super::geometry::body(ring(0.0, -4.4, 3.9)),
+        super::geometry::body(soft(&shoulders, 1.6, true)),
+    ];
+    super::geometry::placed(parts, k, dx, dy)
+}
+
+/// The kit's `cloud` as points.
+pub(crate) fn cloud_pts() -> Vec<(f32, f32)> {
+    let mut pts = super::geometry::arc(-4.6, 3.2, 4.4, 90.0, 262.4);
+    pts.extend(
+        super::geometry::arc(0.4, -1.6, 5.6, 175.5, 373.4)
+            .into_iter()
+            .skip(1),
+    );
+    pts.extend(
+        super::geometry::arc(5.0, 3.6, 4.0, 282.3, 450.0)
+            .into_iter()
+            .skip(1),
+    );
+    soft(&pts, 1.1, true)
 }

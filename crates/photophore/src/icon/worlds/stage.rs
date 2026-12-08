@@ -4,7 +4,7 @@
 //! frost, framing) as the shape of the light they make.
 
 use super::text::glyph;
-use super::{all_turned, clear, dashed, dotted, icon, quad};
+use super::{all_turned, clear, dashed, dotted, icon};
 use crate::icon::Group::Stage;
 use crate::icon::geometry::{arc, bend, body, cut, dot, fill, line, outline, ring, rrect, soft};
 use crate::icon::{IconDef, Kind, Part};
@@ -26,12 +26,6 @@ fn ell(cx: f32, cy: f32, rx: f32, ry: f32) -> Vec<Pt> {
             (cx + rx * t.cos(), cy + ry * t.sin())
         })
         .collect()
-}
-
-/// The piece of a circle of radius `r` cut off by a chord `d` from its centre, facing `deg`.
-fn segment(r: f32, d: f32, deg: f32) -> Vec<Pt> {
-    let half = (d / r).acos().to_degrees();
-    arc(0.0, 0.0, r, deg - half, deg + half)
 }
 
 /// A cloud puff of round bumps.
@@ -79,12 +73,12 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["profile", "ellipsoidal", "leko", "source four", "ers"],
             vec![
-                line(&[(-5.0, -3.4), (-5.0, -7.0)]),
-                line(&[(-1.6, -3.4), (-1.6, -7.0)]),
-                body(rrect(-9.4, -3.4, 11.6, 7.4, 2.2)),
-                body(rrect(2.8, -2.2, 6.6, 5.0, 1.4)),
-                line(&[(-3.4, 4.0), (-3.4, 8.0)]),
-                line(&[(-6.4, 8.0), (-0.4, 8.0)]),
+                // An ellipsoidal side-on: a long barrel, a wider lens ring and a short nose,
+                // hung from a yoke that reaches over the barrel.
+                bend(&[(-7.4, -0.6), (-7.4, -6.8), (0.4, -6.8), (0.4, -0.6)], 1.6),
+                body(rrect(-9.4, -3.2, 11.0, 6.4, 2.2)),
+                body(rrect(2.6, -4.6, 3.2, 9.2, 1.0)),
+                body(rrect(6.6, -2.6, 2.8, 5.2, 1.0)),
             ],
         ),
         icon(
@@ -194,10 +188,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["prism", "facets", "beam split"],
             vec![
                 outline(soft(&[(-1.4, -7.0), (4.6, 5.6), (-7.4, 5.6)], 1.2, true)),
-                line(&[(-9.6, 1.6), (-4.6, 0.6)]),
-                line(&[(2.4, 0.0), (9.4, -4.4)]),
-                line(&[(2.6, 1.0), (9.6, 1.0)]),
-                line(&[(2.4, 2.0), (9.4, 6.4)]),
+                line(&[(-9.6, 2.4), (-6.2, 1.6)]),
+                line(&[(3.6, 0.4), (9.4, -4.2)]),
+                line(&[(4.2, 1.6), (9.6, 1.6)]),
+                line(&[(4.2, 2.8), (9.4, 7.0)]),
             ],
         ),
         icon(
@@ -216,14 +210,15 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "framing",
             Stage,
             &["shutters", "blades", "framing", "shapers"],
-            {
-                let top = segment(8.4, 4.0, 270.0);
-                let low = segment(8.4, 4.6, 135.0);
-                let mut parts = vec![outline(ring(0.0, 0.0, 8.4))];
-                parts.push(fill(soft(&top, 0.5, true)));
-                parts.push(fill(soft(&low, 0.5, true)));
-                parts
-            },
+            vec![
+                // A round beam with the light inside it shaped by the shutters into a slanted frame.
+                outline(ring(0.0, 0.0, 8.6)),
+                fill(soft(
+                    &[(-5.2, -3.4), (4.6, -5.0), (5.4, 3.8), (-3.8, 5.4)],
+                    1.0,
+                    true,
+                )),
+            ],
         ),
         // ---- effects
         icon(
@@ -266,17 +261,21 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["confetti", "streamer", "cannon", "sfx"],
             {
+                // An upright cannon on its base, a wide burst of confetti and streamers above it.
                 let mut parts = vec![
-                    body(rrect(-2.2, 0.6, 4.4, 5.6, 1.0)),
+                    body(rrect(-2.2, -0.4, 4.4, 6.8, 1.2)),
                     body(rrect(-4.6, 6.2, 9.2, 2.8, 0.9)),
+                    line(&[(0.0, -3.4), (0.0, -6.4)]),
+                    line(&[(-3.6, -2.2), (-6.4, -0.6)]),
+                    line(&[(3.6, -2.2), (6.4, -0.6)]),
                 ];
                 for (x, y, deg) in [
-                    (-6.4, -3.4, 20.0_f32),
-                    (-2.8, -7.6, -15.0),
-                    (2.6, -6.0, 30.0),
-                    (6.4, -2.6, -20.0),
+                    (-6.4, -5.6, 20.0_f32),
+                    (-2.8, -8.6, -15.0),
+                    (3.0, -8.4, 30.0),
+                    (6.6, -5.2, -20.0),
                 ] {
-                    let sq: Vec<Pt> = rrect(-1.0, -1.0, 2.0, 2.0, 0.4)
+                    let sq: Vec<Pt> = rrect(-1.1, -1.1, 2.2, 2.2, 0.4)
                         .into_iter()
                         .map(|(px, py)| {
                             let (s, c) = deg.to_radians().sin_cos();
@@ -285,9 +284,6 @@ pub(crate) fn icons() -> Vec<IconDef> {
                         .collect();
                     parts.push(fill(sq));
                 }
-                parts.push(line(&[(-8.4, -7.6), (-6.8, -9.0)]));
-                parts.push(line(&[(0.4, -3.2), (0.4, -1.6)]));
-                parts.push(line(&[(7.0, -8.6), (8.6, -7.4)]));
                 parts
             },
         ),
@@ -296,19 +292,13 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["pyro", "sparkular", "cold spark", "gerb", "fountain"],
             {
-                let mut parts = vec![body(rrect(-2.8, 5.0, 5.6, 4.0, 1.2))];
-                for side in [-1.0_f32, 0.0, 1.0] {
-                    let pts: Vec<Pt> = (0..5)
-                        .map(|i| {
-                            let t = (i + 1) as f32 / 5.0;
-                            let x = side * 7.4 * t;
-                            let y = 3.0 - 11.0 * t + (if side == 0.0 { 0.0 } else { 9.0 * t * t });
-                            (x, y)
-                        })
-                        .collect();
-                    for (x, y) in pts {
-                        parts.push(dot(x, y.max(-9.0), 0.85));
-                    }
+                // A spark machine on the floor, a fan of short spark streaks rising from it.
+                let mut parts = vec![body(rrect(-3.0, 5.0, 6.0, 4.0, 1.2))];
+                for deg in [-90.0_f32, -60.0, -120.0, -33.0, -147.0] {
+                    let (s, c) = deg.to_radians().sin_cos();
+                    let at = |r: f32| (r * c, 3.0 + r * s);
+                    parts.push(line(&[at(2.4), at(5.0)]));
+                    parts.push(line(&[at(7.0), at(8.6)]));
                 }
                 parts
             },
@@ -332,12 +322,29 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["patch", "patching", "fixture schedule", "assign"],
             {
                 let mut parts = Vec::new();
-                for y in [-5.0, 5.0] {
+                for y in [-5.2, 5.2] {
                     for x in [-6.4, 0.0, 6.4] {
-                        parts.push(outline(ring(x, y, 1.9)));
+                        parts.push(outline(ring(x, y, 2.0)));
                     }
                 }
-                parts.push(quad((-6.4, -3.1), (-2.4, 4.6), (4.5, 5.0), 0.0, 1.0));
+                let cable: Vec<Pt> = (0..=20)
+                    .map(|i| {
+                        let t = i as f32 / 20.0;
+                        let u = 1.0 - t;
+                        let (a, b, c, d) = ((-6.4, -3.2), (-6.4, 0.8), (6.4, -0.8), (6.4, 3.2));
+                        (
+                            u * u * u * a.0
+                                + 3.0 * u * u * t * b.0
+                                + 3.0 * u * t * t * c.0
+                                + t * t * t * d.0,
+                            u * u * u * a.1
+                                + 3.0 * u * u * t * b.1
+                                + 3.0 * u * t * t * c.1
+                                + t * t * t * d.1,
+                        )
+                    })
+                    .collect();
+                parts.push(of_kind(cable, false, Kind::Line));
                 parts
             },
         ),
@@ -346,17 +353,18 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["address", "dmx address", "dip switch", "start channel"],
             {
-                let mut parts = vec![body(rrect(-9.6, -5.8, 19.2, 11.6, 2.4))];
-                for (i, up) in [true, false, true, true, false].into_iter().enumerate() {
-                    let x = -6.4 + 3.2 * i as f32;
+                // A DIP-switch block: four switches, some up and some down.
+                let mut parts = vec![body(rrect(-9.6, -6.2, 19.2, 12.4, 2.4))];
+                for (i, up) in [true, false, true, false].into_iter().enumerate() {
+                    let x = -6.0 + 4.0 * i as f32;
                     parts.push(of_kind(
-                        rrect(x - 1.0, -3.4, 2.0, 6.8, 0.8),
+                        rrect(x - 1.1, -3.8, 2.2, 7.6, 1.0),
                         true,
                         Kind::Cut,
                     ));
-                    let y = if up { -3.4 } else { 0.8 };
+                    let y = if up { -3.8 } else { 0.6 };
                     parts.push(of_kind(
-                        rrect(x - 1.0, y, 2.0, 2.6, 0.6),
+                        rrect(x - 1.1, y, 2.2, 3.2, 0.8),
                         true,
                         Kind::CutDot,
                     ));
@@ -369,8 +377,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["cue", "q", "record cue", "look"],
             vec![
-                outline(ring(-0.8, -0.8, 7.2)),
-                line(&[(2.6, 2.6), (8.6, 8.6)]),
+                // The cue badge: a rounded label holding a Q.
+                body(rrect(-8.4, -8.4, 16.8, 16.8, 3.6)),
+                of_kind(ring(-0.6, -0.6, 4.0), true, Kind::Cut),
+                cut(line(&[(0.8, 0.8), (4.0, 4.0)])),
             ],
         ),
         icon(
@@ -378,11 +388,12 @@ pub(crate) fn icons() -> Vec<IconDef> {
             Stage,
             &["cue list", "cue stack", "sequence", "chaser"],
             vec![
-                outline(ring(-5.4, -5.6, 3.2)),
-                line(&[(-3.8, -4.0), (-1.6, -1.8)]),
-                line(&[(0.4, -5.6), (8.6, -5.6)]),
+                body(rrect(-9.0, -9.0, 7.6, 7.6, 2.0)),
+                of_kind(ring(-5.4, -5.4, 2.0), true, Kind::Cut),
+                cut(line(&[(-4.6, -4.6), (-3.2, -3.2)])),
+                line(&[(1.0, -5.2), (8.6, -5.2)]),
                 line(&[(-3.0, 1.4), (8.6, 1.4)]),
-                line(&[(-0.6, 6.8), (8.6, 6.8)]),
+                line(&[(-3.0, 7.0), (8.6, 7.0)]),
             ],
         ),
         icon(
@@ -401,11 +412,10 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["faders", "executors", "playbacks", "fader page"],
             {
                 let mut parts = Vec::new();
-                for (x, cap) in [(-6.6, -2.0), (-2.2, -5.4), (2.2, 0.4), (6.6, -4.0)] {
-                    parts.push(line(&[(x, -8.6), (x, 3.6)]));
-                    parts.push(clear(rrect(x - 2.2, cap - 1.9, 4.4, 3.8, 1.0)));
-                    parts.push(fill(rrect(x - 1.5, cap - 1.2, 3.0, 2.4, 0.8)));
-                    parts.push(outline(ring(x, 7.4, 1.4)));
+                for (x, cap) in [(-6.0, -1.0), (0.0, -5.0), (6.0, 2.6)] {
+                    parts.push(line(&[(x, -8.6), (x, 8.6)]));
+                    parts.push(clear(rrect(x - 2.6, cap - 2.2, 5.2, 4.4, 1.2)));
+                    parts.push(fill(rrect(x - 1.9, cap - 1.4, 3.8, 2.8, 0.9)));
                 }
                 parts
             },
@@ -427,8 +437,7 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     Kind::Line,
                 )];
                 for x in [-6.75, -2.25, 2.25, 6.75] {
-                    parts.push(clear(ring(x, f(x), 2.4)));
-                    parts.push(dot(x, f(x), 1.7));
+                    parts.push(dot(x, f(x), 1.5));
                 }
                 parts
             },
@@ -439,9 +448,8 @@ pub(crate) fn icons() -> Vec<IconDef> {
             &["fixture group", "group pool", "selection"],
             {
                 let mut parts = dashed(&rrect(-9.0, -6.6, 18.0, 13.2, 2.6), 12, 0.5);
-                for x in [-4.6, 0.0, 4.6] {
-                    parts.push(outline(ring(x, -1.6, 1.8)));
-                    parts.push(line(&[(x, 1.4), (x, 3.6)]));
+                for x in [-4.4, 0.0, 4.4] {
+                    parts.push(dot(x, 0.0, 1.8));
                 }
                 parts
             },

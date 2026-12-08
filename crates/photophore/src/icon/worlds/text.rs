@@ -55,6 +55,10 @@ pub(crate) fn glyph(ch: char, x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
             closed: true,
             kind: Kind::Line,
         }],
+        'Z' => vec![bend(
+            &m(&[(0.0, 0.0), (1.0, 0.0), (0.0, 1.0), (1.0, 1.0)]),
+            (r * 0.5).max(0.9),
+        )],
         'V' => vec![bend(
             &m(&[(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)]),
             (r * 0.5).max(1.1),

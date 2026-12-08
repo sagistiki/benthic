@@ -71,16 +71,18 @@ fn t_mark() -> Vec<Part> {
 
 pub(crate) fn icons() -> Vec<IconDef> {
     vec![
-        icon("prompt", Ai, &["prompt", "ask", "describe", "input"], {
-            // The prompt field: a sparkle at its start, a typed line, the send arrow at its end.
-            let mut parts = vec![
-                outline(rrect(-9.6, -4.6, 19.2, 9.2, 4.6)),
-                fill(spark(-5.4, 0.0, 2.6)),
-                line(&[(-1.6, 0.0), (1.6, 0.0)]),
-            ];
-            parts.extend(arrow_to((5.6, 2.4), (5.6, -2.6), 1.8));
-            parts
-        }),
+        icon(
+            "prompt",
+            Ai,
+            &["prompt", "ask", "describe", "input"],
+            vec![
+                // A text field holding a typed line, a sparkle on its top-right corner.
+                outline(rrect(-9.4, -5.0, 16.4, 11.6, 2.6)),
+                line(&[(-6.4, 0.8), (1.6, 0.8)]),
+                clear(spark(6.2, -5.6, 4.6)),
+                fill(spark(6.2, -5.6, 3.6)),
+            ],
+        ),
         icon(
             "regenerate",
             Ai,
@@ -278,45 +280,42 @@ pub(crate) fn icons() -> Vec<IconDef> {
             ),
         ),
         icon("model", Ai, &["model", "llm", "checkpoint", "ai model"], {
-            // A brain: two hemispheres side by side, a fold drawn in each.
-            let half = [
-                (-0.8, -7.8),
-                (-4.4, -8.2),
-                (-7.4, -6.0),
-                (-8.6, -2.4),
-                (-7.6, 0.8),
-                (-8.4, 4.0),
-                (-6.4, 7.2),
-                (-3.0, 7.8),
-                (-0.8, 6.2),
-            ];
-            let other: Vec<Pt> = half.iter().map(|&(x, y)| (-x, y)).collect();
-            vec![
-                body(soft(&half, 2.0, true)),
-                cut(quad((-6.4, -3.4), (-3.0, -2.4), (-4.0, 1.4), 0.0, 1.0)),
-                cut(quad((-6.0, 4.4), (-3.4, 3.4), (-2.6, 5.6), 0.0, 1.0)),
-                body(soft(&other, 2.0, true)),
-                cut(quad((6.4, -3.4), (3.0, -2.4), (4.0, 1.4), 0.0, 1.0)),
-                cut(quad((6.0, 4.4), (3.4, 3.4), (2.6, 5.6), 0.0, 1.0)),
-            ]
+            // A small neural network: two inputs, three hidden nodes, two outputs, all joined.
+            let ins = [(-6.8, -3.6), (-6.8, 3.6)];
+            let mid = [(0.0, -6.6), (0.0, 0.0), (0.0, 6.6)];
+            let outs = [(6.8, -3.6), (6.8, 3.6)];
+            let mut parts = Vec::new();
+            for &a in &ins {
+                for &b in &mid {
+                    parts.push(line(&[a, b]));
+                }
+            }
+            for &a in &mid {
+                for &b in &outs {
+                    parts.push(line(&[a, b]));
+                }
+            }
+            for &(x, y) in ins.iter().chain(mid.iter()).chain(outs.iter()) {
+                parts.push(clear(ring(x, y, 2.4)));
+                parts.push(outline(ring(x, y, 1.6)));
+            }
+            parts
         }),
         icon("agent", Ai, &["agent", "autonomous", "automate", "task"], {
             let robot = vec![
                 line(&[(0.0, -4.6), (0.0, -7.6)]),
                 body(ring(0.0, -8.4, 1.5)),
-                line(&[(-9.4, 0.2), (-9.4, 3.0)]),
-                line(&[(9.4, 0.2), (9.4, 3.0)]),
                 body(rrect(-7.2, -4.6, 14.4, 12.4, 3.2)),
                 of_kind(ring(-3.0, 0.4, 1.35), true, Kind::CutDot),
                 of_kind(ring(3.0, 0.4, 1.35), true, Kind::CutDot),
                 cut(line(&[(-2.0, 4.4), (2.0, 4.4)])),
             ];
-            let mut parts = placed(robot, 0.82, -1.8, -1.2);
-            let r = 3.2;
-            let (s, c) = 30.0_f32.to_radians().sin_cos();
-            parts.push(clear(ring(5.0, 5.0, 4.6)));
-            parts.push(of_kind(arc(5.0, 5.0, r, 60.0, 330.0), false, Kind::Line));
-            parts.push(arrow_head((5.0 + r * c, 5.0 - r * s), (-s, -c), 1.8));
+            let mut parts = placed(robot, 0.74, -2.4, -2.0);
+            let r = 2.8;
+            let (s, c) = 20.0_f32.to_radians().sin_cos();
+            parts.push(clear(ring(5.6, 5.6, 4.2)));
+            parts.push(of_kind(arc(5.6, 5.6, r, 70.0, 340.0), false, Kind::Line));
+            parts.push(arrow_head((5.6 + r * c, 5.6 - r * s), (-s, -c), 1.7));
             parts
         }),
         icon(
@@ -358,11 +357,11 @@ pub(crate) fn icons() -> Vec<IconDef> {
                     cut(line(&[(0.6, -4.4), (4.4, -0.6)])),
                 ];
                 let mut parts = vec![
-                    line(&[(-8.6, -7.4), (8.6, -7.4)]),
-                    line(&[(-8.6, -2.6), (4.6, -2.6)]),
+                    line(&[(-8.6, -7.4), (1.4, -7.4)]),
+                    line(&[(-8.6, -2.6), (-2.4, -2.6)]),
+                    fill(spark(6.0, -6.0, 2.8)),
                 ];
-                parts.extend(placed(all_turned(pencil, 45.0), 0.62, 1.6, 5.4));
-                parts.push(fill(spark(-6.4, 2.2, 2.2)));
+                parts.extend(placed(pencil, 0.72, 2.4, 2.6));
                 parts
             },
         ),
