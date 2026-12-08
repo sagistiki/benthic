@@ -8,6 +8,7 @@ mod files;
 mod interface;
 mod paint;
 mod text;
+mod three_d;
 mod video;
 
 use super::geometry::{bend, dot, line, outline, ring, rrect, soft, turned};
@@ -40,6 +41,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(text::icons());
     every.extend(video::icons());
     every.extend(audio::icons());
+    every.extend(three_d::icons());
     every
 }
 

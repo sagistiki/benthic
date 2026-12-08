@@ -479,9 +479,9 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 
 | name | when an app shows it | search words | drawing | pairs with |
 |---|---|---|---|---|
-| sphere | Add > UV Sphere in a 3D app's add menu | sphere, ball, primitive | a circle with an equator ellipse, its back half dashed | `cube`, cylinder |
-| cylinder | Add > Cylinder | cylinder, tube, primitive | two ellipses joined by vertical sides, the back half of the bottom ellipse dashed | sphere, cone |
-| cone | Add > Cone | cone, primitive | a point at the top, two sides down to an ellipse, its back half dashed | cylinder |
+| sphere | Add > UV Sphere in a 3D app's add menu | sphere, ball, primitive | a circle with the near (lower) half of its equator ellipse | `cube`, cylinder |
+| cylinder | Add > Cylinder | cylinder, tube, primitive | a full top ellipse, vertical sides, and the near half of the bottom ellipse | sphere, cone |
+| cone | Add > Cone | cone, primitive | a point at the top, two sides down to the near half of a base ellipse | cylinder |
 | torus | Add > Torus | torus, donut, ring, primitive | a wide flat ellipse with a smaller flat ellipse hole inside | sphere |
 | plane | Add > Plane | plane, quad, ground, primitive | a flat parallelogram seen in perspective, a small dot in its centre | `cube` |
 | mesh | Mesh object / object data tab | mesh, polygon, geometry, triangles | a triangle split into four smaller triangles, a dot at each vertex | mesh-vertex |
@@ -491,31 +491,31 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | extrude | Extrude (E) | extrude, pull, push out | a flat square at the bottom, a raised square above it joined by short sides, an up arrow on top | inset |
 | inset | Inset faces (I) | inset, inner face | a square with a smaller square inside, four short diagonal lines joining their corners | extrude |
 | bevel | Bevel (Ctrl+B) / bevel modifier | bevel, chamfer, round edge | a cube outline with its top front edge cut into a narrow chamfer strip | join-bevel, corner-radius |
-| loop-cut | Loop cut (Ctrl+R) | loop cut, edge loop, ring | a cube outline with one loop drawn around its middle, dashed at the back | knife |
+| loop-cut | Loop cut (Ctrl+R) | loop cut, edge loop, ring | a cube outline with a new edge loop running round its two near faces | knife |
 | knife | Knife tool (K) in Blender, knife in Illustrator and Affinity | knife, cut, slice | a straight blade with a handle, pointing down-left | `scissors`, loop-cut |
 | subdivision | Subdivision surface modifier (Ctrl+1) | subdivide, subsurf, smooth | a square cage outline with a rounded blob drawn inside, touching each edge midpoint | mesh |
 | array | Array modifier / duplicate in a row | array, repeat, instances | three cubes in a row, each a little smaller and further back | `copy` |
 | bone | Armature / bone (rigging) | bone, armature, rig, skeleton | a long thin diamond with a small circle at each end (Blender octahedral bone) | move-3d |
 | move-3d | Move tool / translate gizmo (G, W) | move, translate, gizmo, axes | three arrows from one origin dot: up, down-left and down-right | `move`, rotate-3d |
-| rotate-3d | Rotate tool / rotate gizmo (R, E) | rotate, gizmo, orbit axes | three interlocking ring ellipses around a centre dot | move-3d |
+| rotate-3d | Rotate tool / rotate gizmo (R, E) | rotate, gizmo, orbit axes | a circle and two tilted ellipses crossing it, a dot at the centre | move-3d |
 | scale-3d | Scale tool / scale gizmo (S, R) | scale, gizmo | three lines from one origin dot ending in small squares: up, down-left and down-right | move-3d, `resize` |
 | pivot | Pivot point / transform origin menu | pivot, origin, median point | a small filled dot ringed by a circle, two small hollow dots joined to it by thin lines | reference-point |
 | cursor-3d | 3D cursor (Shift+right-click) | 3d cursor, place point | a dashed ring with four short crosshair lines stopping at the ring | crosshair |
-| orbit | Orbit the view (middle mouse drag) | orbit, rotate view, tumble | a sphere outline with an arrowed arc sweeping around it | rotate-3d |
+| orbit | Orbit the view (middle mouse drag) | orbit, rotate view, tumble | a small ball, and an arrowed arc sweeping round it | rotate-3d |
 | view-persp | Perspective view toggle (numpad 5) | perspective view, projection | a floor grid whose lines converge toward a point at the top | view-ortho |
 | view-ortho | Orthographic view toggle (numpad 5) | orthographic, ortho, parallel projection | a floor grid as a parallelogram with parallel lines | view-persp |
 | frame-selected | Frame selected (numpad . / F) | frame selected, focus, zoom to | a small cube inside four corner brackets | `expand`, `zoom-in` |
 | x-ray | X-ray / see-through (Alt+Z) | x-ray, transparent, see-through | two overlapping squares, the front one dashed so the back one shows through | `eye` |
 | shading-wireframe | Viewport shading: Wireframe | wireframe, wire, shading | a cube with all twelve edges drawn, the hidden ones too | shading-solid |
-| shading-solid | Viewport shading: Solid | solid, shading, flat | a circle, a crescent along its lower-right edge filled | shading-rendered |
+| shading-solid | Viewport shading: Solid | solid, shading, flat | a circle with a shaded crescent along its lower-right edge | shading-rendered |
 | shading-rendered | Viewport shading: Rendered | rendered, shaded, preview | a filled circle with a small round highlight cut out at top-left | material |
-| material | Material tab / Material preview shading | material, shader, surface | a circle whose lower half is a 2 by 3 checker | shading-rendered |
+| material | Material tab / Material preview shading | material, shader, surface | a circle checkered in quarters: the top-left and bottom-right quarters filled | shading-rendered |
 | uv-unwrap | UV unwrap / UV editor | uv, unwrap, texture map | the unfolded net of a cube: a cross of six small squares | material |
 | light-point | Add > Light > Point | point light, omni, lamp | a small filled dot with eight short rays set well apart from it | `bulb`, `sun`, `spotlight` |
-| light-area | Add > Light > Area | area light, softbox, rect light | a small flat square at the top, four parallel rays pointing down from it | light-point |
-| camera-3d | Camera object / set active camera | scene camera, camera object, view | a square-on frustum: a small square at left, lines opening to a larger square at right, a small triangle on top | `camera` |
-| sculpt | Sculpt mode / sculpt brushes | sculpt, clay, draw sculpt | a surface line with a smooth bump in its middle, a brush circle above the bump | brush |
-| proportional-edit | Proportional editing (O) / soft selection | proportional, falloff, soft select | a dot at the top of a bell-shaped falloff curve, a circle around it | sculpt |
+| light-area | Add > Light > Area | area light, softbox, rect light | a flat panel at the top, three dotted rays falling straight down from it | light-point |
+| camera-3d | Camera object / set active camera | scene camera, camera object, view | a movie camera: a body, a lens hood, two film reels on top | `camera` |
+| sculpt | Sculpt mode / sculpt brushes | sculpt, clay, draw sculpt | a surface line with a smooth bump, a brush ring centred on the bump | brush |
+| proportional-edit | Proportional editing (O) / soft selection | proportional, falloff, soft select | a dot in a small ring, inside a wider dashed falloff ring | sculpt |
 | wrench | The modifier properties tab (Blender), tools settings | modifier, wrench, tool, properties | an open-ended wrench on a diagonal | array, subdivision |
 | mirror-3d | Mirror modifier / symmetrize | mirror, symmetrize, mirror modifier | the left half of a cube outline, a dashed vertical plane, the right half drawn dashed | symmetry, `flip-h` |
 | solidify | Solidify modifier: give a surface thickness | solidify, thickness, shell | a curved sheet with a parallel copy below it, joined at both ends | extrude |
@@ -523,9 +523,9 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | normals | Recalculate normals (Shift+N), face-normals overlay | normals, face direction, flip normals | a flat parallelogram face with a short arrow standing up from its centre | plane, mesh-face |
 | particles | Particle properties tab, particle system on an object | particles, emitter, hair, scatter | a small flat disc at the bottom, five dots flying up from it in a spray | physics |
 | physics | Physics properties tab, rigid body or cloth | physics, rigid body, simulation, collision | a filled ball at top-left, a dashed bouncing arc down to a ground line | particles |
-| sculpt-grab | Grab brush (G) in sculpt mode | grab, pull, move brush | a surface line pulled up into a smooth peak, a brush circle at the peak, a small up arrow inside it | sculpt |
-| sculpt-smooth | Smooth brush (Shift held) in sculpt mode | smooth, relax, soften | a surface line bumpy at the left and smooth at the right, a brush circle above the join | sculpt |
-| sculpt-crease | Crease brush in sculpt mode | crease, groove, cut line | a surface line with a sharp V groove in its middle, a brush circle above the groove | sculpt, sculpt-smooth |
+| sculpt-grab | Grab brush (G) in sculpt mode | grab, pull, move brush | a surface line pulled up into a tall peak, a brush ring around the peak | sculpt |
+| sculpt-smooth | Smooth brush (Shift held) in sculpt mode | smooth, relax, soften | a surface line bumpy at the left and smooth at the right, a brush ring on the join | sculpt |
+| sculpt-crease | Crease brush in sculpt mode | crease, groove, cut line | a surface line with a sharp V groove, a brush ring around the groove | sculpt, sculpt-smooth |
 
 ## 10. Code, development and git (52)
 
