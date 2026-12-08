@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 109] = [
+const NOT_PIECES: [&str; 110] = [
     // layout
     "Justify",
     "Align",
@@ -53,6 +53,7 @@ const NOT_PIECES: [&str; 109] = [
     "Order",
     "TableLook",
     "TableResponse",
+    "series_colour",
     "initials_of",
     "seed_of",
     "blob_rgba",
@@ -409,6 +410,28 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
             .view(&mut graph_view)
             .chosen(&mut graph_chosen)
             .show(ui, &nodes, &wires);
+    }
+    {
+        use photophore::data::{BarChart, LineChart, Stat};
+        let (plays, days) = ([3.0_f32, 5.0], ["Mo", "Tu"]);
+        let (shows, lights, last_week) = ([1.0_f32, 2.0], [2.0_f32, 1.0], [1.0_f32, 3.0]);
+        ui.add(
+            BarChart::new(&plays)
+                .labels(&days)
+                .title("Plays this week")
+                .format(|v| format!("{v:.0}")),
+        );
+        ui.add(
+            LineChart::new()
+                .title("This month")
+                .series("Shows", &shows)
+                .series("Lights", &lights),
+        );
+        ui.add(
+            Stat::new("Plays", "12,480")
+                .moved("+8%", Tone::Good)
+                .trend(&last_week),
+        );
     }
     {
         dropdown(

@@ -53,3 +53,39 @@ Decisions made while building, each with what it costs if wrong, and the review'
 - Task 3: Ruling: the hex reads left to right in Hebrew too, after the disc from the right — none.
 - Task 4: Ruling: the gallery's eyedropper takes the accent (the gallery has no screen to pick from); the intensity's value beside its bar is the gallery's (the kit's Slider shows none) — none.
 - Found while building: Segmented lost the focus after one arrow (the item moved to was sensed without focus later in the frame) — fixed, with `the_focus_goes_with_the_arrows`; Swatches share the fix.
+
+## 4d: charts and number tiles (8.12, built in a session of its own, branch `charts-4d`)
+
+- Ruling: a value is written by the app's `.format(|v| ..)` (default: Rust's plain `{v}`), not a slice of ready strings — one closure serves bars, lines and every series — cost if wrong: an app holding ready strings writes a closure that looks them up.
+- Ruling: at rest every bar is full colour; with the pointer on the chart, the bar under it stays full and the rest go 55% toward the card (the board shows the hover state only) — cost if wrong: one line, if he wants the rest lighter at rest too.
+- Ruling: charts and tiles stand on the kit's card (`Role::Surface`, radius 20, lift 0.3: the board's card is the surface colour with a 0.3 shadow), `.card(false)` for the page, `.on(colour)` for a panel's or card's own ground (as the empty state) — none.
+- Ruling: Strong is the kit's 620 (the board's Strong face), not 700 — none.
+- Ruling: the tooltip takes the board's sizes (24 high, corner 8, 12 Strong, point 5, 8 above the bar), the Ink tooltip's colours, no shadow and no delay, painted here rather than through `widgets::tooltip` (30 high, 12.5 Body, under its anchor, after a delay) — cost if wrong: a second ink tooltip in the kit; folding them into one changes the general tooltip's size.
+- Ruling: the scale runs from zero (lines from the lowest when it is below zero) with the highest at 92% of the plot, as the board; the tile's trend the same, not stretched from its lowest to its highest — cost if wrong: a series of large values with small changes looks flat (no `.range(..)` yet).
+- Ruling: the tile's trend has the Soft fill (28%, the board's Soft tile), since lines are Soft — cost if wrong: one line, if he wanted the Solid tile's bare line.
+- Ruling: only the first series gets the dot at its last point; the first fill is 26%, later ones 22% (the board) — none.
+- Ruling: series colours skip one within 0.1 (OKLab) of a colour already taken, so the Purple scheme's accent is not followed by the board's purple (its second line is then the next distinct palette colour); only the accent is lifted by night (the board), the palette's colours are as the theme shows them — cost if wrong: under some schemes the second line is not purple.
+- Ruling: a chart is an AccessKit figure named by its title; each bar an image node named by its label, each point "series, step" (the comma is the kit's, the words the app's), the value as written as the node's value (once, not in the name too); a bar or step without a label is read by its number from 1; names and values are made only when screen readers ask — cost if wrong: the joining comma reads oddly in some language.
+- Ruling: lines show the nearest point's value under the pointer (the nearest step, then the nearest series there), with a dot in a ring; the board draws no hover on lines — cost if wrong: an extra he did not see on the board; remove one block.
+- Ruling: a NaN or infinite value is not drawn, never hot and not read (a bar), and breaks a line; the app's format is never asked to write it — none.
+- Ruling: the line chart's title keeps its own width up to half the line, the legend takes the rest; a legend name is cut first — cost if wrong: on a narrow chart with long series names the legend is cut rather than the title.
+- Ruling: a bar is 24 wide or `slot × 0.72` when the slots are narrower — none.
+- Ruling: the tile's trend starts 18 after the badge, at least 78 from the start (the board's 78), at 16 without a badge; `Stat::colour(n)` picks its series colour so a tile matches a chart's line — none.
+
+### Fixed after the review of 4d
+
+- A bar without a value (NaN, infinity) could be hot and wrote "NaN"/"inf" (or the app's format of it) in the tooltip and for screen readers: never hot, not read, never written (`a_missing_value_is_not_written`).
+- A long legend ran out of the card unclipped and the title vanished: clipped to the card, cut and recorded, the title keeps its room (`a_long_legend_stays_in_the_card`).
+- `.card(false)` assumed the page as the ground: `.on(colour)` on the three (`off_the_card_on_the_apps_ground`).
+- Minors fixed too: the value read once (the name holds the label, the node's value the value; tests now assert the value); names and values made only when screen readers ask; the tooltip 48 wide for "2,310" as the board (words + 18); the tooltip kept on the screen (`the_tip_stays_on_the_screen`); the title's 16 measured from the legend's dot; the palette not lifted by night (`later_colours_are_the_palette_as_shown`); no trend in the tile's padding when the badge leaves no room (`no_room_no_trend`); the trend test checks the inner room.
+
+### Deferred minors (4d)
+
+- Which bar is under the pointer is not returned (a click on a bar to open its day needs it): a `ChartResponse` with `hovered`/`clicked` index.
+- No axis values or grid labels (the board has none).
+- A line chart of thousands of points makes thousands of AccessKit nodes; a long series may want one node per series with a summary.
+- The keyboard cannot move through the bars or points (screen readers read them as nodes; the tooltip shows only under the pointer).
+- `series_colour` allocates a small Vec per call, and `soft_line` clones each run for its stroke (a few per frame; cheap at the board's sizes).
+- Very large magnitudes (around 1e38) overflow the scale to infinity and the chart lies flat (nothing NaN drawn): the scale in f64.
+- `BarChart` has no `.colour(n)` (it always takes the accent); `labels` takes `&[&str]`, so an app holding `Vec<String>` makes a `Vec<&str>`; the tile has no group name and its trend is not read.
+- `series_are_told_apart` checks the first four series at 0.08 (the code skips below 0.1); the check test (`photophore-check/tests/charts.rs`) does not hover, so the tooltip's words are checked only by the unit tests; `common::bad_points` looks for NaN, not infinity.

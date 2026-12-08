@@ -2218,8 +2218,8 @@ fn people_page(ui: &mut Ui, look: &Look) {
     });
 }
 
-/// Data (row 34): the board's shows table (Lines), a short list in a card (Hollow), and a long
-/// list of ten thousand rows.
+/// Data (rows 34, 42): the board's shows table (Lines), a short list in a card (Hollow), a long
+/// list of ten thousand rows, and the chart board's tiles, bars and lines.
 fn data_page(ui: &mut Ui, look: &Look) {
     use photophore::data::{Column, Order, Table, TableLook};
     use photophore::widgets::Tone;
@@ -2319,6 +2319,89 @@ fn data_page(ui: &mut Ui, look: &Look) {
                     }
                 });
         });
+        ui.add_space(20.0);
+        let (rect, _) = ui.allocate_exact_size(vec2(ui.available_width(), 18.0), Sense::hover());
+        caption(ui, rect.left_top(), "charts and number tiles", t.muted);
+        {
+            use photophore::data::{BarChart, LineChart, Stat};
+            let grouped = |v: f32| {
+                let n = v.round() as i64;
+                let digits = n.abs().to_string();
+                let mut out = String::new();
+                for (i, c) in digits.chars().enumerate() {
+                    if i > 0 && (digits.len() - i).is_multiple_of(3) {
+                        out.push(',');
+                    }
+                    out.push(c);
+                }
+                if n < 0 { format!("-{out}") } else { out }
+            };
+            let width = ui.available_width().min(440.0);
+            let half = (width - 14.0) / 2.0;
+            let top = ui.cursor().min;
+            let rtl = look.rtl;
+            for (i, (what, figure, moved, tone, trend)) in [
+                (
+                    "Plays",
+                    "12,480",
+                    "+8%",
+                    Tone::Good,
+                    [30.0, 42.0, 38.0, 55.0, 50.0, 72.0, 86.0],
+                ),
+                (
+                    "Errors",
+                    "3",
+                    "-2",
+                    Tone::Bad,
+                    [80.0, 60.0, 66.0, 40.0, 46.0, 28.0, 20.0],
+                ),
+            ]
+            .into_iter()
+            .enumerate()
+            {
+                // The first tile at the reading start.
+                let k = if rtl { 1 - i } else { i } as f32;
+                let tile =
+                    Rect::from_min_size(top + vec2(k * (half + 14.0), 0.0), vec2(half, 104.0));
+                ui.new_child(UiBuilder::new().max_rect(tile)).add(
+                    Stat::new(what, figure)
+                        .moved(moved, tone)
+                        .trend(&trend)
+                        .colour(i),
+                );
+            }
+            ui.allocate_rect(Rect::from_min_size(top, vec2(width, 104.0)), Sense::hover());
+            ui.add_space(16.0);
+            ui.allocate_ui(vec2(width, 210.0), |ui| {
+                ui.add(
+                    BarChart::new(&[1055.0, 1456.0, 1255.0, 1858.0, 2310.0, 1657.0, 904.0])
+                        .labels(&["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"])
+                        .title("Plays this week")
+                        .format(grouped),
+                );
+            });
+            ui.add_space(16.0);
+            ui.allocate_ui(vec2(width, 190.0), |ui| {
+                ui.add(
+                    LineChart::new()
+                        .title("This month")
+                        .series(
+                            "Shows",
+                            &[
+                                20.0, 28.0, 24.0, 40.0, 46.0, 42.0, 60.0, 56.0, 70.0, 78.0, 74.0,
+                                90.0,
+                            ],
+                        )
+                        .series(
+                            "Lights",
+                            &[
+                                50.0, 44.0, 52.0, 48.0, 36.0, 42.0, 30.0, 38.0, 34.0, 26.0, 32.0,
+                                22.0,
+                            ],
+                        ),
+                );
+            });
+        }
     });
     ui.ctx().data_mut(|d| d.insert_temp(kept_id, kept));
 }

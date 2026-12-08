@@ -106,6 +106,12 @@ Made from `photophore::catalogue()`; do not edit by hand.
 
 - **`Table`**: Rows of data (Lines; Hollow for a short list in a card): columns the app defines, cells it fills, a header that sorts, rows chosen by click and keyboard, only the rows that show drawn.
   `Table::new("shows", shows.len()).column(Column::text("Show").grow()).chosen(&mut chosen).show(ui, |cell| cell.text(shows[cell.row]))`
+- **`BarChart`**: Bars (Solid): full colour with the kit's corner on fine grid lines, on the kit's card; the bar under the pointer at full strength and the rest lighter, its value in an ink tooltip; each bar read aloud; from the right in Hebrew.
+  `ui.add(BarChart::new(&plays).labels(&days).title("Plays this week").format(|v| format!("{v:.0}")))`
+- **`LineChart`**: Lines (Soft): a soft fill under each line, a dot at the first line's last point, a legend; the nearest point's value under the pointer; each point read aloud; from the right in Hebrew.
+  `ui.add(LineChart::new().title("This month").series("Shows", &shows).series("Lights", &lights))`
+- **`Stat`**: A number tile: what it is, the figure, how it moved as a solid badge, the last days as a small line.
+  `ui.add(Stat::new("Plays", "12,480").moved("+8%", Tone::Good).trend(&last_week))`
 
 ## `photophore::graph`
 
