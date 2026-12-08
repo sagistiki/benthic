@@ -7,7 +7,7 @@ Try it: `cargo run -p photophore-gallery --example glass` (`PHOTOPHORE_RTL=1`, `
 ## What is in the branch
 
 - `photophore::glass` (cargo feature `glass`, on by default; brings `egui-wgpu` 0.38):
-  - `install(ctx, &render_state)`, `installed(ctx)`, `share(&render_state, id, &view)`.
+  - `install(ctx, &render_state)`, `install_msaa(ctx, &render_state, samples)` (an app whose window draws with MSAA, eframe's `multisampling`, must give its samples), `installed(ctx)`, `share(&render_state, id, &view)`.
   - `GlassLook` (`regular`, `marker`, `lens`), `pane`, `pane_ex`: a pane of glass, the boards' lens shader.
   - What is beneath: an egui plugin (`output_hook`) finds each pane among the frame's shapes and the shapes before it; our own egui-wgpu renderer, fed every texture change, draws them into a backdrop blurred to three levels before egui's pass. Glass sees words, pictures, materials and other glass. Up to 8 backdrops a frame.
   - `Material` (`mesh`, `of_theme`, `grain`, `still`, `paint`, `Material::ALL`), `Grain` (`None`, `Fine`): the Mesh on the GPU with Fine grain, or on the CPU (no grain) without glass.
@@ -43,11 +43,11 @@ e(
 
 The examples need `let mut tab = 0_usize;` and `let mut at = egui::pos2(100.0, 100.0);` among the examples' locals.
 
-NOT_PIECES (glass): `"install"`, `"installed"`, `"share"`, `"stats"`, `"GlassLook"`, `"pane"`, `"pane_ex"`, `"Grain"`, `"TAB_BAR_HEIGHT"`, `"marker_of"`. (`install` and `installed` are new names in that list; the crate root's `install` is a different item.)
+NOT_PIECES (glass): `"GlassLook"`, `"pane"`, `"pane_ex"`, `"Grain"`, `"TAB_BAR_HEIGHT"`, `"marker_of"` (the test reads a folder module's `pub use` lines only, so the `pub fn`s in `glass/mod.rs` — `install`, `install_msaa`, `installed`, `share`, `stats`, `draw_test_pass` — and overlay's hidden `morph_of` and `closing_rects` need nothing). The array's type in `tests/catalogue.rs` goes from `[&str; 96]` to `[&str; 102]`.
 
 ## The skill (`skills/photophore/SKILL.md`, Rules)
 
-- **Glass and materials** (`photophore::glass`): glass is a finish of floating surfaces: `Theme::floating_finish(Finish::Glass)` puts every toolbar (Floating), menu, dialog, toast, popover, sheet and the palette in glass at once; never draw glass by hand. Call `photophore::glass::install(&cc.egui_ctx, cc.wgpu_render_state.as_ref().unwrap())` once in the app's creation, before the first frame; without it a tinted card stands in. Glass sees what is beneath it, words and pictures loaded through egui included; a texture the app made with wgpu itself needs `glass::share`. A page under glass looks best on a `Material` (`Material::of_theme(ctx).paint(ui, rect)`). A bottom bar of a few places is a `TabBar`; a magnifier the user drags is a `Lens`. Things opened from a control grow out of it in glass by themselves (Morph).
+- **Glass and materials** (`photophore::glass`): glass is a finish of floating surfaces: `Theme::floating_finish(Finish::Glass)` puts every toolbar (Floating), menu, dialog, toast, popover, sheet and the palette in glass at once; never draw glass by hand. Call `photophore::glass::install(&cc.egui_ctx, cc.wgpu_render_state.as_ref().unwrap())` once in the app's creation, before the first frame (`install_msaa(.., n)` when the window has `multisampling: n`); without it a tinted card stands in. Glass sees what is beneath it, words and pictures loaded through egui included; a texture the app made with wgpu itself needs `glass::share`. A page under glass looks best on a `Material` (`Material::of_theme(ctx).paint(ui, rect)`). A bottom bar of a few places is a `TabBar`; a magnifier the user drags is a `Lens`. Things opened from a control grow out of it in glass by themselves (Morph).
 
 ## The looks (`docs/component-looks.md`, a new section)
 
@@ -77,7 +77,23 @@ NOT_PIECES (glass): `"install"`, `"installed"`, `"share"`, `"stats"`, `"GlassLoo
 - A thing opened without an opener (`overlay::open`) arrives with Grow, as before.
 - Material drift requests 30 frames a second while a moving material is visible.
 
+## The review (Opus, read only) and what was done
+
+One critical and five important findings, all fixed test-first in `60ef93a`:
+- MSAA apps failed on the first glass frame: `install_msaa` (tests `glass_draws_into_a_multisampled_pass`, and `one_sample_glass_fails_in_a_multisampled_pass` showing the fault).
+- Tab bar arrows skipped a tab, the lens lost the focus to its neighbours: arrows kept while focused (`tab_bar_arrows_step_one_tab_each`, `lens_keeps_the_focus_among_neighbours`).
+- Glass in a layer moved partly off the screen: the pane sets the whole screen as its viewport (`glass_in_a_layer_moved_off_screen`; in kittest's renderer it passes with or without that line, so it guards placement, not the clamp itself).
+- Backdrops never released: kept per viewport, trimmed, let go with the glass (`backdrops_go_when_glass_goes`).
+- A partial change of a texture made before `install` panicked: skipped (`a_partial_update_of_a_texture_made_before_install`).
+- Minors fixed too: a registry per viewport, stale Morphs let go, closing glass goes if the theme lost its glass (`closing_glass_goes_when_the_theme_has_none`), no hourly jump of materials, `install` recognises its renderer.
+
 ## Deferred minors
+
+- Freed textures are let go in our renderer before the backdrops are drawn: an image dropped this frame is missing under glass for that frame (egui-wgpu logs a warning).
+- On an sRGB swapchain (egui-wgpu can use one) glass and materials come out too light: they always write gamma values.
+- With safe-area insets (a phone's notch) a backdrop is sampled from a little off: `beneath` divides by the content rect's size, not the screen's.
+- `share` again for the same id (after a resize) leaves the old copy in our renderer.
+- Backdrops stay a full screen each (about 15 MB on a 1440p screen at 2x, five in the example): sizing each to its panes' bounds would save most of it.
 
 - The kit's own icons rasterised before `install` are not seen under glass until they are made again (fonts are taken whole; other textures only from their next change). Install at creation, as the skill says.
 - `photophore-check` renders without glass installed: it checks the tinted-card stand-in, not the glass. Glass-aware contrast in the check (reading the pane's mean) is for later.
