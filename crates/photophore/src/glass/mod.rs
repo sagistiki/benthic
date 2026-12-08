@@ -12,12 +12,14 @@ mod gpu;
 mod material;
 #[cfg(feature = "glass")]
 mod pane;
+mod tab_bar;
 
 pub use material::{Grain, Material};
 #[cfg(feature = "glass")]
 pub(crate) use pane::paint_pane;
 #[cfg(feature = "glass")]
 pub use pane::{GlassLook, pane, pane_ex};
+pub use tab_bar::{TAB_BAR_HEIGHT, TabBar, marker_of};
 
 use egui::{Context, Id};
 

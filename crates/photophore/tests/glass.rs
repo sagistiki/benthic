@@ -744,3 +744,141 @@ fn morph_in_hebrew_grows_from_the_button() {
     let opener = *m.opener.lock().unwrap();
     assert!(rect.intersects(opener), "{rect:?} {opener:?}");
 }
+
+// ---------- TabBar (task 6, pick 5.3) ----------
+
+use egui_kittest::kittest::NodeT;
+use photophore::glass::TabBar;
+
+fn tab_bar_harness(
+    install: bool,
+    reduced: bool,
+    rtl: bool,
+) -> (Harness<'static>, Arc<Mutex<usize>>) {
+    use photophore::theme::Direction;
+    let render_state = egui_kittest::wgpu::create_render_state(
+        egui_kittest::wgpu::default_wgpu_setup(),
+        Default::default(),
+    );
+    let renderer = egui_kittest::wgpu::WgpuTestRenderer::from_render_state(render_state.clone());
+    let chosen = Arc::new(Mutex::new(0_usize));
+    let kept = chosen.clone();
+    let mut h = Harness::builder()
+        .with_size(vec2(360.0, 120.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_accessibility_check(false)
+        .renderer(renderer)
+        .build_ui(move |ui| {
+            if install {
+                glass::install(ui.ctx(), &render_state);
+            }
+            photophore::install(
+                ui.ctx(),
+                Theme::new(Scheme::BLUE)
+                    .mode(Mode::Dark)
+                    .reduced_motion(reduced)
+                    .direction(if rtl { Direction::Rtl } else { Direction::Ltr }),
+            );
+            Material::mesh(Scheme::BLUE)
+                .still()
+                .paint(ui, ui.max_rect());
+            ui.add_space(30.0);
+            let mut c = *kept.lock().unwrap();
+            ui.horizontal(|ui| {
+                ui.add_space(20.0);
+                TabBar::new("places", &mut c)
+                    .tab("image", "Albums")
+                    .tab("map", "Places")
+                    .tab("users", "People")
+                    .tab("search", "Search")
+                    .show(ui);
+            });
+            *kept.lock().unwrap() = c;
+        });
+    h.run_steps(2);
+    (h, chosen)
+}
+
+#[test]
+fn tab_bar_click_chooses() {
+    let (mut h, chosen) = tab_bar_harness(true, false, false);
+    h.get_by_label("People").click();
+    h.run_steps(2);
+    assert_eq!(*chosen.lock().unwrap(), 2);
+}
+
+#[test]
+fn tab_bar_arrows_move_and_mirror() {
+    for (rtl, key, expected) in [
+        (false, egui::Key::ArrowRight, 1),
+        (true, egui::Key::ArrowLeft, 1),
+        (true, egui::Key::ArrowRight, 0),
+    ] {
+        let (mut h, chosen) = tab_bar_harness(true, false, rtl);
+        h.get_by_label("Albums").focus();
+        h.run_steps(1);
+        h.key_press(key);
+        h.run_steps(2);
+        assert_eq!(*chosen.lock().unwrap(), expected, "rtl {rtl}, {key:?}");
+    }
+}
+
+#[test]
+fn tab_bar_marker_slides_and_stretches() {
+    let (mut h, chosen) = tab_bar_harness(true, false, false);
+    let still = glass::marker_of(&h.ctx, "places").unwrap();
+    *chosen.lock().unwrap() = 2;
+    h.run_steps(4);
+    let moving = glass::marker_of(&h.ctx, "places").unwrap();
+    assert!(
+        moving.width() > still.width() + 4.0,
+        "it stretches on its way"
+    );
+    assert!(moving.center().x > still.center().x, "toward the third tab");
+    h.run_steps(90);
+    let there = glass::marker_of(&h.ctx, "places").unwrap();
+    assert!((there.width() - still.width()).abs() < 0.5);
+}
+
+#[test]
+fn tab_bar_still_with_reduced_motion() {
+    let (mut h, chosen) = tab_bar_harness(true, true, false);
+    let still = glass::marker_of(&h.ctx, "places").unwrap();
+    *chosen.lock().unwrap() = 3;
+    h.run_steps(1);
+    let now = glass::marker_of(&h.ctx, "places").unwrap();
+    assert!((now.width() - still.width()).abs() < 0.01, "no stretch");
+    assert!(now.center().x > still.center().x + 200.0, "there at once");
+}
+
+#[test]
+fn tab_bar_names_for_screen_readers() {
+    let (mut h, chosen) = tab_bar_harness(false, false, false);
+    *chosen.lock().unwrap() = 1;
+    h.run_steps(2);
+    let places = h.get_by_label("Places");
+    assert_eq!(places.accesskit_node().role(), egui::accesskit::Role::Tab);
+    assert!(places.accesskit_node().is_selected().unwrap_or(false));
+    assert!(
+        !h.get_by_label("Albums")
+            .accesskit_node()
+            .is_selected()
+            .unwrap_or(false)
+    );
+}
+
+#[test]
+fn tab_bar_looks_like_this() {
+    let mut results = egui_kittest::SnapshotResults::new();
+    for (rtl, name) in [
+        (false, "glass_tab_bar_night"),
+        (true, "glass_tab_bar_night_rtl"),
+    ] {
+        let (mut h, chosen) = tab_bar_harness(true, false, rtl);
+        *chosen.lock().unwrap() = 1;
+        h.run_steps(60);
+        h.snapshot(name);
+        results.extend_harness(&mut h);
+    }
+    results.unwrap();
+}
