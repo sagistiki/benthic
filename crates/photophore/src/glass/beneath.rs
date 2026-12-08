@@ -69,6 +69,10 @@ impl egui::Plugin for GlassPlugin {
         "photophore glass"
     }
 
+    fn on_end_pass(&mut self, ui: &mut egui::Ui) {
+        draw_leaving(ui.ctx());
+    }
+
     fn output_hook(&mut self, ctx: &Context, output: &mut FullOutput) {
         let registered = take_registered(ctx);
         let mut renderer = self.state.renderer.write();
@@ -241,4 +245,45 @@ pub(crate) fn share(state: &RenderState, id: TextureId, view: &wgpu::TextureView
         .entry::<Shared>()
         .or_insert_with(Shared::default);
     shared.0.insert(id, ours);
+}
+
+/// The glass of things that closed, going back into what opened them (Morph, pick 5.2): it
+/// shrinks to the opener on the travel spring and fades in its last fifth.
+fn draw_leaving(ctx: &Context) {
+    use crate::overlay::{Leavings, MORPH_FROM_RADIUS, leaving_at, leavings_key, morph_rect};
+    let Some(mut leavings) = ctx.data(|d| d.get_temp::<Leavings>(leavings_key())) else {
+        return;
+    };
+    if leavings.0.is_empty() {
+        return;
+    }
+    let look = crate::theme::look_of(ctx);
+    let now = ctx.input(|i| i.time);
+    let motion = look.character.travel();
+    leavings.0.retain(|l| leaving_at(l, now, motion).is_some());
+    for (i, l) in leavings.0.iter().enumerate() {
+        let Some(o) = leaving_at(l, now, motion) else {
+            continue;
+        };
+        let painter = ctx.layer_painter(egui::LayerId::new(
+            egui::Order::Foreground,
+            Id::unique("photophore-glass-leaving").with(i),
+        ));
+        let rect = morph_rect(l.from, l.rect, o.max(0.0));
+        let radius = MORPH_FROM_RADIUS + (l.radius - MORPH_FROM_RADIUS) * o.clamp(0.0, 1.0);
+        let glass = super::GlassLook::regular(&look);
+        super::paint_pane(
+            &painter,
+            &look,
+            rect,
+            radius,
+            glass,
+            (o / 0.2).clamp(0.0, 1.0),
+            None,
+        );
+    }
+    if !leavings.0.is_empty() {
+        ctx.request_repaint();
+    }
+    ctx.data_mut(|d| d.insert_temp(leavings_key(), leavings));
 }

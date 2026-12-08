@@ -15,6 +15,8 @@ mod pane;
 
 pub use material::{Grain, Material};
 #[cfg(feature = "glass")]
+pub(crate) use pane::paint_pane;
+#[cfg(feature = "glass")]
 pub use pane::{GlassLook, pane, pane_ex};
 
 use egui::{Context, Id};

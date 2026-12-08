@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 
 use egui::{Align2, Color32, Rect, Ui, Vec2, pos2, vec2};
 use egui_kittest::Harness;
+use egui_kittest::kittest::Queryable;
 use photophore::glass::{self, GlassLook, Material};
 use photophore::palette::Scheme;
 use photophore::text::{TextStyle, paint_text};
@@ -330,4 +331,416 @@ fn a_late_picture_shows_at_once() {
     let after = g.pixel(pane.center());
     assert!(after[0] > before[0] + 40, "{after:?} vs {before:?}");
     drop(picture);
+}
+
+// ---------- Finish::Glass (task 4) ----------
+
+use photophore::surface::{Role, floating};
+use photophore::theme::Finish;
+
+/// A harness with a theme of floating glass.
+fn glassy_theme(
+    size: Vec2,
+    install: bool,
+    mode: Mode,
+    app: impl Fn(&mut Ui, u32) + 'static,
+) -> Glassy {
+    glassy(size, install, move |ui, n| {
+        photophore::install(
+            ui.ctx(),
+            Theme::new(Scheme::BLUE)
+                .mode(mode)
+                .floating_finish(Finish::Glass),
+        );
+        app(ui, n);
+    })
+}
+
+#[test]
+fn glass_is_a_floating_finish_only() {
+    let mut g = glassy(vec2(80.0, 60.0), true, |ui, _| {
+        photophore::install(ui.ctx(), Theme::new(Scheme::BLUE).finish(Finish::Glass));
+        let look = photophore::look(ui);
+        assert_eq!(look.finish, Finish::Soft);
+        assert_eq!(look.floating_finish, Finish::Glass);
+    });
+    g.set(1);
+}
+
+/// How many paint callbacks the ui's layer holds so far this frame.
+fn count_callbacks(ui: &Ui) -> usize {
+    ui.ctx().graphics(|g| {
+        g.get(ui.layer_id()).map_or(0, |list| {
+            list.all_entries()
+                .filter(|c| matches!(c.shape, egui::Shape::Callback(_)))
+                .count()
+        })
+    })
+}
+
+#[test]
+fn keycaps_stay_soft_under_glass() {
+    let seen: Arc<Mutex<Vec<bool>>> = Arc::default();
+    let kept = seen.clone();
+    let mut g = glassy_theme(vec2(160.0, 100.0), true, Mode::Dark, move |ui, _| {
+        let look = photophore::look(ui);
+        let r = Rect::from_min_size(pos2(20.0, 20.0), vec2(40.0, 24.0));
+        let n0 = count_callbacks(ui);
+        floating(ui, &look, r, 6.0, Role::Raised, 0.15);
+        let n1 = count_callbacks(ui);
+        floating(
+            ui,
+            &look,
+            r.translate(vec2(60.0, 0.0)),
+            6.0,
+            Role::Surface,
+            0.9,
+        );
+        let n2 = count_callbacks(ui);
+        kept.lock().unwrap().extend([n1 == n0, n2 == n1 + 1]);
+    });
+    g.set(1);
+    let seen = seen.lock().unwrap();
+    assert!(seen.iter().all(|b| *b), "{seen:?}");
+}
+
+#[test]
+fn fallback_without_install() {
+    let seen: Arc<Mutex<Option<(usize, u8)>>> = Arc::default();
+    let kept = seen.clone();
+    let mut g = glassy_theme(vec2(160.0, 100.0), false, Mode::Dark, move |ui, _| {
+        let look = photophore::look(ui);
+        let painted = floating(
+            ui,
+            &look,
+            Rect::from_min_size(pos2(20.0, 20.0), vec2(100.0, 50.0)),
+            14.0,
+            Role::Surface,
+            0.9,
+        );
+        *kept.lock().unwrap() = Some((count_callbacks(ui), painted.fill.a()));
+    });
+    g.set(1);
+    let (callbacks, alpha) = seen.lock().unwrap().unwrap();
+    assert_eq!(callbacks, 0, "no glass without install");
+    assert_eq!(alpha, 235, "a tinted card at 0.92");
+}
+
+#[test]
+fn words_on_glass_read() {
+    // A menu-sized pane over a white picture, by night: the tint deepens so its words read.
+    let pane = Rect::from_min_size(pos2(30.0, 30.0), vec2(180.0, 120.0));
+    let ink: Arc<Mutex<Color32>> = Arc::new(Mutex::new(Color32::WHITE));
+    let kept = ink.clone();
+    let mut g = glassy_theme(vec2(240.0, 180.0), true, Mode::Dark, move |ui, _| {
+        ui.painter()
+            .rect_filled(ui.max_rect(), 0.0, Color32::from_gray(250));
+        let look = photophore::look(ui);
+        *kept.lock().unwrap() = floating(ui, &look, pane, 14.0, Role::Surface, 0.9).ink;
+    });
+    let image = g.harness.render().unwrap();
+    let (mut sum, mut n) = ([0.0_f32; 3], 0.0);
+    for y in pane.top() as u32 + 24..pane.bottom() as u32 - 24 {
+        for x in pane.left() as u32 + 24..pane.right() as u32 - 24 {
+            let p = image.get_pixel(x, y).0;
+            for k in 0..3 {
+                sum[k] += f32::from(p[k]);
+            }
+            n += 1.0;
+        }
+    }
+    let mean = Color32::from_rgb((sum[0] / n) as u8, (sum[1] / n) as u8, (sum[2] / n) as u8);
+    let ink = *ink.lock().unwrap();
+    let c = photophore::palette::contrast(ink, mean);
+    assert!(c >= 4.5, "{ink:?} on {mean:?}: {c:.2}");
+}
+
+/// A page of the kit in floating glass, for the eye: a material, words, a floating toolbar,
+/// a menu open from a button, and a toast. Compare with board 5.1, column A.
+#[test]
+fn glass_floating_looks_like_this() {
+    use photophore::feedback::{Toast, Toasts};
+    use photophore::navigation::{ToolButton, Toolbar, ToolbarLook};
+    use photophore::overlay::{Menu, MenuItem, dropdown, menu_id};
+    use photophore::theme::Direction;
+    use photophore::widgets::Button;
+
+    let mut results = egui_kittest::SnapshotResults::new();
+    for (mode, direction, name) in [
+        (Mode::Dark, Direction::Ltr, "glass_floating_night"),
+        (Mode::Light, Direction::Rtl, "glass_floating_day_rtl"),
+    ] {
+        let render_state = egui_kittest::wgpu::create_render_state(
+            egui_kittest::wgpu::default_wgpu_setup(),
+            Default::default(),
+        );
+        let renderer =
+            egui_kittest::wgpu::WgpuTestRenderer::from_render_state(render_state.clone());
+        let frame = Arc::new(Mutex::new(0_u32));
+        let mut h = Harness::builder()
+            .with_size(vec2(520.0, 360.0))
+            .with_pixels_per_point(2.0)
+            .with_step_dt(1.0 / 60.0)
+            .with_accessibility_check(false)
+            .renderer(renderer)
+            .build_ui(move |ui| {
+                glass::install(ui.ctx(), &render_state);
+                photophore::install(
+                    ui.ctx(),
+                    Theme::new(Scheme::BLUE)
+                        .mode(mode)
+                        .direction(direction)
+                        .floating_finish(Finish::Glass),
+                );
+                let look = photophore::look(ui);
+                let full = ui.max_rect();
+                Material::mesh(Scheme::BLUE).still().paint(ui, full);
+                let he = look.rtl;
+                for (i, (en, hb)) in [
+                    ("Harbour at dawn", "הנמל עם שחר"),
+                    ("Lights over the old market", "אורות מעל השוק הישן"),
+                    ("Studio portraits", "דיוקנאות בסטודיו"),
+                    ("Rain on the window", "גשם על החלון"),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    let y = full.top() + 120.0 + 36.0 * i as f32;
+                    let (x, anchor) = if he {
+                        (full.right() - 24.0, Align2::RIGHT_CENTER)
+                    } else {
+                        (full.left() + 24.0, Align2::LEFT_CENTER)
+                    };
+                    paint_text(
+                        ui.painter(),
+                        pos2(x, y),
+                        anchor,
+                        if he { hb } else { en },
+                        TextStyle::Heading,
+                        look.tokens.text,
+                    );
+                }
+                let bar = Rect::from_min_size(
+                    full.min + vec2(12.0, 12.0),
+                    vec2(full.width() - 24.0, 46.0),
+                );
+                Toolbar::new()
+                    .look(ToolbarLook::Floating)
+                    .add(ToolButton::new(
+                        "sidebar",
+                        if he { "סרגל צד" } else { "Sidebar" },
+                    ))
+                    .add(ToolButton::new(
+                        "search",
+                        if he { "חיפוש" } else { "Search" },
+                    ))
+                    .add(ToolButton::new("plus", if he { "חדש" } else { "New" }))
+                    .show(ui, bar);
+                let button = Rect::from_min_size(
+                    pos2(
+                        if he {
+                            full.left() + 24.0
+                        } else {
+                            full.right() - 24.0 - 110.0
+                        },
+                        full.top() + 72.0,
+                    ),
+                    vec2(110.0, 38.0),
+                );
+                let response = ui.put(
+                    button,
+                    Button::secondary(if he { "פעולות" } else { "Actions" }),
+                );
+                let mut n = frame.lock().unwrap();
+                if *n == 1 {
+                    photophore::overlay::open(ui.ctx(), menu_id(&response));
+                    Toasts::push(
+                        ui.ctx(),
+                        Toast::good(if he { "נשמר" } else { "Saved" }).text(if he {
+                            "3 תמונות הועברו לטיולים"
+                        } else {
+                            "3 photos moved to Trips"
+                        }),
+                    );
+                }
+                *n += 1;
+                let _ = dropdown(
+                    &response,
+                    Menu::new()
+                        .item(
+                            MenuItem::new(if he { "אלבום חדש" } else { "New album" })
+                                .icon("folder-plus"),
+                        )
+                        .item(MenuItem::new(if he { "שינוי שם" } else { "Rename" }).icon("edit"))
+                        .item(MenuItem::new(if he { "שיתוף" } else { "Share" }).icon("share"))
+                        .separator()
+                        .item(
+                            MenuItem::new(if he { "מחיקה" } else { "Delete" })
+                                .icon("trash")
+                                .danger(true),
+                        ),
+                );
+                Toasts::show(ui.ctx());
+            });
+        h.run_steps(90);
+        h.snapshot(name);
+        results.extend_harness(&mut h);
+    }
+    results.unwrap();
+}
+
+// ---------- Morph (task 5, pick 5.2) ----------
+
+use photophore::overlay::{Menu, MenuItem, dropdown, menu_id};
+
+struct Menued {
+    harness: Harness<'static>,
+    menu: Arc<Mutex<Option<egui::Id>>>,
+    opener: Arc<Mutex<Rect>>,
+}
+
+/// A page with an "Actions" button that opens a menu, in a theme of `finish` floating surfaces.
+fn menued(finish: Finish, reduced: bool, rtl: bool) -> Menued {
+    use photophore::theme::Direction;
+    let render_state = egui_kittest::wgpu::create_render_state(
+        egui_kittest::wgpu::default_wgpu_setup(),
+        Default::default(),
+    );
+    let renderer = egui_kittest::wgpu::WgpuTestRenderer::from_render_state(render_state.clone());
+    let menu: Arc<Mutex<Option<egui::Id>>> = Arc::default();
+    let opener: Arc<Mutex<Rect>> = Arc::new(Mutex::new(Rect::NOTHING));
+    let (m, o) = (menu.clone(), opener.clone());
+    let mut harness = Harness::builder()
+        .with_size(vec2(420.0, 320.0))
+        .with_step_dt(1.0 / 60.0)
+        .with_accessibility_check(false)
+        .renderer(renderer)
+        .build_ui(move |ui| {
+            glass::install(ui.ctx(), &render_state);
+            photophore::install(
+                ui.ctx(),
+                Theme::new(Scheme::BLUE)
+                    .mode(Mode::Dark)
+                    .floating_finish(finish)
+                    .reduced_motion(reduced)
+                    .direction(if rtl { Direction::Rtl } else { Direction::Ltr }),
+            );
+            let button = Rect::from_min_size(pos2(250.0, 20.0), vec2(110.0, 38.0));
+            let r = ui.put(button, photophore::widgets::Button::secondary("Actions"));
+            *m.lock().unwrap() = Some(menu_id(&r));
+            *o.lock().unwrap() = r.rect;
+            let _ = dropdown(
+                &r,
+                Menu::new()
+                    .item(MenuItem::new("New album"))
+                    .item(MenuItem::new("Rename"))
+                    .item(MenuItem::new("Share")),
+            );
+        });
+    harness.run_steps(2);
+    Menued {
+        harness,
+        menu,
+        opener,
+    }
+}
+
+impl Menued {
+    fn open(&mut self) {
+        self.harness.get_by_label("Actions").click();
+        self.harness.step();
+    }
+
+    fn morph(&self) -> Option<(Rect, f32)> {
+        let id = self.menu.lock().unwrap().unwrap();
+        photophore::overlay::morph_of(&self.harness.ctx, id)
+    }
+}
+
+fn distance(a: Rect, b: Rect) -> f32 {
+    (a.min - b.min).length() + (a.max - b.max).length()
+}
+
+#[test]
+fn morph_starts_at_the_opener() {
+    let mut m = menued(Finish::Glass, false, false);
+    m.open();
+    m.harness.step();
+    let (rect, o) = m.morph().expect("a menu in glass grows out of its button");
+    let opener = *m.opener.lock().unwrap();
+    assert!(o < 0.25, "{o}");
+    assert!(
+        distance(rect, opener) < 0.4 * distance(opener, opener.expand(200.0)),
+        "{rect:?}"
+    );
+}
+
+#[test]
+fn morph_midway_follows_the_travel_spring() {
+    let mut m = menued(Finish::Glass, false, false);
+    m.open();
+    let mut last = 0.0;
+    let mut rose = false;
+    for _ in 0..20 {
+        m.harness.step();
+        let (_, o) = m.morph().unwrap();
+        rose |= o > last;
+        last = o;
+    }
+    assert!(rose && (0.9..1.15).contains(&last), "{last}");
+    // Settled: it stands where the menu is.
+    for _ in 0..60 {
+        m.harness.step();
+    }
+    assert!(m.morph().is_none_or(|(_, o)| (o - 1.0).abs() < 0.01));
+}
+
+#[test]
+fn morph_back_on_close() {
+    let mut m = menued(Finish::Glass, false, false);
+    m.open();
+    for _ in 0..40 {
+        m.harness.step();
+    }
+    m.harness.key_press(egui::Key::Escape);
+    m.harness.step();
+    let closing = photophore::overlay::closing_rects(&m.harness.ctx);
+    assert_eq!(closing.len(), 1, "the glass goes back to the button");
+    let first = closing[0];
+    for _ in 0..6 {
+        m.harness.step();
+    }
+    let opener = *m.opener.lock().unwrap();
+    let later = photophore::overlay::closing_rects(&m.harness.ctx);
+    assert!(later.is_empty() || distance(later[0], opener) < distance(first, opener));
+    for _ in 0..90 {
+        m.harness.step();
+    }
+    assert!(photophore::overlay::closing_rects(&m.harness.ctx).is_empty());
+}
+
+#[test]
+fn no_morph_without_glass() {
+    let mut m = menued(Finish::Soft, false, false);
+    m.open();
+    m.harness.step();
+    assert!(m.morph().is_none());
+}
+
+#[test]
+fn no_morph_with_reduced_motion() {
+    let mut m = menued(Finish::Glass, true, false);
+    m.open();
+    m.harness.step();
+    assert!(m.morph().is_none());
+}
+
+#[test]
+fn morph_in_hebrew_grows_from_the_button() {
+    let mut m = menued(Finish::Glass, false, true);
+    m.open();
+    m.harness.step();
+    let (rect, _) = m.morph().unwrap();
+    let opener = *m.opener.lock().unwrap();
+    assert!(rect.intersects(opener), "{rect:?} {opener:?}");
 }

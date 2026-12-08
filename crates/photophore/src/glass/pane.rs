@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex};
 
-use egui::{Color32, Rect, Shape, Ui};
+use egui::{Color32, Painter, Rect, Shape, Ui};
 
 use super::beneath::{Registered, register};
 use super::gpu::{PANE_FLOATS, PaneCallback, PaneState};
@@ -34,6 +34,9 @@ pub struct GlassLook {
     pub rim_light: f32,
     /// How much the flat top magnifies (1: not at all).
     pub zoom: f32,
+    /// Words sit on it: what shows through is kept dark enough by night (light enough by day)
+    /// for the theme's text, over any backdrop.
+    pub for_words: bool,
 }
 
 impl GlassLook {
@@ -60,6 +63,7 @@ impl GlassLook {
             disperse: 0.07,
             rim_light: 1.0,
             zoom: 1.0,
+            for_words: true,
         }
     }
 
@@ -75,6 +79,7 @@ impl GlassLook {
             tint_amount: 0.06,
             disperse: 0.08,
             rim_light: 1.2,
+            for_words: false,
             ..GlassLook::regular(look)
         }
     }
@@ -93,6 +98,7 @@ impl GlassLook {
             disperse: 0.10,
             rim_light: 1.1,
             zoom: 1.0,
+            for_words: false,
         }
     }
 }
@@ -125,12 +131,34 @@ pub fn pane_ex(
     alpha: f32,
     other: Option<(Rect, f32, f32)>,
 ) {
-    let alpha = (alpha * ui.opacity()).clamp(0.0, 1.0);
-    if !super::installed(ui.ctx()) || alpha <= 0.0 || !rect.is_positive() {
+    paint_pane(
+        ui.painter(),
+        &crate::look(ui),
+        rect,
+        radius,
+        glass,
+        alpha,
+        other,
+    );
+}
+
+/// `pane_ex` with a painter and a look (what `surface` has). The painter's opacity reaches
+/// the pane.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn paint_pane(
+    painter: &Painter,
+    look: &Look,
+    rect: Rect,
+    radius: f32,
+    glass: GlassLook,
+    alpha: f32,
+    other: Option<(Rect, f32, f32)>,
+) {
+    let ctx = painter.ctx();
+    let alpha = (alpha * painter.opacity()).clamp(0.0, 1.0);
+    if !super::installed(ctx) || alpha <= 0.0 || !rect.is_positive() {
         return;
     }
-    let look = crate::look(ui);
-    let ctx = ui.ctx();
     let ppp = ctx.pixels_per_point();
     let screen = ctx.content_rect();
     let (extent, power) = corner(rect, radius, look.softness);
@@ -162,7 +190,7 @@ pub fn pane_ex(
         glass.tint_amount,
         glass.disperse,
         glass.rim_light,
-        0.0,
+        if glass.for_words { 1.0 } else { 0.0 },
         0.0,
         o.center().x * ppp,
         o.center().y * ppp,
@@ -193,7 +221,7 @@ pub fn pane_ex(
     let painted = egui_wgpu::Callback::new_paint_callback(screen, PaneCallback(state.clone()));
     // (The Arc it holds is how the plugin knows it again among the frame's shapes.)
     let callback = painted.callback.clone();
-    ui.painter().add(Shape::Callback(painted));
+    painter.add(Shape::Callback(painted));
     let reach = glass.rim.max(44.0);
     let bounds = match other {
         Some((o, ..)) if k > 0.0 => rect.union(o),

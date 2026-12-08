@@ -187,6 +187,7 @@ fn settle_focus(ctx: &Context) {
 }
 
 fn remove(ctx: &Context, id: Id) -> Option<Entry> {
+    leave(ctx, id);
     ctx.data_mut(|d| {
         let mut opened = d.get_temp::<Opened>(key()).unwrap_or_default();
         let gone = opened
@@ -323,6 +324,146 @@ pub(crate) enum Arrival {
     Slide(f32),
 }
 
+// ---------- Morph (glass, Sagi's pick 5.2) ----------
+
+/// A floating thing in glass growing out of what opened it: the opener's rect, and how far
+/// along it is (0 at the opener, 1 where it stands; past 1 when the spring overshoots). Its
+/// glass is drawn there (`surface::floating`), and its content clipped to that glass.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct Morphing {
+    pub from: Rect,
+    pub o: f32,
+    /// The radius its glass was drawn with (set by the surface), for going back.
+    pub radius: f32,
+}
+
+/// The glass rect of a morph at `o`, between the opener and where it stands.
+pub(crate) fn morph_rect(from: Rect, to: Rect, o: f32) -> Rect {
+    Rect::from_min_max(
+        from.min + (to.min - from.min) * o,
+        from.max + (to.max - from.max) * o,
+    )
+}
+
+/// The opener's corners: a button's (Sagi's board: 9).
+pub(crate) const MORPH_FROM_RADIUS: f32 = 9.0;
+
+fn morphing_key(layer: LayerId) -> Id {
+    Id::unique("photophore-morphing").with(layer)
+}
+
+/// The morph being drawn in `layer` now, if any.
+pub(crate) fn morphing(ctx: &Context, layer: LayerId) -> Option<Morphing> {
+    ctx.data(|d| d.get_temp::<Morphing>(morphing_key(layer)))
+}
+
+/// Lets the surface say what radius it drew the morph's glass with.
+pub(crate) fn morphed_radius(ctx: &Context, layer: LayerId, radius: f32) {
+    ctx.data_mut(|d| {
+        if let Some(m) = d.get_temp::<Morphing>(morphing_key(layer)) {
+            d.insert_temp(morphing_key(layer), Morphing { radius, ..m });
+        }
+    });
+}
+
+/// The last glass of each morphing thing still open: where it stood, its opener, its radius.
+#[derive(Clone, Default)]
+struct Morphs(Vec<(Id, Rect, Morphing)>);
+
+/// A morph going back into its opener after its thing closed.
+#[derive(Clone, Copy, Debug)]
+pub(crate) struct Leaving {
+    pub rect: Rect,
+    pub from: Rect,
+    pub radius: f32,
+    pub since: f64,
+}
+
+#[derive(Clone, Default)]
+pub(crate) struct Leavings(pub Vec<Leaving>);
+
+fn morphs_key() -> Id {
+    Id::unique("photophore-morphs")
+}
+
+pub(crate) fn leavings_key() -> Id {
+    Id::unique("photophore-morphs-leaving")
+}
+
+/// When a thing that grew out of its opener closes, its glass goes back.
+fn leave(ctx: &Context, id: Id) {
+    let now = ctx.input(|i| i.time);
+    ctx.data_mut(|d| {
+        let mut morphs = d.get_temp::<Morphs>(morphs_key()).unwrap_or_default();
+        if let Some(i) = morphs.0.iter().position(|(k, ..)| *k == id) {
+            let (_, rect, m) = morphs.0.remove(i);
+            let mut leavings = d.get_temp::<Leavings>(leavings_key()).unwrap_or_default();
+            leavings.0.push(Leaving {
+                rect: morph_rect(m.from, rect, m.o.min(1.0)),
+                from: m.from,
+                radius: m.radius,
+                since: now,
+            });
+            d.insert_temp(leavings_key(), leavings);
+        }
+        d.insert_temp(morphs_key(), morphs);
+    });
+}
+
+/// Where a spring from 0 to 1 is `t` seconds after it starts.
+pub(crate) fn spring_at(t: f32, motion: crate::motion::Motion) -> f32 {
+    if t <= 0.0 {
+        return 0.0;
+    }
+    let w = motion.stiffness.sqrt();
+    let z = motion.damping;
+    if z < 1.0 {
+        let wd = w * (1.0 - z * z).sqrt();
+        1.0 - (-z * w * t).exp() * ((wd * t).cos() + z * w / wd * (wd * t).sin())
+    } else {
+        1.0 - (-w * t).exp() * (1.0 + w * t)
+    }
+}
+
+/// How far back a leaving glass is at `now` (1 where it stood, 0 at the opener); `None` once
+/// it is home.
+pub(crate) fn leaving_at(l: &Leaving, now: f64, motion: crate::motion::Motion) -> Option<f32> {
+    let t = (now - l.since) as f32;
+    let back = spring_at(t, motion);
+    (t < 0.05 || back < 0.999 || t < 0.3).then_some(1.0 - back)
+}
+
+/// The glass rect and progress of the open thing `id` growing out of its opener (for tests).
+#[doc(hidden)]
+pub fn morph_of(ctx: &Context, id: Id) -> Option<(Rect, f32)> {
+    let morphs = ctx.data(|d| d.get_temp::<Morphs>(morphs_key()))?;
+    morphs
+        .0
+        .iter()
+        .find(|(k, ..)| *k == id)
+        .map(|(_, rect, m)| (morph_rect(m.from, *rect, m.o), m.o))
+}
+
+/// Where the glass of things that closed is on its way back (for tests).
+#[doc(hidden)]
+pub fn closing_rects(ctx: &Context) -> Vec<Rect> {
+    let look = crate::theme::look_of(ctx);
+    let now = ctx.input(|i| i.time);
+    ctx.data(|d| d.get_temp::<Leavings>(leavings_key()))
+        .unwrap_or_default()
+        .0
+        .iter()
+        .filter_map(|l| {
+            leaving_at(l, now, look.character.travel()).map(|o| morph_rect(l.from, l.rect, o))
+        })
+        .collect()
+}
+
+fn smoothstep(e0: f32, e1: f32, x: f32) -> f32 {
+    let t = ((x - e0) / (e1 - e0)).clamp(0.0, 1.0);
+    t * t * (3.0 - 2.0 * t)
+}
+
 pub(crate) fn show_floating_as(
     ctx: &Context,
     id: Id,
@@ -334,6 +475,24 @@ pub(crate) fn show_floating_as(
     let generation = seen(ctx, id, modal);
     let look = crate::theme::look_of(ctx);
     let motion = look.character.arrive();
+    // Glass grows out of what opened it (not a dialog, a sheet or the palette).
+    let morph_from = (matches!(arrival, Arrival::Grow)
+        && !modal
+        && !look.reduced_motion
+        && look.floating_finish == crate::theme::Finish::Glass
+        && crate::glass::installed(ctx))
+    .then(|| {
+        ctx.data(|d| {
+            d.get_temp::<Opened>(key())
+                .and_then(|o| o.list.iter().find(|e| e.id == id).and_then(|e| e.opener))
+        })
+    })
+    .flatten()
+    .and_then(|opener| ctx.read_response(opener))
+    .map(|r| r.rect);
+    if let Some(from) = morph_from {
+        return show_morphing(ctx, id, rect, from, generation, look, add);
+    }
     if modal {
         let screen = ctx.content_rect();
         let night = look.night;
@@ -395,5 +554,64 @@ pub(crate) fn show_floating_as(
         }
     };
     ctx.set_transform_layer(layer, transform);
+    shown.response
+}
+
+/// A floating thing growing out of its opener: its glass from the opener's rect to its own on
+/// the travel spring, its content clipped to the glass and fading in from 55 % to 90 % of the
+/// way (Sagi's board 5.2).
+fn show_morphing(
+    ctx: &Context,
+    id: Id,
+    rect: Rect,
+    from: Rect,
+    generation: u64,
+    look: crate::theme::Look,
+    add: impl FnOnce(&mut Ui),
+) -> Response {
+    let layer = LayerId::new(Order::Foreground, id);
+    ctx.set_transform_layer(layer, TSTransform::IDENTITY);
+    let shown = Area::new(id)
+        .order(Order::Foreground)
+        .fixed_pos(rect.min)
+        .movable(false)
+        .show(ctx, |ui| {
+            let o = spring_from(
+                ui,
+                id.with(("photophore-morph", generation)),
+                0.0,
+                1.0,
+                look.character.travel(),
+            );
+            let glass = morph_rect(from, rect, o);
+            ctx.data_mut(|d| {
+                d.insert_temp(
+                    morphing_key(layer),
+                    Morphing {
+                        from,
+                        o,
+                        radius: MORPH_FROM_RADIUS,
+                    },
+                )
+            });
+            ui.multiply_opacity(smoothstep(0.55, 0.9, o));
+            ui.set_clip_rect(glass);
+            ui.set_min_size(rect.size());
+            ui.set_max_size(rect.size());
+            add(ui);
+            let m = ctx.data_mut(|d| {
+                let m = d.get_temp::<Morphing>(morphing_key(layer));
+                d.remove::<Morphing>(morphing_key(layer));
+                m
+            });
+            if let Some(m) = m {
+                ctx.data_mut(|d| {
+                    let mut morphs = d.get_temp::<Morphs>(morphs_key()).unwrap_or_default();
+                    morphs.0.retain(|(k, ..)| *k != id);
+                    morphs.0.push((id, rect, m));
+                    d.insert_temp(morphs_key(), morphs);
+                });
+            }
+        });
     shown.response
 }

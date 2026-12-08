@@ -6,7 +6,7 @@ struct Pane {
     shape: vec4f, // corner extent, corner power, rim width (points), how far the rim bends light (points)
     look: vec4f,  // blur 0 sharp, 1 lightly, 2 halfway, 3 deeply; how much the tint adapts; shadow; vibrancy
     tint: vec4f,  // colour, and how much of it
-    extra: vec4f, // how far colours part at the rim, rim light, unused, unused
+    extra: vec4f, // how far colours part at the rim, rim light, 1 when words sit on it, unused
     other: vec4f, // a second shape it flows into: centre.xy, half size.xy
     joint: vec4f, // that shape's corner extent and power; how wide the flow (0: none); opacity
     more: vec4f,  // how much the flat top magnifies (1: not at all), unused...
@@ -118,6 +118,19 @@ fn fs_pane(@builtin(position) pos: vec4f) -> @location(0) vec4f {
     let away = abs(around - luma_of(u.tint.rgb));
     let amount = clamp(u.tint.a + u.look.y * away * away, 0.0, 0.9);
     col = mix(col, u.tint.rgb, amount);
+
+    // A floor for words on glass: by night what shows through is never lighter than 0.42, by
+    // day never darker than 0.58 (so the theme's text keeps 4.5:1). It acts only over very
+    // bright or very dark backdrops.
+    if 0.5 < u.extra.z {
+        let l = luma_of(col);
+        let t = luma_of(u.tint.rgb);
+        if 0.5 < dark && 0.42 < l {
+            col = mix(col, u.tint.rgb, clamp((l - 0.42) / max(l - t, 0.01), 0.0, 1.0));
+        } else if dark <= 0.5 && l < 0.58 {
+            col = mix(col, u.tint.rgb, clamp((0.58 - l) / max(t - l, 0.01), 0.0, 1.0));
+        }
+    }
 
     // Light from the upper left (in either reading direction): it catches the rim where it
     // faces the light, and again on the far side where it comes back through the glass.
