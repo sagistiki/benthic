@@ -2,8 +2,25 @@
 // choices for screens too narrow for the live builder.
 
 // Every element with data-copy copies its text, and says so for a moment.
+function writeClipboard(text) {
+  if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(text);
+  // Older browsers and plain http: a hidden text area and the old copy command.
+  return new Promise((done, failed) => {
+    const area = document.createElement("textarea");
+    area.value = text;
+    area.setAttribute("readonly", "");
+    area.style.position = "fixed";
+    area.style.opacity = "0";
+    document.body.appendChild(area);
+    area.select();
+    const ok = document.execCommand("copy");
+    area.remove();
+    ok ? done() : failed(new Error("copy"));
+  });
+}
+
 function copyText(button, text) {
-  navigator.clipboard.writeText(text).then(() => {
+  writeClipboard(text).then(() => {
     button.classList.add("copied");
     const was = button.getAttribute("aria-label");
     button.setAttribute("aria-label", "Copied");
