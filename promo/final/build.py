@@ -7,6 +7,7 @@ is joined, with the sound from promo/sound (sound.wav) laid under it.
 
     python3 promo/final/build.py            # everything
     python3 promo/final/build.py --only 5   # one shot again (by its number in the cut)
+    python3 promo/final/build.py --audio drill   # with the drill track (promo/sound/drill.py)
 
 Writes promo/final/benthic-promo.mp4 (1920x1080, 60 fps, with sound). Parts go to promo/final/parts/.
 """
@@ -95,8 +96,10 @@ def main():
     chain += "".join(f"[v{k}]" for k in range(len(parts))) + f"concat=n={len(parts)}:v=1:a=0[out]"
     run(["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", chain, "-map", "[out]", *ENCODE, str(joined)])
     assert frames(joined) == total, f"joined: {frames(joined)} frames, not {total}"
-    sound = PROMO / "sound" / "out" / "sound" / "sound.wav"
-    film = HERE / "benthic-promo.mp4"
+    # --audio drill: the drill track (with the film's sounds in it); by default the film's sounds alone.
+    audio = sys.argv[sys.argv.index("--audio") + 1] if "--audio" in sys.argv else "sound"
+    sound = PROMO / "sound" / "out" / audio / f"{audio}.wav"
+    film = HERE / ("benthic-promo.mp4" if audio == "sound" else f"benthic-promo-{audio}.mp4")
     if sound.exists():
         run(["ffmpeg", "-y", "-loglevel", "error", "-i", str(joined), "-i", str(sound), "-c:v", "copy",
              "-c:a", "aac", "-b:a", "256k", "-shortest", "-movflags", "+faststart", str(film)])

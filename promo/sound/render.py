@@ -1,20 +1,22 @@
-"""Renders promo/sound/sound.py to promo/sound/out/sound/sound.wav and report.json, without stems
-(the disk is small). `python3 promo/sound/render.py`"""
+"""Renders promo/sound/<name>.py (sound by default, or drill) to promo/sound/out/<name>/<name>.wav and
+report.json, without stems (the disk is small). `python3 promo/sound/render.py [name]`"""
 import json
 import runpy
 import wave
+import sys
 from pathlib import Path
 
 import numpy as np
 from tymbal.core import SR
 
 HERE = Path(__file__).resolve().parent
-out = HERE / "out" / "sound"
+NAME = sys.argv[1] if len(sys.argv) > 1 else "sound"
+out = HERE / "out" / NAME
 out.mkdir(parents=True, exist_ok=True)
-session = runpy.run_path(str(HERE / "sound.py"))["session"]
+session = runpy.run_path(str(HERE / f"{NAME}.py"))["session"]
 result = session.render()
 mix = np.clip(result.mix, -1, 1)
-with wave.open(str(out / "sound.wav"), "wb") as w:
+with wave.open(str(out / f"{NAME}.wav"), "wb") as w:
     w.setnchannels(2)
     w.setsampwidth(2)
     w.setframerate(SR)
