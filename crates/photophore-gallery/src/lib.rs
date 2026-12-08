@@ -59,8 +59,9 @@ impl Gallery {
             ui.add_space(12.0);
             self.bar(ui);
         });
-        // (The pages wrap onto a second line in a narrow window.)
+        // (The pages wrap onto a second line in a narrow window; each a target of 24.)
         ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().interact_size.y = 24.0;
             ui.add_space(12.0);
             for (page, name) in [
                 (Page::Colour, "Colour"),
