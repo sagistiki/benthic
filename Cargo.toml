@@ -10,3 +10,11 @@ license = "MIT OR Apache-2.0"
 # Dependencies are built without debug info: the target folder stays small.
 [profile.dev.package."*"]
 debug = false
+
+# The builder in the browser (site/scripts/build-web.sh): small rather than fast to build.
+[profile.web]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
