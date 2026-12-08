@@ -11,7 +11,7 @@ use crate::icon::{IconDef, Kind, Part};
 type Pt = (f32, f32);
 
 /// The strokes of one glyph in its box.
-fn glyph(ch: char, x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
+pub(crate) fn glyph(ch: char, x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
     let m = |pts: &[Pt]| -> Vec<Pt> { pts.iter().map(|&(u, v)| (x + u * w, y + v * h)).collect() };
     let r = 0.22 * w.min(h);
     let ring_at = |cx: f32, cy: f32, rx: f32, ry: f32| -> Vec<Pt> {
@@ -35,6 +35,10 @@ fn glyph(ch: char, x: f32, y: f32, w: f32, h: f32) -> Vec<Part> {
             ),
             line(&m(&[(0.2, 0.64), (0.8, 0.64)])),
         ],
+        'M' => vec![bend(
+            &m(&[(0.0, 1.0), (0.0, 0.0), (0.5, 0.62), (1.0, 0.0), (1.0, 1.0)]),
+            (r * 0.5).max(1.0),
+        )],
         'V' => vec![bend(
             &m(&[(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)]),
             (r * 0.5).max(1.1),

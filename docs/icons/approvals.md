@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing
+Worlds done: Design and vector; Colour, paint and photo; Interface and window; Arrows and navigation; Files and documents; Text and writing; Video and motion editing
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -26,3 +26,7 @@ Worlds done: Design and vector; Colour, paint and photo; Interface and window; A
 | Files 2 | 2026-12-08 | file-missing, file-minus, file-search, file-lock, file-import, file-export, file-link, file-clock, file-revert, file-template, file-info, folder-up, folder-move, folder-minus, library, book-open, trash-restore | — | all 17 |
 | Text 1 | 2026-12-08 | strikethrough, superscript, subscript, font, font-size, text-case, all-caps, small-caps, line-height, letter-spacing, kerning, paragraph-spacing, baseline-shift, text-wrap, pilcrow, list-ordered, outdent, heading-1 | — | all 18 |
 | Text 2 | 2026-12-08 | heading-2, heading-3, text-colour, highlighter, replace, whole-word, regex, translate, spell-check, text-cursor, text-box, text-path, text-rtl, text-ltr, text-auto-width, text-auto-height, sticky-note, glyphs | — | all 18 |
+| Video 1 | 2026-12-08 | razor, ripple-edit, roll-edit, slip, slide, rate-stretch, trim-start, trim-end, mark-in, mark-out, timeline-marker, playhead, edit-insert, edit-overwrite, ripple-delete, film, clapperboard | — | all 17 |
+| Video 2 | 2026-12-08 | clip-compound, clips-linked, multicam, proxy, track-video, freeze-frame, frame-prev, frame-next, transition, dissolve, retime, speed-ramp, ease-linear, ease-in, ease-out, ease-in-out, ease-hold | — | all 17 |
+| Video 3 | 2026-12-08 | graph-editor, keyframe-prev, keyframe-next, motion-path, onion-skin, anchor-point, tracker, stabilize, motion-blur, chroma-key, scopes, safe-area, reframe, render, render-queue, transcript, title | — | all 17 |
+| Video 4 | 2026-12-08 | fx, null-object, pick-whip, roto-brush, timecode, lift, match-frame, lower-third, edit-j-cut, edit-l-cut, edit-replace, edit-append, edit-place-top, track-select, marker-range, tracker-planar | edit-replace (arrows looked broken; redrawn as the `swap` arrows) | all 16 |

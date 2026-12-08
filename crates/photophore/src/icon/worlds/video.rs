@@ -3,7 +3,7 @@
 //! Clips are rounded blocks like the kit's `timeline`; film frames are blocks with a
 //! strip edge cut down each side; keyframes are the kit's `keyframe` diamond.
 
-use super::{all_turned, arrow_head, arrow_to, clear, dashed, dotted, double_arrow, icon, quad};
+use super::{all_turned, arrow_to, clear, dashed, dotted, double_arrow, icon, quad};
 use crate::icon::Group::Video;
 use crate::icon::geometry::{
     arc, bend, body, cut, dot, fill, line, outline, placed, ring, rrect, soft,
@@ -868,16 +868,14 @@ pub(crate) fn icons() -> Vec<IconDef> {
             ],
         ),
         icon("edit-replace", Video, &["replace", "swap clip"], {
+            // The row with its middle clip filled, and the kit's `swap` arrows above it.
             let mut parts = vec![
                 outline(rrect(-9.0, 2.0, 5.2, 6.0, 1.7)),
                 fill(rrect(-2.6, 2.0, 5.2, 6.0, 1.7)),
                 outline(rrect(3.8, 2.0, 5.2, 6.0, 1.7)),
-                of_kind(arc(0.0, -1.2, 5.0, 200.0, 340.0), false, Kind::Line),
             ];
-            let (s, c) = 340.0_f32.to_radians().sin_cos();
-            let (s0, c0) = 200.0_f32.to_radians().sin_cos();
-            parts.push(arrow_head((5.0 * c, -1.2 + 5.0 * s), (-s, c), 2.2));
-            parts.push(arrow_head((5.0 * c0, -1.2 + 5.0 * s0), (s0, -c0), 2.2));
+            parts.extend(arrow_to((-5.4, -7.6), (5.6, -7.6), 2.4));
+            parts.extend(arrow_to((5.4, -2.8), (-5.6, -2.8), 2.4));
             parts
         }),
         icon(

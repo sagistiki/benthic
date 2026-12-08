@@ -2,6 +2,7 @@
 //! `docs/icons/catalogue.md`.
 
 mod arrows;
+mod audio;
 mod design;
 mod files;
 mod interface;
@@ -38,6 +39,7 @@ pub(crate) fn all() -> Vec<IconDef> {
     every.extend(files::icons());
     every.extend(text::icons());
     every.extend(video::icons());
+    every.extend(audio::icons());
     every
 }
 
