@@ -1,13 +1,18 @@
 [package]
 name = "benthic"
-version = "0.4.0"
+version = "0.5.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "Benthic, a design system for Rust: looks, components, motion, glass and a thousand icons on egui, with skills that teach agents to build with it."
 readme = "README.md"
+repository = "https://github.com/sagistiki/benthic"
+homepage = "https://sagistiki.github.io/benthic/"
+documentation = "https://docs.rs/benthic"
 keywords = ["gui", "egui", "design-system", "ui", "animation"]
 categories = ["gui"]
+# The tests and their snapshots stay in the repository: they need the workspace (docs/, skills/).
+exclude = ["tests/"]
 
 [dependencies]
 benthic-preset = { path = "../benthic-preset", version = "0.1" }

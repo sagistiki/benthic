@@ -1,9 +1,15 @@
 # Changelog
 
-Benthic, an open design and motion kit for Rust on egui. Local only so far; nothing published.
+Benthic, an open design and motion kit for Rust on egui.
 
-## Unreleased
+## 0.5.0 (2026-12-09): the launch
 
+The first release on crates.io, with the site (https://sagistiki.github.io/benthic/). Published together: `benthic` 0.5.0, `benthic-check` 0.5.0, `benthic-preset` 0.1.0 and `benthic-cli` 0.1.0.
+
+- **Presets.** `benthic-preset` (no dependencies) reads and writes a look as a short code, such as `blue-night-soft-soft-snappy`; capitals, spaces and stray dashes are forgiven, and a wrong word is named with its place. `benthic::Preset::from_code` turns a code into a theme and the looks of the segmented controls, tables and toolbars.
+- **`benthic-cli`:** `benthic init --preset <code>` starts an app in an empty folder, or brings the kit into a Rust project (`src/theme.rs`), and puts the agent skill in `.claude/skills/benthic/`. It never overwrites a file it did not make, and stops naming the file in the way.
+- **The Studio bento** (the gallery's Bento page): a whole screen of the kit with everyday content (projects, tasks, people, team capacity), the builder's live preview. `BarChart::hot` marks one bar.
+- **The builder** (the gallery's Builder page, and `benthic-web` in the browser: WebGPU, WebGL where there is none, floating surfaces as tinted cards without glass): every choice beside the live bento, right to left included, and the code to copy.
 - **1013 icons in 22 worlds** (757 new, drawn from `docs/icons/catalogue.md` and approved sheet by sheet; `docs/icons/approvals.md`). `icon::search(query)` finds icons by name or word, best first. A `Fill` kind keeps a meaning that is a filled area in both styles. New checks: no near twins at 48 px (`icon_twins`), every icon a catalogue row (`icon_catalogue`), words in lower case (`icon_worlds`). The skill lists every icon by world (`reference/icons.md`); the gallery shows them by world.
 - Icons are sorted into 22 worlds (`icon::Group`, `icon::of_group`), each with search words (`IconDef::words`). Renamed: `align-left`, `align-center`, `align-right` and `justify` are now `text-align-left`, `text-align-center`, `text-align-right` and `text-align-justify`; `distribute` is `distribute-h` (the plain `align-*` names are for aligning objects).
 - `benthic::glass` (phase 5, feature `glass`, on by default): glass as a finish of floating surfaces (Regular), things opened from a control grow out of it in glass (Morph), `TabBar` (Liquid), `Lens` (Clear), `Material` (Mesh with Fine grain, all twelve colour sets). Rulings: `docs/rulings-phase-5.md`.

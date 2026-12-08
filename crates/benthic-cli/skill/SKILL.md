@@ -11,9 +11,9 @@ A kit on egui 0.38: install a theme once, build screens from its pieces, check t
 
 ```toml
 [dependencies]
-benthic = "0.3"
+benthic = "0.5"
 [dev-dependencies]
-benthic-check = "0.3"
+benthic-check = "0.5"
 ```
 
 ```rust

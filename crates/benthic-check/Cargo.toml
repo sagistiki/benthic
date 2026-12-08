@@ -1,15 +1,19 @@
 [package]
 name = "benthic-check"
-version = "0.4.0"
+version = "0.5.0"
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 description = "Renders a Benthic screen without a window and reports what is wrong with it: for agents and tests."
+readme = "README.md"
+repository = "https://github.com/sagistiki/benthic"
+homepage = "https://sagistiki.github.io/benthic/"
+documentation = "https://docs.rs/benthic-check"
 keywords = ["gui", "egui", "testing", "accessibility"]
 categories = ["gui", "development-tools::testing"]
 
 [dependencies]
-benthic = { path = "../benthic", version = "0.4.0" }
+benthic = { path = "../benthic", version = "0.5.0" }
 egui = { version = "0.38", features = ["default_fonts"] }
 egui_kittest = { version = "0.38", features = ["wgpu", "snapshot"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
