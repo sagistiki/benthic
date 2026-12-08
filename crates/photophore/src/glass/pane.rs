@@ -7,7 +7,7 @@ use egui::{Color32, Painter, Rect, Shape, Ui};
 use super::beneath::{Registered, register};
 use super::gpu::{PANE_FLOATS, PaneCallback, PaneState};
 use crate::palette::mix;
-use crate::shape::{Softness, corner_radius};
+use crate::shape::Softness;
 use crate::theme::Look;
 
 /// How a pane of glass looks. The kit's three are `regular` (every floating surface, pick 5.1),
@@ -111,7 +111,12 @@ fn corner(rect: Rect, radius: f32, softness: Softness) -> (f32, f32) {
             let extent = wanted.min(rect.width().min(rect.height()) / 2.0);
             (extent, 2.0 + 1.3 * extent / wanted)
         }
-        None => (corner_radius(rect, radius, softness), 2.0),
+        // Round: circles of the radius asked for (a disc, a stadium), not capped as the
+        // theme's Round corners are.
+        None => (
+            radius.min(rect.width().min(rect.height()) / 2.0).max(0.0),
+            2.0,
+        ),
     }
 }
 

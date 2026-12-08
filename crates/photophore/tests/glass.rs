@@ -882,3 +882,81 @@ fn tab_bar_looks_like_this() {
     }
     results.unwrap();
 }
+
+// ---------- Lens (task 7, pick 5.4) ----------
+
+use photophore::glass::Lens;
+
+fn lens_harness(install: bool) -> (Harness<'static>, Arc<Mutex<egui::Pos2>>) {
+    let render_state = egui_kittest::wgpu::create_render_state(
+        egui_kittest::wgpu::default_wgpu_setup(),
+        Default::default(),
+    );
+    let renderer = egui_kittest::wgpu::WgpuTestRenderer::from_render_state(render_state.clone());
+    let at = Arc::new(Mutex::new(pos2(100.0, 90.0)));
+    let kept = at.clone();
+    let mut h = Harness::builder()
+        .with_size(vec2(320.0, 200.0))
+        .with_accessibility_check(false)
+        .renderer(renderer)
+        .build_ui(move |ui| {
+            if install {
+                glass::install(ui.ctx(), &render_state);
+            }
+            photophore::install(ui.ctx(), Theme::new(Scheme::BLUE).mode(Mode::Dark));
+            let full = ui.max_rect();
+            Material::mesh(Scheme::BLUE).still().paint(ui, full);
+            for i in 0..4 {
+                word(ui, pos2(60.0 + 70.0 * i as f32, 100.0), true);
+            }
+            let mut p = *kept.lock().unwrap();
+            Lens::new(&mut p).name("Magnifier").within(full).show(ui);
+            *kept.lock().unwrap() = p;
+        });
+    h.run_steps(2);
+    (h, at)
+}
+
+#[test]
+fn lens_drag_moves() {
+    let (mut h, at) = lens_harness(true);
+    let from = *at.lock().unwrap();
+    h.drag_at(from);
+    h.run_steps(1);
+    h.hover_at(from + vec2(40.0, 10.0));
+    h.run_steps(1);
+    h.drop_at(from + vec2(40.0, 10.0));
+    h.run_steps(1);
+    let now = *at.lock().unwrap();
+    assert!((now - from - vec2(40.0, 10.0)).length() < 1.5, "{now:?}");
+}
+
+#[test]
+fn lens_arrows_move() {
+    let (mut h, at) = lens_harness(true);
+    h.get_by_label("Magnifier").focus();
+    h.run_steps(1);
+    let from = *at.lock().unwrap();
+    h.key_press(egui::Key::ArrowRight);
+    h.run_steps(1);
+    assert_eq!(*at.lock().unwrap(), from + vec2(1.0, 0.0));
+    h.key_press_modifiers(egui::Modifiers::SHIFT, egui::Key::ArrowDown);
+    h.run_steps(1);
+    assert_eq!(*at.lock().unwrap(), from + vec2(1.0, 10.0));
+}
+
+#[test]
+fn lens_kept_inside() {
+    let (mut h, at) = lens_harness(true);
+    *at.lock().unwrap() = pos2(-500.0, 900.0);
+    h.run_steps(1);
+    // The room is the page less its 8-point margin; the whole disc (radius 50) stays inside.
+    assert_eq!(*at.lock().unwrap(), pos2(8.0 + 50.0, 192.0 - 50.0));
+}
+
+#[test]
+fn lens_named_and_drawn() {
+    let (mut h, _) = lens_harness(true);
+    assert!(h.query_by_label("Magnifier").is_some());
+    h.snapshot("glass_lens_night");
+}

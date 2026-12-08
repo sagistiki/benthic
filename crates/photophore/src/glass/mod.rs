@@ -9,11 +9,13 @@
 mod beneath;
 #[cfg(feature = "glass")]
 mod gpu;
+mod lens;
 mod material;
 #[cfg(feature = "glass")]
 mod pane;
 mod tab_bar;
 
+pub use lens::Lens;
 pub use material::{Grain, Material};
 #[cfg(feature = "glass")]
 pub(crate) use pane::paint_pane;
