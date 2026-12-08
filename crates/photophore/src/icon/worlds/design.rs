@@ -258,6 +258,38 @@ fn wave(x0: f32, x1: f32, y: f32, amp: f32, n: usize) -> Vec<(f32, f32)> {
         .collect()
 }
 
+/// Squares stacked from the back (top left) to the front (bottom right), each hiding what is
+/// behind it; the one at `filled` is filled.
+fn stack(corners: &[(f32, f32)], side: f32, filled: usize) -> Vec<Part> {
+    let mut parts = Vec::new();
+    for (i, &(x, y)) in corners.iter().enumerate() {
+        let sq = rrect(x, y, side, side, 2.0);
+        if i == filled {
+            parts.push(fill(sq));
+        } else {
+            parts.push(clear(sq.clone()));
+            parts.push(outline(sq));
+        }
+    }
+    parts
+}
+
+/// Lines of a hatch at 45° (`y = x + c`), cut to the box from `lo` to `hi`.
+fn hatch(lo: f32, hi: f32, step: f32) -> Vec<Part> {
+    let mut parts = Vec::new();
+    let mut c = -(hi - lo) + step / 2.0;
+    while c < hi - lo {
+        // y = x + c within the box: x from max(lo, lo - c) to min(hi, hi - c).
+        let x0 = lo.max(lo - c);
+        let x1 = hi.min(hi - c);
+        if x1 - x0 > 0.8 {
+            parts.push(line(&[(x0, x0 + c), (x1, x1 + c)]));
+        }
+        c += step;
+    }
+    parts
+}
+
 pub(crate) fn icons() -> Vec<IconDef> {
     // The path the join, break and simplify icons draw: a smile from upper left to upper right.
     let smile = ((-8.6, -3.6), (0.0, 10.2), (8.6, -3.6));
@@ -1158,6 +1190,498 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 }
                 parts
             },
+        ),
+        // ---- guides and grids
+        icon(
+            "guides",
+            Design,
+            &["guides", "guidelines", "ruler guides"],
+            {
+                let mut parts = vec![
+                    outline(soft(
+                        &[
+                            (-9.0, -9.0),
+                            (9.0, -9.0),
+                            (9.0, -5.6),
+                            (-5.6, -5.6),
+                            (-5.6, 9.0),
+                            (-9.0, 9.0),
+                        ],
+                        1.2,
+                        true,
+                    )),
+                    line(&[(-1.6, -9.0), (-1.6, -7.6)]),
+                    line(&[(2.6, -9.0), (2.6, -7.6)]),
+                    line(&[(-9.0, -1.6), (-7.6, -1.6)]),
+                    line(&[(-9.0, 2.6), (-7.6, 2.6)]),
+                ];
+                for y in [-3.6, 0.4, 4.4] {
+                    parts.push(line(&[(4.6, y), (4.6, y + 2.0)]));
+                }
+                for x in [-3.6, 0.4, 4.4] {
+                    parts.push(line(&[(x, 4.6), (x + 2.0, 4.6)]));
+                }
+                parts.push(line(&[(4.6, 8.0), (4.6, 9.0)]));
+                parts.push(line(&[(8.0, 4.6), (9.0, 4.6)]));
+                parts
+            },
+        ),
+        icon(
+            "pixel-grid",
+            Design,
+            &["pixel grid", "pixel preview", "snap pixel"],
+            vec![
+                fill(rrect(-9.0, -9.0, 6.0, 6.0, 1.6)),
+                outline(rrect(-9.0, -9.0, 18.0, 18.0, 2.4)),
+                line(&[(-3.0, -9.0), (-3.0, 9.0)]),
+                line(&[(3.0, -9.0), (3.0, 9.0)]),
+                line(&[(-9.0, -3.0), (9.0, -3.0)]),
+                line(&[(-9.0, 3.0), (9.0, 3.0)]),
+            ],
+        ),
+        icon(
+            "column-grid",
+            Design,
+            &["layout grid", "columns", "gutters"],
+            vec![
+                outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.4)),
+                fill(rrect(-6.0, -6.0, 2.0, 12.0, 0.9)),
+                fill(rrect(-1.0, -6.0, 2.0, 12.0, 0.9)),
+                fill(rrect(4.0, -6.0, 2.0, 12.0, 0.9)),
+            ],
+        ),
+        icon(
+            "row-grid",
+            Design,
+            &["layout grid", "rows", "baseline grid"],
+            vec![
+                outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.4)),
+                fill(rrect(-6.0, -6.0, 12.0, 2.0, 0.9)),
+                fill(rrect(-6.0, -1.0, 12.0, 2.0, 0.9)),
+                fill(rrect(-6.0, 4.0, 12.0, 2.0, 0.9)),
+            ],
+        ),
+        icon(
+            "dimension",
+            Design,
+            &["measure", "distance", "dimension", "spacing"],
+            vec![
+                line(&[(-9.0, -4.4), (-9.0, 4.4)]),
+                line(&[(9.0, -4.4), (9.0, 4.4)]),
+                line(&[(-6.0, 0.0), (6.0, 0.0)]),
+                head((-6.8, 0.0), (-1.0, 0.0), 1.8),
+                head((6.8, 0.0), (1.0, 0.0), 1.8),
+            ],
+        ),
+        icon(
+            "angle",
+            Design,
+            &["rotation", "angle", "degrees"],
+            vec![
+                line(&[(-8.4, 6.4), (9.0, 6.4)]),
+                line(&[(-8.4, 6.4), (4.6, -6.6)]),
+                Part {
+                    points: arc(-8.4, 6.4, 8.4, 315.0, 360.0),
+                    closed: false,
+                    kind: Kind::Line,
+                },
+            ],
+        ),
+        icon(
+            "crosshair",
+            Design,
+            &["crosshair", "precise", "aim", "centre"],
+            vec![
+                outline(ring(0.0, 0.0, 6.4)),
+                line(&[(0.0, -9.2), (0.0, -4.0)]),
+                line(&[(0.0, 4.0), (0.0, 9.2)]),
+                line(&[(-9.2, 0.0), (-4.0, 0.0)]),
+                line(&[(4.0, 0.0), (9.2, 0.0)]),
+                dot(0.0, 0.0, 1.2),
+            ],
+        ),
+        // ---- arrange: squares from back (top left) to front (bottom right)
+        icon(
+            "arrange-front",
+            Design,
+            &["bring to front", "arrange", "order", "top"],
+            stack(&[(-9.0, -9.0), (-5.0, -5.0), (-1.0, -1.0)], 10.0, 2),
+        ),
+        icon(
+            "arrange-forward",
+            Design,
+            &["bring forward", "raise", "order"],
+            {
+                let mut parts = stack(&[(-9.0, -5.6), (-4.0, -0.6)], 9.6, 1);
+                parts.push(line(&[(6.8, -2.0), (6.8, -7.4)]));
+                parts.push(head((6.8, -8.6), (0.0, -1.0), 1.7));
+                parts
+            },
+        ),
+        icon(
+            "arrange-backward",
+            Design,
+            &["send backward", "lower", "order"],
+            {
+                let mut parts = stack(&[(-9.0, -5.6), (-4.0, -0.6)], 9.6, 0);
+                parts.push(line(&[(6.8, -8.6), (6.8, -3.2)]));
+                parts.push(head((6.8, -2.0), (0.0, 1.0), 1.7));
+                parts
+            },
+        ),
+        icon(
+            "arrange-back",
+            Design,
+            &["send to back", "bottom", "order"],
+            stack(&[(-9.0, -9.0), (-5.0, -5.0), (-1.0, -1.0)], 10.0, 0),
+        ),
+        // ---- effects
+        icon(
+            "shadow-drop",
+            Design,
+            &["drop shadow", "shadow", "effect", "elevation"],
+            vec![
+                fill(rrect(-5.0, -5.0, 14.0, 14.0, 3.0)),
+                clear(rrect(-9.0, -9.0, 14.0, 14.0, 3.0)),
+                outline(rrect(-9.0, -9.0, 14.0, 14.0, 3.0)),
+            ],
+        ),
+        icon(
+            "shadow-inner",
+            Design,
+            &["inner shadow", "inset shadow", "effect"],
+            vec![
+                fill(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)),
+                clear(rrect(-4.4, -4.4, 14.4, 14.4, 3.6)),
+                outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)),
+            ],
+        ),
+        icon(
+            "blur-background",
+            Design,
+            &["background blur", "frosted", "glass", "backdrop"],
+            {
+                // A circle behind a pane of glass: what the pane covers is blurred to dots.
+                let (cx, cy, r) = (-3.2, 0.0, 6.0);
+                let (px, py, pw, ph) = (-0.4, -8.8, 9.6, 17.6);
+                let inside = |x: f32, y: f32| {
+                    x > px + 0.9 && y > py + 0.9 && x < px + pw - 0.9 && y < py + ph - 0.9
+                };
+                let mut parts = vec![outline(ring(cx, cy, r))];
+                parts.push(clear(rrect(px, py, pw, ph, 2.6)));
+                parts.push(outline(rrect(px, py, pw, ph, 2.6)));
+                for i in 0..24 {
+                    let a = (i as f32 / 24.0) * std::f32::consts::TAU;
+                    let (x, y) = (cx + r * a.cos(), cy + r * a.sin());
+                    if inside(x, y) {
+                        parts.push(dot(x, y, 0.8));
+                    }
+                }
+                parts
+            },
+        ),
+        // ---- prototyping
+        icon(
+            "prototype",
+            Design,
+            &[
+                "prototype",
+                "connection",
+                "noodle",
+                "link frames",
+                "interaction",
+            ],
+            {
+                let end = 332.0_f32.to_radians();
+                let tip = (5.6 * end.cos(), -1.6 + 5.6 * end.sin());
+                vec![
+                    outline(rrect(-9.2, 1.2, 7.0, 7.6, 1.8)),
+                    outline(rrect(2.2, 1.2, 7.0, 7.6, 1.8)),
+                    Part {
+                        points: arc(0.0, -1.6, 5.6, 208.0, 332.0),
+                        closed: false,
+                        kind: Kind::Line,
+                    },
+                    head(tip, (-end.sin(), end.cos()), 1.8),
+                ]
+            },
+        ),
+        icon(
+            "flow-start",
+            Design,
+            &["flow", "starting point", "start", "entry"],
+            vec![
+                outline(ring(-5.0, 0.0, 4.2)),
+                fill(soft(&[(-6.4, -2.2), (-6.4, 2.2), (-3.0, 0.0)], 0.6, true)),
+                line(&[(-0.8, 0.0), (2.6, 0.0)]),
+                outline(rrect(2.8, -4.0, 6.4, 8.0, 1.8)),
+            ],
+        ),
+        icon(
+            "smart-animate",
+            Design,
+            &["smart animate", "magic move", "morph", "tween"],
+            {
+                let mut parts = dashed(&rrect(-9.0, 2.4, 6.6, 6.6, 1.6), 6, 0.5);
+                parts.push(body(rrect(0.6, -9.0, 8.4, 8.4, 2.0)));
+                parts.push(quad((-5.6, 0.8), (-5.2, -4.6), (-1.6, -4.8), 0.0, 1.0));
+                parts.push(head((-0.8, -4.8), (1.0, 0.0), 1.6));
+                parts
+            },
+        ),
+        icon(
+            "overlay-open",
+            Design,
+            &["overlay", "modal", "popup", "open overlay"],
+            {
+                let mut parts = hatch(-7.4, 7.4, 2.8);
+                parts.push(outline(rrect(-9.0, -9.0, 18.0, 18.0, 3.6)));
+                parts.push(clear(rrect(-5.2, -4.2, 10.4, 8.4, 2.0)));
+                parts.push(outline(rrect(-4.4, -3.4, 8.8, 6.8, 1.6)));
+                parts
+            },
+        ),
+        icon(
+            "scroll-overflow",
+            Design,
+            &["scroll", "overflow", "scrolling content"],
+            vec![
+                // A frame with its scrollbar, the content carrying on below it in dashes.
+                outline(rrect(-7.0, -9.0, 14.0, 12.4, 2.2)),
+                fill(rrect(2.8, -6.6, 2.0, 4.4, 1.0)),
+                line(&[(-4.2, -5.6), (0.2, -5.6)]),
+                line(&[(-4.2, -2.2), (0.2, -2.2)]),
+                line(&[(-7.0, 5.4), (-7.0, 6.6)]),
+                line(&[(7.0, 5.4), (7.0, 6.6)]),
+                line(&[(-7.0, 8.4), (-5.8, 9.0)]),
+                line(&[(7.0, 8.4), (5.8, 9.0)]),
+                line(&[(-3.0, 9.0), (-1.0, 9.0)]),
+                line(&[(1.0, 9.0), (3.0, 9.0)]),
+            ],
+        ),
+        // ---- tokens and styles
+        icon(
+            "token",
+            Design,
+            &["variable", "token", "design token", "bind"],
+            vec![
+                bend(
+                    &[
+                        (-3.8, -8.6),
+                        (-5.8, -8.6),
+                        (-5.8, -2.0),
+                        (-7.8, 0.0),
+                        (-5.8, 2.0),
+                        (-5.8, 8.6),
+                        (-3.8, 8.6),
+                    ],
+                    1.6,
+                ),
+                bend(
+                    &[
+                        (3.8, -8.6),
+                        (5.8, -8.6),
+                        (5.8, -2.0),
+                        (7.8, 0.0),
+                        (5.8, 2.0),
+                        (5.8, 8.6),
+                        (3.8, 8.6),
+                    ],
+                    1.6,
+                ),
+                fill(ring(0.0, 0.0, 2.3)),
+            ],
+        ),
+        icon(
+            "style",
+            Design,
+            &["style", "shared style", "text style", "colour style"],
+            vec![
+                fill(ring(-4.6, -4.6, 3.3)),
+                outline(ring(4.6, -4.6, 3.3)),
+                outline(ring(-4.6, 4.6, 3.3)),
+                outline(ring(4.6, 4.6, 3.3)),
+            ],
+        ),
+        // ---- instances
+        icon(
+            "instance-detach",
+            Design,
+            &["detach", "unlink", "break instance"],
+            vec![
+                outline(soft(&[(-1.4, -8.0), (-1.4, 8.0), (-9.4, 0.0)], 1.4, true)),
+                outline(soft(&[(1.4, -8.0), (9.4, 0.0), (1.4, 8.0)], 1.4, true)),
+            ],
+        ),
+        icon(
+            "instance-swap",
+            Design,
+            &["swap", "replace component", "instance swap"],
+            {
+                let r = 8.0;
+                let tip = |deg: f32| {
+                    let a = deg.to_radians();
+                    ((r * a.cos(), r * a.sin()), (-a.sin(), a.cos()))
+                };
+                let (t1, d1) = tip(318.0);
+                let (t2, d2) = tip(138.0);
+                vec![
+                    outline(diamond(0.0, 0.0, 4.4, 1.0)),
+                    Part {
+                        points: arc(0.0, 0.0, r, 222.0, 318.0),
+                        closed: false,
+                        kind: Kind::Line,
+                    },
+                    head(t1, d1, 1.7),
+                    Part {
+                        points: arc(0.0, 0.0, r, 42.0, 138.0),
+                        closed: false,
+                        kind: Kind::Line,
+                    },
+                    head(t2, d2, 1.7),
+                ]
+            },
+        ),
+        // ---- layout extras
+        icon(
+            "absolute-position",
+            Design,
+            &["absolute", "ignore layout", "float", "position"],
+            vec![
+                outline(rrect(-9.0, -6.0, 15.0, 15.0, 3.0)),
+                body(rrect(-6.4, -2.2, 6.0, 2.6, 1.2)),
+                body(rrect(-6.4, 2.8, 6.0, 2.6, 1.2)),
+                clear(rrect(1.6, -9.8, 8.2, 8.2, 2.2)),
+                fill(rrect(2.4, -9.0, 6.6, 6.6, 1.6)),
+            ],
+        ),
+        icon(
+            "tidy-up",
+            Design,
+            &["tidy up", "arrange grid", "clean up spacing"],
+            {
+                let tilted: Vec<(f32, f32)> = rrect(-2.4, -2.4, 4.8, 4.8, 1.2)
+                    .into_iter()
+                    .map(|(x, y)| {
+                        let (sn, cs) = 20.0_f32.to_radians().sin_cos();
+                        (x * cs - y * sn + 6.4, x * sn + y * cs - 6.0)
+                    })
+                    .collect();
+                vec![
+                    body(rrect(-8.4, -8.4, 4.8, 4.8, 1.2)),
+                    body(rrect(-8.4, 1.6, 4.8, 4.8, 1.2)),
+                    body(rrect(1.6, 1.6, 4.8, 4.8, 1.2)),
+                    body(tilted),
+                    line(&[(2.6, -6.0), (-1.0, -6.0)]),
+                    head((-2.0, -6.0), (-1.0, 0.0), 1.5),
+                ]
+            },
+        ),
+        icon(
+            "isolate",
+            Design,
+            &["isolate", "isolation mode", "focus", "local view"],
+            {
+                let mut parts = dashed(&ring(0.0, 0.0, 5.8), 8, 0.5);
+                parts.extend([
+                    fill(rrect(-2.0, -2.0, 4.0, 4.0, 1.0)),
+                    outline(ring(-7.8, -7.8, 1.4)),
+                    outline(rrect(6.2, -9.2, 2.8, 2.8, 0.8)),
+                    outline(soft(&[(7.6, 6.0), (9.2, 9.0), (6.0, 9.0)], 0.6, true)),
+                ]);
+                parts
+            },
+        ),
+        icon("section", Design, &["section", "area", "group frames"], {
+            let mut parts = dashed(&rrect(-9.0, -5.4, 18.0, 14.4, 3.0), 10, 0.5);
+            parts.push(line(&[(-9.0, -8.6), (-3.6, -8.6)]));
+            parts.push(outline(rrect(-4.0, -1.8, 8.0, 7.0, 1.6)));
+            parts
+        }),
+        icon(
+            "select-same",
+            Design,
+            &["select same", "select matching", "similar"],
+            {
+                let brackets = |cx: f32, cy: f32| -> Vec<Part> {
+                    let h = 4.0;
+                    let l = 1.6;
+                    vec![
+                        bend(
+                            &[(cx - h, cy - h + l), (cx - h, cy - h), (cx - h + l, cy - h)],
+                            0.5,
+                        ),
+                        bend(
+                            &[(cx + h - l, cy - h), (cx + h, cy - h), (cx + h, cy - h + l)],
+                            0.5,
+                        ),
+                        bend(
+                            &[(cx + h, cy + h - l), (cx + h, cy + h), (cx + h - l, cy + h)],
+                            0.5,
+                        ),
+                        bend(
+                            &[(cx - h + l, cy + h), (cx - h, cy + h), (cx - h, cy + h - l)],
+                            0.5,
+                        ),
+                    ]
+                };
+                let mut parts = vec![
+                    outline(ring(-4.8, -4.8, 2.2)),
+                    outline(ring(4.8, 4.8, 2.2)),
+                    outline(rrect(2.6, -7.0, 4.4, 4.4, 1.0)),
+                ];
+                parts.extend(brackets(-4.8, -4.8));
+                parts.extend(brackets(4.8, 4.8));
+                parts
+            },
+        ),
+        icon(
+            "blend-steps",
+            Design,
+            &["blend", "steps", "interpolate shapes"],
+            vec![
+                fill(ring(-7.0, 7.0, 2.2)),
+                outline(rrect(-4.0, 0.8, 3.2, 3.2, 1.3)),
+                outline(rrect(0.8, -4.0, 3.2, 3.2, 0.8)),
+                fill(rrect(5.0, -9.2, 4.4, 4.4, 0.6)),
+            ],
+        ),
+        icon(
+            "rasterize",
+            Design,
+            &["rasterize", "flatten to pixels", "bitmap"],
+            vec![
+                quad((-8.0, -3.6), (0.0, -11.6), (8.0, -3.6), 0.0, 1.0),
+                node(-8.0, -3.6),
+                node(8.0, -3.6),
+                line(&[(0.0, -2.6), (0.0, 0.4)]),
+                head((0.0, 1.4), (0.0, 1.0), 1.5),
+                bend(
+                    &[
+                        (-8.4, 8.8),
+                        (-8.4, 6.6),
+                        (-5.0, 6.6),
+                        (-5.0, 4.4),
+                        (5.0, 4.4),
+                        (5.0, 6.6),
+                        (8.4, 6.6),
+                        (8.4, 8.8),
+                    ],
+                    0.4,
+                ),
+            ],
+        ),
+        icon(
+            "image-trace",
+            Design,
+            &["trace", "vectorize", "auto trace"],
+            vec![
+                outline(rrect(-9.2, -8.2, 18.4, 16.4, 2.8)),
+                dot(4.4, -3.6, 1.7),
+                quad((-6.4, 4.6), (-1.2, -9.0), (4.0, 4.6), 0.0, 1.0),
+                node(-6.4, 4.6),
+                node(4.0, 4.6),
+            ],
         ),
     ]
 }

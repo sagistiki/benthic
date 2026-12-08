@@ -4,7 +4,7 @@ Each block of new icons as Sagi saw it on its sheet (`docs/icons/sheets/`): what
 and what was redrawn. A world is listed under "Worlds done" once all its blocks are approved;
 the tests then ask that every one of its catalogue rows is drawn.
 
-Worlds done:
+Worlds done: Design and vector
 
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
@@ -12,3 +12,5 @@ Worlds done:
 | Design 2 | 2026-12-08 | stroke-outline, stroke-weight, stroke-taper, stroke-dashed, stroke-inside, stroke-center, stroke-outside, cap-butt, cap-round, cap-square, join-miter, join-round, join-bevel, boolean-union, boolean-subtract, boolean-intersect, boolean-exclude, boolean-divide, flatten | stroke-taper (option 1: an S stroke thick in its middle), flatten (option 5: two layers pressed into one bar) | all 19 |
 | Design 3 | 2026-12-08 | align-left, align-right, align-center-h, align-center-v, distribute-v, auto-layout-v, auto-layout-h, auto-layout-wrap, auto-layout-grid, gap, padding, size-hug, size-fill, size-fixed, frame, slice, component, instance, component-set, group, ungroup | — | all 21 |
 | Design 4 | 2026-12-08 | mask, constraints, corner-radius, corners-independent, shape-rectangle, shape-ellipse, shape-triangle, shape-polygon, shape-star, shape-arrow, shape-line, shape-builder, direct-select, hand, skew, perspective, warp, reference-point | — | all 18 |
+| Design 5 | 2026-12-08 | guides, pixel-grid, column-grid, row-grid, dimension, angle, crosshair, arrange-front, arrange-forward, arrange-backward, arrange-back, shadow-drop, shadow-inner, blur-background, prototype, flow-start, smart-animate, overlay-open, scroll-overflow | — | all 19 |
+| Design 6 | 2026-12-08 | token, style, instance-detach, instance-swap, absolute-position, tidy-up, isolate, section, select-same, blend-steps, rasterize, image-trace | — | all 12 |
