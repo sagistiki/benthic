@@ -798,7 +798,7 @@ Merge rulings: one icon each for `contrast` (photo; the theme choice is `sun-moo
 | cart-plus | "Add to cart" | add to cart, buy | the kit's cart with a plus badge at its top right | cart |
 | card-plus | "Add payment method" in billing | add card, new payment method | the kit's card with a plus badge at its bottom right | card |
 | barcode | a product SKU field, "Scan barcode" | barcode, sku, product code, upc | six vertical bars, thin and wide | qr |
-| donate | "Support this project" or "Sponsor" in an open-source app | donate, sponsor, support, tip | an open hand, palm up, a heart floating above it | heart, gift |
+| donate | "Support this project" or "Sponsor" in an open-source app | donate, sponsor, support, tip | a donation box with a slot, a heart dropping into it | heart, gift |
 | subscription | the "Subscription" or "Plan" section in billing, renewal date | subscription, recurring, renew, plan | the kit's card with the kit's refresh arrow as a badge at its bottom right | card, calendar-repeat |
 | bank | a bank account or payout method | bank, payout, transfer, institution | a building with a triangle roof, four columns and a base | building |
 | calculator | the cost or price calculator, a math helper in a panel | calculator, cost, estimate, math | an upright rectangle with a display at top and a 3×3 key grid | — |

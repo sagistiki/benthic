@@ -278,31 +278,17 @@ pub(crate) fn icons() -> Vec<IconDef> {
             "donate",
             Commerce,
             &["donate", "sponsor", "support", "tip"],
-            // An open hand, palm up, its thumb raised, a heart floating above it.
+            // A donation box with a slot, a heart dropping into it.
             {
-                let mut parts = vec![body(soft(
-                    &[
-                        (-9.6, 2.8),
-                        (-5.0, 2.8),
-                        (-2.6, 0.8),
-                        (-1.0, 0.0),
-                        (0.0, 1.0),
-                        (-1.6, 3.4),
-                        (7.6, 3.4),
-                        (9.2, 4.9),
-                        (7.6, 6.4),
-                        (0.0, 6.4),
-                        (-3.0, 8.4),
-                        (-9.6, 8.4),
-                    ],
-                    0.7,
-                    true,
-                ))];
+                let mut parts = vec![
+                    body(rrect(-8.6, 0.6, 17.2, 8.4, 2.2)),
+                    cut(line(&[(-3.6, 3.6), (3.6, 3.6)])),
+                ];
                 parts.extend(placed(
                     vec![body(heart_pts(4.7, 4.25, -2.7, 8.6, 3.4, 1.3))],
-                    0.5,
-                    2.6,
-                    -5.9,
+                    0.55,
+                    0.0,
+                    -5.6,
                 ));
                 parts
             },
