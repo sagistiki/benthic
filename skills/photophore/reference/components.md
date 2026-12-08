@@ -118,6 +118,15 @@ Made from `photophore::catalogue()`; do not edit by hand.
 - **`Graph`**: A node graph (Band): nodes the app describes, as raised cards with their title on a band of their kind's colour and a row for each port; wires between ports of one kind; a canvas that pans and pinches. The graph asks for changes (moved, connect, disconnect, delete) and the app makes them.
   `let out = photophore::graph::Graph::new("patch").view(&mut graph_view).chosen(&mut graph_chosen).show(ui, &nodes, &wires);`
 
+## `photophore::glass`
+
+- **`Material`**: A living background: the Mesh gradient of the colour set with a fine grain, drifting slowly (on the GPU with glass installed, on the CPU without).
+  `Material::of_theme(ctx).paint(ui, ui.max_rect())`
+- **`TabBar`**: A floating bar of icon-and-name tabs in glass, its marker clear glass that stretches toward where it goes (Liquid); arrows move between tabs.
+  `TabBar::new("places", &mut tab).tab("image", "Albums").tab("map", "Places").show(ui)`
+- **`Lens`**: A disc of clear glass the user drags over what is beneath it (Clear); arrows move it, Shift ten.
+  `Lens::new(&mut at).name("Magnifier").show(ui)`
+
 ## `photophore::overlay`
 
 - **`Menu`**: A menu (Wash) under a button (`dropdown`) or at a right click (`context_menu`): icons, shortcuts, checks, submenus, red rows; keyboard and pointer.

@@ -2,6 +2,10 @@
 
 Photophore UI, an open design and motion kit for Rust on egui. Local only so far; nothing published.
 
+## Unreleased
+
+- `photophore::glass` (phase 5, feature `glass`, on by default): glass as a finish of floating surfaces (Regular), things opened from a control grow out of it in glass (Morph), `TabBar` (Liquid), `Lens` (Clear), `Material` (Mesh with Fine grain, all twelve colour sets). Rulings: `docs/rulings-phase-5.md`.
+
 ## 0.4.0 (2026-12-08): information, and the node graph
 
 Phase 4 from the looks Sagi picked in phase 1 (rows 34, 37, 39, 41, 42), and phase 6's node graph (row 43), built in a session of its own; every part reviewed by a fresh reader and its faults fixed with tests (`docs/rulings-phase-4.md`, `docs/rulings-phase-6.md`).

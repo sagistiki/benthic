@@ -3,7 +3,7 @@
 use photophore::catalogue::{catalogue, components_markdown};
 
 /// What the modules export that is not a piece of its own: parts, settings, helpers.
-const NOT_PIECES: [&str; 110] = [
+const NOT_PIECES: [&str; 116] = [
     // layout
     "Justify",
     "Align",
@@ -58,6 +58,13 @@ const NOT_PIECES: [&str; 110] = [
     "seed_of",
     "blob_rgba",
     "blob_svg",
+    // glass
+    "GlassLook",
+    "pane",
+    "pane_ex",
+    "Grain",
+    "TAB_BAR_HEIGHT",
+    "marker_of",
     // graph
     "Change",
     "Chosen",
@@ -188,6 +195,7 @@ fn every_component_is_in_the_catalogue() {
         "people",
         "data",
         "graph",
+        "glass",
         "overlay",
         "navigation",
         "window",
@@ -432,6 +440,17 @@ fn examples(ui: &mut egui::Ui, ctx: &egui::Context, response: egui::Response) {
                 .moved("+8%", Tone::Good)
                 .trend(&last_week),
         );
+    }
+    {
+        use photophore::glass::{Lens, Material, TabBar};
+        let mut tab = 0_usize;
+        let mut at = egui::pos2(100.0, 100.0);
+        Material::of_theme(ctx).paint(ui, ui.max_rect());
+        TabBar::new("places", &mut tab)
+            .tab("image", "Albums")
+            .tab("map", "Places")
+            .show(ui);
+        Lens::new(&mut at).name("Magnifier").show(ui);
     }
     {
         dropdown(
