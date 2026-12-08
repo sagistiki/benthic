@@ -67,6 +67,11 @@ function agentPrompt(code) {
   return `Set up Benthic, a design system for Rust on egui, in this project. Run: \`cargo install benthic-cli\` then \`benthic init --preset ${code}\`. The look: ${look}. Then read \`.claude/skills/benthic/SKILL.md\` and follow its rules for every screen; check screens with \`benthic-check\` as the skill says.`;
 }
 
+// A button that copies the agent prompt for a fixed look (the Get started page).
+document.querySelectorAll("[data-agent-prompt]").forEach((b) => {
+  b.addEventListener("click", () => copyText(b, agentPrompt(b.dataset.agentPrompt)));
+});
+
 const bar = document.querySelector("[data-command]");
 if (bar) {
   let code = "blue-night-soft-soft-snappy";

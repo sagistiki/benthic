@@ -1,4 +1,93 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Benthic</title><link rel="icon" href="/benthic/assets/brand/favicon-32.png"><link rel="stylesheet" href="/benthic/assets/site.css"></head>
-<body><nav class="nav"><a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a></nav>
-<main style="padding:80px 56px"><p style="color:var(--muted)">This page is being drawn. <!-- placeholder until its board is picked (plan Task 9) --></p></main></body></html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benthic · Get started</title>
+<meta name="description" content="Start a Rust app in your Benthic look, or bring Benthic into your project: one tool, one command.">
+<meta property="og:title" content="Benthic · Get started">
+<meta property="og:image" content="https://sagistiki.github.io/benthic/assets/brand/og.png">
+<link rel="icon" href="/benthic/assets/brand/favicon-32.png">
+<link rel="stylesheet" href="/benthic/assets/site.css">
+<style>
+  /* Get started, layout B, Two paths (Sagi, 8.12). */
+  .ico { display: inline-block; background: currentColor; -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat; flex: none; width: 20px; height: 20px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 10px 24px 64px; }
+  h1 { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; }
+  .lead { color: var(--muted); font-size: 17px; margin: 8px 0 26px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 22px; corner-shape: squircle; padding: 20px; }
+  .ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; corner-shape: squircle; background: rgba(169, 222, 249, 0.1); color: var(--sky); flex: none; }
+  .paths { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .path { padding: 26px; display: flex; flex-direction: column; gap: 12px; }
+  .path h2 { font-size: 22px; font-weight: 800; }
+  .path p { color: var(--muted); }
+  .code { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 10px; text-align: start; font: 14px ui-monospace, "SF Mono", Menlo, monospace; color: var(--mint); background: rgba(0, 0, 0, 0.38); padding: 13px 14px; border-radius: 13px; corner-shape: squircle; border: 1px solid var(--line); cursor: pointer; }
+  .code span:first-child { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code.rust { color: var(--text); }
+  .code .ico { width: 15px; height: 15px; color: var(--muted); }
+  .code:hover .ico, .code.copied .ico { color: var(--mint); }
+  .band { display: flex; align-items: center; gap: 18px; margin: 20px 0; padding: 22px; background: linear-gradient(120deg, rgba(142, 125, 190, 0.22), rgba(62, 125, 160, 0.22)); }
+  .band b { font-size: 18px; }
+  .band span { color: var(--muted); }
+  .band .btn { margin-left: auto; cursor: pointer; }
+  .refs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .ref { display: flex; flex-direction: column; gap: 6px; padding: 16px; color: var(--text); text-decoration: none; }
+  .ref:hover { background: var(--raised); }
+  .ref b { margin-top: 6px; }
+  .ref span { color: var(--muted); font-size: 13px; }
+  @media (max-width: 900px) {
+    .paths { grid-template-columns: 1fr; }
+    .band { flex-direction: column; align-items: flex-start; }
+    .band .btn { margin-left: 0; }
+    .refs { grid-template-columns: 1fr 1fr; }
+    .nav a:not(.gh):not(.brand) { display: none; }
+  }
+  @media (max-width: 520px) { h1 { font-size: 36px; } .path { padding: 20px; } }
+</style>
+</head>
+<body>
+<nav class="nav">
+  <a class="brand" href="/benthic/"><img src="/benthic/assets/brand/logo-mark.png" alt="">benthic</a>
+  <a href="/benthic/components/">Components</a><a href="/benthic/icons/">Icons</a><a href="/benthic/motion/">Motion</a><a href="/benthic/builder/">Builder</a><a href="/benthic/start/" aria-current="page">Docs</a>
+  <div class="grow"></div>
+  <a class="gh" href="https://github.com/sagistiki/benthic"><img src="/benthic/assets/icons/code.png" width="16" alt="">GitHub</a>
+</nav>
+<div class="wrap">
+  <h1>Get started</h1>
+  <p class="lead">Two ways in. Both take a minute.</p>
+
+  <div class="paths">
+    <section class="card path">
+      <div class="ic"><span class="ico" style="--i:url(/benthic/assets/icons/plus.png)"></span></div>
+      <h2>A new app</h2>
+      <p>An empty folder becomes an app in your look, with a first screen.</p>
+      <button class="code" data-copy="cargo install benthic-cli" aria-label="Copy"><span>$ cargo install benthic-cli</span><span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>
+      <button class="code" data-copy="benthic init --preset blue-night-soft-soft-snappy" aria-label="Copy"><span>$ benthic init --preset blue-night-soft-soft-snappy</span><span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>
+      <button class="code" data-copy="cargo run" aria-label="Copy"><span>$ cargo run</span><span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>
+    </section>
+    <section class="card path">
+      <div class="ic"><span class="ico" style="--i:url(/benthic/assets/icons/layers.png)"></span></div>
+      <h2>Your project</h2>
+      <p>Benthic joins it: the kit, a theme file, the skill. Nothing of yours is touched.</p>
+      <button class="code" data-copy="benthic init" aria-label="Copy"><span>$ benthic init</span><span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>
+      <button class="code rust" data-copy="mod theme;&#10;benthic::install(ctx, theme::preset().theme);" aria-label="Copy"><span>mod theme;
+benthic::install(ctx, theme::preset().theme);</span><span class="ico" style="--i:url(/benthic/assets/icons/copy.png)"></span></button>
+    </section>
+  </div>
+
+  <div class="card band">
+    <div class="ic"><span class="ico" style="--i:url(/benthic/assets/icons/sparkles.png)"></span></div>
+    <div><b>Or let your agent do it.</b><br><span>One prompt: the command, your look, and where the skill is.</span></div>
+    <button class="btn" data-agent-prompt="blue-night-soft-soft-snappy">Copy prompt for your agent</button>
+  </div>
+
+  <div class="refs">
+    <a class="card ref" href="/benthic/components/"><div class="ic"><span class="ico" style="--i:url(/benthic/assets/icons/layers.png)"></span></div><b>Components</b><span>Every piece and its line</span></a>
+    <a class="card ref" href="/benthic/icons/"><div class="ic"><span class="ico" style="--i:url(/benthic/assets/icons/star.png)"></span></div><b>Icons</b><span>All 1013 by their words</span></a>
+    <a class="card ref" href="https://github.com/sagistiki/benthic/blob/main/skills/benthic/reference/layout.md"><div class="ic"><span class="ico" style="--i:url(/benthic/assets/icons/grid.png)"></span></div><b>Layout</b><span>Rows, columns, the scale</span></a>
+    <a class="card ref" href="https://github.com/sagistiki/benthic/blob/main/skills/benthic/reference/check.md"><div class="ic"><span class="ico" style="--i:url(/benthic/assets/icons/check.png)"></span></div><b>The check</b><span>What a screen gets wrong</span></a>
+  </div>
+</div>
+<script src="/benthic/assets/site.js"></script>
+</body>
+</html>

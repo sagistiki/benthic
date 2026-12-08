@@ -94,8 +94,18 @@ fn json_str(s: &str) -> String {
 
 /// The queries the site's search is checked against (site/scripts/check-search.js).
 const CASES: [&str; 12] = [
-    "delete", "calendar", "cloud", "  Calendar ", "calend", "money back", "arrow", "play",
-    "zzqqxx", "", "rtl", "user",
+    "delete",
+    "calendar",
+    "cloud",
+    "  Calendar ",
+    "calend",
+    "money back",
+    "arrow",
+    "play",
+    "zzqqxx",
+    "",
+    "rtl",
+    "user",
 ];
 
 #[test]
@@ -121,8 +131,16 @@ fn write_the_site_index() {
         .iter()
         .map(|q| {
             let found: Vec<String> = found(q).iter().map(|n| json_str(n)).collect();
-            format!("{{\"query\":{},\"found\":[{}]}}", json_str(q), found.join(","))
+            format!(
+                "{{\"query\":{},\"found\":[{}]}}",
+                json_str(q),
+                found.join(",")
+            )
         })
         .collect();
-    std::fs::write(root.join("search-cases.json"), format!("[{}]", cases.join(","))).unwrap();
+    std::fs::write(
+        root.join("search-cases.json"),
+        format!("[{}]", cases.join(",")),
+    )
+    .unwrap();
 }
