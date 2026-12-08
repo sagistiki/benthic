@@ -25,14 +25,15 @@ const PAD: f32 = 20.0;
 const DAYS: [&str; 7] = ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"];
 const ACTIVITY: [f32; 7] = [46.0, 62.0, 52.0, 76.0, 94.0, 70.0, 40.0];
 const TASKS: [(&str, &str, bool); 8] = [
-    ("Write the release notes", "Mon", true),
+    // Short enough for the task column at the builder's size (`builder::SIZE`).
+    ("Release notes", "Mon", true),
     ("Design review", "Today", true),
-    ("Fix the sign-in page", "Today", false),
+    ("Fix sign-in", "Today", false),
     ("Ship version 2", "Fri", false),
-    ("Plan the next quarter", "Mar 3", false),
-    ("Update the icons", "Mar 5", false),
-    ("Invite the beta group", "Mar 8", false),
-    ("Clean up the docs", "Mar 10", false),
+    ("Plan the quarter", "Mar 3", false),
+    ("Update icons", "Mar 5", false),
+    ("Invite the beta", "Mar 8", false),
+    ("Clean up docs", "Mar 10", false),
 ];
 const TEAM: [(&str, f32); 6] = [
     ("Ana", 0.62),

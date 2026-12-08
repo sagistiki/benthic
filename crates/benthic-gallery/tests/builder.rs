@@ -50,3 +50,15 @@ fn the_builder_looks_like_this() {
     let mut h = builder();
     h.snapshot("builder_night");
 }
+
+#[test]
+fn a_small_canvas_shows_the_builder_whole_and_smaller() {
+    use benthic_gallery::builder::{SIZE, fit_zoom};
+    assert_eq!(fit_zoom(SIZE), 1.0);
+    assert_eq!(fit_zoom(vec2(2400.0, 1400.0)), 1.0);
+    // A laptop window about 860 high leaves the canvas about 684: the height decides.
+    assert!((fit_zoom(vec2(1470.0, 684.0)) - 684.0 / 860.0).abs() < 1e-4);
+    // Narrow: the width decides.
+    assert!((fit_zoom(vec2(1000.0, 900.0)) - 1000.0 / 1360.0).abs() < 1e-4);
+    assert_eq!(fit_zoom(vec2(300.0, 200.0)), 0.5);
+}

@@ -12,9 +12,19 @@ use benthic::surface::{Role, surface};
 use benthic::text::{Text, TextStyle};
 use benthic::theme::{Direction, Finish, Mode};
 use benthic::widgets::{Segmented, SegmentedLook, Swatches, Toggle};
-use eframe::egui::{Align, Color32, Layout, Rect, Ui, UiBuilder, pos2, vec2};
+use eframe::egui::{Align, Color32, Layout, Rect, Ui, UiBuilder, Vec2, pos2, vec2};
 
 use crate::bento::studio_bento;
+
+/// The size the builder is laid out at. A smaller canvas shows it whole, scaled down
+/// (`fit_zoom`), rather than squeezing the bento's cards until their content is cut.
+pub const SIZE: Vec2 = vec2(1360.0, 860.0);
+
+/// The zoom that fits the builder in a canvas of `native` points (at zoom 1): 1 when it fits,
+/// smaller when the canvas is narrower or shorter than `SIZE`, never under a half.
+pub fn fit_zoom(native: Vec2) -> f32 {
+    (native.x / SIZE.x).min(native.y / SIZE.y).clamp(0.5, 1.0)
+}
 
 const PANEL: f32 = 330.0;
 const GAP: f32 = 28.0;

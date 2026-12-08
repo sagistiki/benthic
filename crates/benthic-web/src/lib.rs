@@ -41,6 +41,13 @@ impl eframe::App for App {
                 }
             }
         }
+        // Lay the builder out at its own size and scale it to the canvas, so a short window shows
+        // the whole screen smaller instead of cards cut at their bottom.
+        let zoom = ui.ctx().zoom_factor();
+        let fit = benthic_gallery::builder::fit_zoom(ui.ctx().content_rect().size() * zoom);
+        if (fit - zoom).abs() > 0.005 {
+            ui.ctx().set_zoom_factor(fit);
+        }
         let time = ui.input(|i| i.time);
         self.builder.ui(ui, time);
         if let Ok(mut code) = CODE.lock() {
