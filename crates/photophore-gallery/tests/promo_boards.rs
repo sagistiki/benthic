@@ -47,9 +47,11 @@ fn frame(name: &str, theme: Theme, app: impl Fn(&mut Ui) + 'static) {
             glass::install(ui.ctx(), &for_install);
             photophore::install(ui.ctx(), theme);
             let full = ui.ctx().content_rect();
-            ui.painter()
-                .with_clip_rect(full)
-                .rect_filled(full, 0.0, photophore::look(ui).tokens.bg);
+            ui.painter().with_clip_rect(full).rect_filled(
+                full,
+                0.0,
+                photophore::look(ui).tokens.bg,
+            );
             app(ui);
         });
     harness.run_steps(6);
@@ -122,7 +124,14 @@ fn a_cold_blue_neon() {
             .add(ToolButton::new("ruler", "Measure"))
             .show(ui, bar);
         // The word.
-        words(ui, pos2(150.0, 470.0), Align2::LEFT_CENTER, "Soft.", 260.0, t.text);
+        words(
+            ui,
+            pos2(150.0, 470.0),
+            Align2::LEFT_CENTER,
+            "Soft.",
+            260.0,
+            t.text,
+        );
         quiet(
             ui,
             pos2(160.0, 640.0),
@@ -152,7 +161,11 @@ fn a_cold_blue_neon() {
             );
             ui.add(Toggle::new(&mut on).label("Sync to the music"));
             ui.add(Toggle::new(&mut off).label("Strobe"));
-            ui.add(Slider::new(&mut level, 0.0..=1.0).length(488.0).label("Intensity"));
+            ui.add(
+                Slider::new(&mut level, 0.0..=1.0)
+                    .length(488.0)
+                    .label("Intensity"),
+            );
             ui.add(
                 Segmented::new(&mut fill)
                     .width(488.0)
@@ -222,111 +235,182 @@ fn b_the_wall() {
             .collect();
         type Card = (&'static str, Box<dyn Fn(&mut Ui)>);
         let cards: Vec<Card> = vec![
-            ("Toggle", Box::new(|ui: &mut Ui| {
-                let (mut a, mut b) = (true, false);
-                ui.add(Toggle::new(&mut a).label("Wi-Fi"));
-                ui.add(Toggle::new(&mut b).label("Bluetooth"));
-            })),
-            ("Slider", Box::new(|ui: &mut Ui| {
-                let mut v = 0.62_f32;
-                ui.add(Slider::new(&mut v, 0.0..=1.0).length(250.0).label("Level"));
-            })),
-            ("Segmented", Box::new(|ui: &mut Ui| {
-                let mut v = 1_u8;
-                ui.add(Segmented::new(&mut v).width(250.0).item(0, "List").item(1, "Grid").item(2, "Board"));
-            })),
-            ("Buttons", Box::new(|ui: &mut Ui| {
-                ui.add(Button::new("Save").icon("check"));
-                ui.add(Button::secondary("Cancel"));
-            })),
-            ("Badges", Box::new(|ui: &mut Ui| {
-                ui.horizontal(|ui| {
-                    ui.add(Badge::new("Live").tone(Tone::Good));
-                    ui.add(Badge::new("Draft"));
-                    ui.add(Badge::new("Beta").tone(Tone::Accent));
-                });
-                ui.horizontal(|ui| {
-                    let _ = Chip::new("Techno").removable(true).show(ui);
-                    let _ = Chip::new("House").show(ui);
-                });
-            })),
-            ("Checkbox & radio", Box::new(|ui: &mut Ui| {
-                let (mut a, mut v) = (true, 1_u8);
-                ui.add(Checkbox::new(&mut a).label("Remember me"));
-                ui.add(Radio::new(&mut v, 1, "Grid"));
-                ui.add(Radio::new(&mut v, 2, "List"));
-            })),
-            ("Bar chart", Box::new(|ui: &mut Ui| {
-                ui.add(
-                    BarChart::new(&[10.0, 14.0, 12.0, 18.0, 23.0, 16.0, 9.0])
-                        .labels(&["M", "T", "W", "T", "F", "S", "S"])
-                        .card(false),
-                );
-            })),
-            ("Swatches", Box::new(move |ui: &mut Ui| {
-                let mut c = 0_usize;
-                ui.add(Swatches::new(&mut c, &palette[..6]));
-                let mut colour = rgb(0x3e7da0);
-                let _ = HexField::new(&mut colour).show(ui);
-            })),
-            ("Avatars", Box::new(move |ui: &mut Ui| {
-                ui.add(AvatarGroup::new(&team).most(4));
-                ui.add(Avatar::blob_of("Noa Levi").size(56.0));
-            })),
-            ("Progress", Box::new(|ui: &mut Ui| {
-                ui.add(Progress::fill(0.62).label("Uploading").detail("62%"));
-                ui.add(Loader::new().size(22.0));
-            })),
-            ("Search", Box::new(|ui: &mut Ui| {
-                let mut q = String::from("Friday");
-                ui.add(SearchField::new(&mut q).hint("Search"));
-                let mut x = 248.0;
-                ui.add(NumberField::new(&mut x).label("X"));
-            })),
-            ("Number tile", Box::new(|ui: &mut Ui| {
-                ui.add(
-                    Stat::new("Plays", "12,480")
-                        .moved("+8%", Tone::Good)
-                        .trend(&[30.0, 42.0, 38.0, 55.0, 50.0, 72.0, 86.0])
-                        .card(false),
-                );
-            })),
-            ("Icons", Box::new(|ui: &mut Ui| {
-                let look = photophore::look(ui);
-                let names: Vec<&str> = photophore::icon::names().take(24).collect();
-                let r = ui.max_rect();
-                for (i, n) in names.iter().enumerate() {
-                    let c = pos2(r.left() + 14.0 + (i % 8) as f32 * 32.0, r.top() + 14.0 + (i / 8) as f32 * 34.0);
-                    Icon::new(n).paint(ui, Rect::from_center_size(c, Vec2::splat(20.0)), look.tokens.text);
-                }
-            })),
-            ("Line chart", Box::new(|ui: &mut Ui| {
-                ui.add(
-                    LineChart::new()
-                        .series("Shows", &[20.0, 28.0, 24.0, 40.0, 46.0, 42.0, 60.0, 56.0, 70.0])
-                        .series("Lights", &[50.0, 44.0, 52.0, 48.0, 36.0, 42.0, 30.0, 38.0, 34.0])
-                        .card(false),
-                );
-            })),
-            ("Breadcrumbs", Box::new(|ui: &mut Ui| {
-                let _ = Breadcrumbs::new(&["Shows", "Friday night", "Cue 12"]).show(ui);
-                ui.add(Button::new("Publish"));
-            })),
-            ("Table", Box::new(|ui: &mut Ui| {
-                let mut chosen = vec![1];
-                Table::new("wall-table", 3)
-                    .column(TableColumn::text("Show").grow())
-                    .column(TableColumn::number("BPM").width(50.0))
-                    .chosen(&mut chosen)
-                    .show(ui, |cell| {
-                        let rows = [("Sunrise", "122"), ("Warehouse", "132"), ("Open air", "130")];
-                        if cell.column == 0 {
-                            cell.text(rows[cell.row].0)
-                        } else {
-                            cell.number(rows[cell.row].1)
-                        }
+            (
+                "Toggle",
+                Box::new(|ui: &mut Ui| {
+                    let (mut a, mut b) = (true, false);
+                    ui.add(Toggle::new(&mut a).label("Wi-Fi"));
+                    ui.add(Toggle::new(&mut b).label("Bluetooth"));
+                }),
+            ),
+            (
+                "Slider",
+                Box::new(|ui: &mut Ui| {
+                    let mut v = 0.62_f32;
+                    ui.add(Slider::new(&mut v, 0.0..=1.0).length(250.0).label("Level"));
+                }),
+            ),
+            (
+                "Segmented",
+                Box::new(|ui: &mut Ui| {
+                    let mut v = 1_u8;
+                    ui.add(
+                        Segmented::new(&mut v)
+                            .width(250.0)
+                            .item(0, "List")
+                            .item(1, "Grid")
+                            .item(2, "Board"),
+                    );
+                }),
+            ),
+            (
+                "Buttons",
+                Box::new(|ui: &mut Ui| {
+                    ui.add(Button::new("Save").icon("check"));
+                    ui.add(Button::secondary("Cancel"));
+                }),
+            ),
+            (
+                "Badges",
+                Box::new(|ui: &mut Ui| {
+                    ui.horizontal(|ui| {
+                        ui.add(Badge::new("Live").tone(Tone::Good));
+                        ui.add(Badge::new("Draft"));
+                        ui.add(Badge::new("Beta").tone(Tone::Accent));
                     });
-            })),
+                    ui.horizontal(|ui| {
+                        let _ = Chip::new("Techno").removable(true).show(ui);
+                        let _ = Chip::new("House").show(ui);
+                    });
+                }),
+            ),
+            (
+                "Checkbox & radio",
+                Box::new(|ui: &mut Ui| {
+                    let (mut a, mut v) = (true, 1_u8);
+                    ui.add(Checkbox::new(&mut a).label("Remember me"));
+                    ui.add(Radio::new(&mut v, 1, "Grid"));
+                    ui.add(Radio::new(&mut v, 2, "List"));
+                }),
+            ),
+            (
+                "Bar chart",
+                Box::new(|ui: &mut Ui| {
+                    ui.add(
+                        BarChart::new(&[10.0, 14.0, 12.0, 18.0, 23.0, 16.0, 9.0])
+                            .labels(&["M", "T", "W", "T", "F", "S", "S"])
+                            .card(false),
+                    );
+                }),
+            ),
+            (
+                "Swatches",
+                Box::new(move |ui: &mut Ui| {
+                    let mut c = 0_usize;
+                    ui.add(Swatches::new(&mut c, &palette[..6]));
+                    let mut colour = rgb(0x3e7da0);
+                    let _ = HexField::new(&mut colour).show(ui);
+                }),
+            ),
+            (
+                "Avatars",
+                Box::new(move |ui: &mut Ui| {
+                    ui.add(AvatarGroup::new(&team).most(4));
+                    ui.add(Avatar::blob_of("Noa Levi").size(56.0));
+                }),
+            ),
+            (
+                "Progress",
+                Box::new(|ui: &mut Ui| {
+                    ui.add(Progress::fill(0.62).label("Uploading").detail("62%"));
+                    ui.add(Loader::new().size(22.0));
+                }),
+            ),
+            (
+                "Search",
+                Box::new(|ui: &mut Ui| {
+                    let mut q = String::from("Friday");
+                    ui.add(SearchField::new(&mut q).hint("Search"));
+                    let mut x = 248.0;
+                    ui.add(NumberField::new(&mut x).label("X"));
+                }),
+            ),
+            (
+                "Number tile",
+                Box::new(|ui: &mut Ui| {
+                    ui.add(
+                        Stat::new("Plays", "12,480")
+                            .moved("+8%", Tone::Good)
+                            .trend(&[30.0, 42.0, 38.0, 55.0, 50.0, 72.0, 86.0])
+                            .card(false),
+                    );
+                }),
+            ),
+            (
+                "Icons",
+                Box::new(|ui: &mut Ui| {
+                    let look = photophore::look(ui);
+                    let names: Vec<&str> = photophore::icon::names().take(24).collect();
+                    let r = ui.max_rect();
+                    for (i, n) in names.iter().enumerate() {
+                        let c = pos2(
+                            r.left() + 14.0 + (i % 8) as f32 * 32.0,
+                            r.top() + 14.0 + (i / 8) as f32 * 34.0,
+                        );
+                        Icon::new(n).paint(
+                            ui,
+                            Rect::from_center_size(c, Vec2::splat(20.0)),
+                            look.tokens.text,
+                        );
+                    }
+                }),
+            ),
+            (
+                "Line chart",
+                Box::new(|ui: &mut Ui| {
+                    ui.add(
+                        LineChart::new()
+                            .series(
+                                "Shows",
+                                &[20.0, 28.0, 24.0, 40.0, 46.0, 42.0, 60.0, 56.0, 70.0],
+                            )
+                            .series(
+                                "Lights",
+                                &[50.0, 44.0, 52.0, 48.0, 36.0, 42.0, 30.0, 38.0, 34.0],
+                            )
+                            .card(false),
+                    );
+                }),
+            ),
+            (
+                "Breadcrumbs",
+                Box::new(|ui: &mut Ui| {
+                    let _ = Breadcrumbs::new(&["Shows", "Friday night", "Cue 12"]).show(ui);
+                    ui.add(Button::new("Publish"));
+                }),
+            ),
+            (
+                "Table",
+                Box::new(|ui: &mut Ui| {
+                    let mut chosen = vec![1];
+                    Table::new("wall-table", 3)
+                        .column(TableColumn::text("Show").grow())
+                        .column(TableColumn::number("BPM").width(50.0))
+                        .chosen(&mut chosen)
+                        .show(ui, |cell| {
+                            let rows = [
+                                ("Sunrise", "122"),
+                                ("Warehouse", "132"),
+                                ("Open air", "130"),
+                            ];
+                            if cell.column == 0 {
+                                cell.text(rows[cell.row].0)
+                            } else {
+                                cell.number(rows[cell.row].1)
+                            }
+                        });
+                }),
+            ),
         ];
         let (cols, rows) = (7, 5);
         let mut k = 0;
@@ -350,7 +434,14 @@ fn c_glass_stage() {
         let t = look.tokens;
         let full = Rect::from_min_size(pos2(0.0, 0.0), vec2(W, H));
         Material::of_theme(ui.ctx()).still().paint(ui, full);
-        words(ui, pos2(W / 2.0, 330.0), Align2::CENTER_CENTER, "Glass.", 220.0, t.text);
+        words(
+            ui,
+            pos2(W / 2.0, 330.0),
+            Align2::CENTER_CENTER,
+            "Glass.",
+            220.0,
+            t.text,
+        );
         quiet(
             ui,
             pos2(W / 2.0, 470.0),
@@ -363,14 +454,22 @@ fn c_glass_stage() {
         let far = Rect::from_min_size(pos2(170.0, 140.0), vec2(300.0, 180.0));
         floating(ui, &look, far, 24.0, Role::Surface, 0.4);
         place(ui, far.shrink(24.0), 12.0, |ui| {
-            ui.add(Stat::new("Plays", "12,480").moved("+8%", Tone::Good).card(false));
+            ui.add(
+                Stat::new("Plays", "12,480")
+                    .moved("+8%", Tone::Good)
+                    .card(false),
+            );
         });
         let mid = Rect::from_min_size(pos2(1420.0, 170.0), vec2(360.0, 230.0));
         floating(ui, &look, mid, 26.0, Role::Surface, 0.5);
         place(ui, mid.shrink(28.0), 18.0, |ui| {
             let (mut on, mut level) = (true, 0.4_f32);
             ui.add(Toggle::new(&mut on).label("Sync to the music"));
-            ui.add(Slider::new(&mut level, 0.0..=1.0).length(300.0).label("Intensity"));
+            ui.add(
+                Slider::new(&mut level, 0.0..=1.0)
+                    .length(300.0)
+                    .label("Intensity"),
+            );
         });
         let near = Rect::from_min_size(pos2(260.0, 590.0), vec2(620.0, 300.0));
         floating(ui, &look, near, 30.0, Role::Surface, 0.7);
@@ -388,7 +487,13 @@ fn c_glass_stage() {
             let mut v = 2_u8;
             let mut c = 4_usize;
             let palette: Vec<Color32> = PALETTE.iter().map(|c| rgb(*c)).collect();
-            ui.add(Segmented::new(&mut v).width(440.0).item(0, "Mesh").item(1, "Linear").item(2, "Aurora"));
+            ui.add(
+                Segmented::new(&mut v)
+                    .width(440.0)
+                    .item(0, "Mesh")
+                    .item(1, "Linear")
+                    .item(2, "Aurora"),
+            );
             ui.add(Swatches::new(&mut c, &palette));
         });
         // The tab bar and the lens.
@@ -412,58 +517,80 @@ fn c_glass_stage() {
 #[test]
 #[ignore]
 fn d_terminal_to_ui() {
-    frame("D_terminal_to_ui", night(Scheme::BLUE).floating_finish(Finish::Soft), |ui| {
-        let look = photophore::look(ui);
-        let t = look.tokens;
-        let code = Rect::from_min_size(pos2(120.0, 200.0), vec2(820.0, 560.0));
-        surface(ui, &look, code, 28.0, Role::Well, 0.0);
-        let mono = |size| FontId::new(size, FontFamily::Monospace);
-        let p = ui.painter();
-        let lines: [(&str, Color32); 9] = [
-            ("$ cargo add photophore", t.text),
-            ("", t.text),
-            ("use photophore::widgets::*;", t.muted),
-            ("", t.text),
-            ("ui.add(Toggle::new(&mut on)", t.text),
-            ("    .label(\"Sync to the music\"));", rgb(0x60d394)),
-            ("ui.add(Slider::new(&mut level, 0.0..=1.0));", t.text),
-            ("ui.add(Button::new(\"Publish\")", t.text),
-            ("    .icon(\"check\"));", rgb(0x60d394)),
-        ];
-        for (i, (l, c)) in lines.iter().enumerate() {
-            p.text(
-                pos2(code.left() + 48.0, code.top() + 60.0 + i as f32 * 52.0),
+    frame(
+        "D_terminal_to_ui",
+        night(Scheme::BLUE).floating_finish(Finish::Soft),
+        |ui| {
+            let look = photophore::look(ui);
+            let t = look.tokens;
+            let code = Rect::from_min_size(pos2(120.0, 200.0), vec2(820.0, 560.0));
+            surface(ui, &look, code, 28.0, Role::Well, 0.0);
+            let mono = |size| FontId::new(size, FontFamily::Monospace);
+            let p = ui.painter();
+            let lines: [(&str, Color32); 9] = [
+                ("$ cargo add photophore", t.text),
+                ("", t.text),
+                ("use photophore::widgets::*;", t.muted),
+                ("", t.text),
+                ("ui.add(Toggle::new(&mut on)", t.text),
+                ("    .label(\"Sync to the music\"));", rgb(0x60d394)),
+                ("ui.add(Slider::new(&mut level, 0.0..=1.0));", t.text),
+                ("ui.add(Button::new(\"Publish\")", t.text),
+                ("    .icon(\"check\"));", rgb(0x60d394)),
+            ];
+            for (i, (l, c)) in lines.iter().enumerate() {
+                p.text(
+                    pos2(code.left() + 48.0, code.top() + 60.0 + i as f32 * 52.0),
+                    Align2::LEFT_CENTER,
+                    *l,
+                    mono(26.0),
+                    *c,
+                );
+            }
+            words(
+                ui,
+                pos2(code.left(), 120.0),
                 Align2::LEFT_CENTER,
-                *l,
-                mono(26.0),
-                *c,
+                "Three lines.",
+                64.0,
+                t.text,
             );
-        }
-        words(ui, pos2(code.left(), 120.0), Align2::LEFT_CENTER, "Three lines.", 64.0, t.text);
-        // The arrow, and what the code draws.
-        Icon::new("arrow-right").paint(
-            ui,
-            Rect::from_center_size(pos2(1020.0, 480.0), Vec2::splat(56.0)),
-            t.accent,
-        );
-        let card = Rect::from_min_size(pos2(1110.0, 300.0), vec2(680.0, 360.0));
-        surface(ui, &look, card, 30.0, Role::Raised, 0.5);
-        words(ui, pos2(card.left(), 120.0), Align2::LEFT_CENTER, "Real UI.", 64.0, t.accent);
-        place(ui, card.shrink(48.0), 34.0, |ui| {
-            let (mut on, mut level) = (true, 0.62_f32);
-            ui.add(Toggle::new(&mut on).label("Sync to the music"));
-            ui.add(Slider::new(&mut level, 0.0..=1.0).length(584.0).label("Level"));
-            ui.add(Button::new("Publish").icon("check"));
-        });
-        quiet(
-            ui,
-            pos2(W / 2.0, 940.0),
-            Align2::CENTER_CENTER,
-            "Every look, every state — already done.",
-            30.0,
-            t.muted,
-        );
-    });
+            // The arrow, and what the code draws.
+            Icon::new("arrow-right").paint(
+                ui,
+                Rect::from_center_size(pos2(1020.0, 480.0), Vec2::splat(56.0)),
+                t.accent,
+            );
+            let card = Rect::from_min_size(pos2(1110.0, 300.0), vec2(680.0, 360.0));
+            surface(ui, &look, card, 30.0, Role::Raised, 0.5);
+            words(
+                ui,
+                pos2(card.left(), 120.0),
+                Align2::LEFT_CENTER,
+                "Real UI.",
+                64.0,
+                t.accent,
+            );
+            place(ui, card.shrink(48.0), 34.0, |ui| {
+                let (mut on, mut level) = (true, 0.62_f32);
+                ui.add(Toggle::new(&mut on).label("Sync to the music"));
+                ui.add(
+                    Slider::new(&mut level, 0.0..=1.0)
+                        .length(584.0)
+                        .label("Level"),
+                );
+                ui.add(Button::new("Publish").icon("check"));
+            });
+            quiet(
+                ui,
+                pos2(W / 2.0, 940.0),
+                Align2::CENTER_CENTER,
+                "Every look, every state — already done.",
+                30.0,
+                t.muted,
+            );
+        },
+    );
 }
 
 /// The signature: the whole interface turning from night to day on one beat (split here).
@@ -477,12 +604,23 @@ fn e_the_flip() {
         Material::of_theme(ui.ctx()).still().paint(ui, full);
         let card = Rect::from_center_size(pos2(W / 2.0, H / 2.0 + 40.0), vec2(760.0, 470.0));
         floating(ui, &look, card, 30.0, Role::Surface, 0.6);
-        words(ui, pos2(W / 2.0, 150.0), Align2::CENTER_CENTER, "Night. Day.", 96.0, t.text);
+        words(
+            ui,
+            pos2(W / 2.0, 150.0),
+            Align2::CENTER_CENTER,
+            "Night. Day.",
+            96.0,
+            t.text,
+        );
         place(ui, card.shrink(48.0), 24.0, |ui| {
             let (mut on, mut off, mut level, mut fill) = (true, false, 0.62_f32, 1_u8);
             ui.add(Toggle::new(&mut on).label("Sync to the music"));
             ui.add(Toggle::new(&mut off).label("Strobe"));
-            ui.add(Slider::new(&mut level, 0.0..=1.0).length(664.0).label("Intensity"));
+            ui.add(
+                Slider::new(&mut level, 0.0..=1.0)
+                    .length(664.0)
+                    .label("Intensity"),
+            );
             ui.add(
                 Segmented::new(&mut fill)
                     .width(664.0)
