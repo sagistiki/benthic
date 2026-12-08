@@ -4,6 +4,7 @@
 //! arrive in plans 1c and 1d and replace them then. The Text page shows Benthic's text.
 
 pub mod bento;
+pub mod builder;
 
 use benthic::icon::Group;
 use benthic::layout::{Align, Column, Egui, Item, Piece, Reorder, Row, Space, Spacer, Stack};
