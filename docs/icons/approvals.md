@@ -9,3 +9,4 @@ Worlds done:
 | Block | Date | Icons | Redrawn | Approved |
 |---|---|---|---|---|
 | Design 1 | 2026-12-08 | pen-tool, pen-add, pen-remove, pen-curvature, node-convert, node-corner, node-smooth, node-mirror, path-join, path-break, path-close, path-reverse, path-simplify, path-offset | — | all 14 |
+| Design 2 | 2026-12-08 | stroke-outline, stroke-weight, stroke-taper, stroke-dashed, stroke-inside, stroke-center, stroke-outside, cap-butt, cap-round, cap-square, join-miter, join-round, join-bevel, boolean-union, boolean-subtract, boolean-intersect, boolean-exclude, boolean-divide, flatten | stroke-taper (option 1: an S stroke thick in its middle), flatten (option 5: two layers pressed into one bar) | all 19 |

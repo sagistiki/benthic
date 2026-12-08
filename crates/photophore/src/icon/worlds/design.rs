@@ -3,7 +3,7 @@
 use super::icon;
 use crate::icon::Group::Design;
 use crate::icon::geometry::{
-    arc, bend, body, cut, dot, line, outline, placed, ring, rrect, soft, turned,
+    arc, bend, body, cut, dot, fill, line, outline, placed, ring, rrect, soft, turned,
 };
 use crate::icon::{IconDef, Kind, Part};
 
@@ -92,6 +92,107 @@ fn pen(k: f32, dx: f32, dy: f32) -> Vec<Part> {
         .map(|p| turned(p, 45.0))
         .collect();
     placed(turned_nib, k, dx, dy)
+}
+
+/// A closed shape of the colour behind the icon (`Kind::Clear`): a hole in what is under it.
+fn clear(points: Vec<(f32, f32)>) -> Part {
+    Part {
+        points,
+        closed: true,
+        kind: Kind::Clear,
+    }
+}
+
+/// `n` points evenly along a closed path.
+fn along(points: &[(f32, f32)], n: usize) -> Vec<(f32, f32)> {
+    let m = points.len();
+    let seg = |i: usize| {
+        let (a, b) = (points[i], points[(i + 1) % m]);
+        (b.0 - a.0).hypot(b.1 - a.1)
+    };
+    let total: f32 = (0..m).map(seg).sum();
+    let mut out = Vec::new();
+    let (mut i, mut walked) = (0, 0.0);
+    for k in 0..n {
+        let want = total * k as f32 / n as f32;
+        while walked + seg(i) < want {
+            walked += seg(i);
+            i = (i + 1) % m;
+        }
+        let (a, b) = (points[i], points[(i + 1) % m]);
+        let t = (want - walked) / seg(i).max(1e-6);
+        out.push((a.0 + (b.0 - a.0) * t, a.1 + (b.1 - a.1) * t));
+    }
+    out
+}
+
+/// A closed path drawn as dashes: `n` dashes, each `share` of its stretch.
+fn dashed(points: &[(f32, f32)], n: usize, share: f32) -> Vec<Part> {
+    let marks = along(points, n * 8);
+    (0..n)
+        .map(|k| {
+            let from = k * 8;
+            let to = from + ((8.0 * share).round() as usize).max(1);
+            line(&marks[from..=to.min(marks.len() - 1)])
+        })
+        .collect()
+}
+
+/// A path drawn as dots: ink dots (`hole` false) or holes in what is under them (`hole` true).
+fn dotted(points: &[(f32, f32)], n: usize, r: f32, hole: bool) -> Vec<Part> {
+    along(points, n)
+        .into_iter()
+        .map(|(x, y)| {
+            if hole {
+                clear(ring(x, y, r))
+            } else {
+                dot(x, y, r)
+            }
+        })
+        .collect()
+}
+
+/// Two overlapping squares, the first top-left and the second bottom-right; the corners all
+/// eased as the family's squares are.
+const SQ: f32 = 11.6;
+const A0: f32 = -8.6;
+const B0: f32 = -3.0;
+fn square_a() -> Vec<(f32, f32)> {
+    rrect(A0, A0, SQ, SQ, 2.2)
+}
+fn square_b() -> Vec<(f32, f32)> {
+    rrect(B0, B0, SQ, SQ, 2.2)
+}
+/// The first square less the overlap: an L, its cut edges `g` back from the overlap.
+fn l_of_a(g: f32) -> Vec<(f32, f32)> {
+    let (e, o) = (A0 + SQ, B0 - g);
+    soft(
+        &[(A0, A0), (e, A0), (e, o), (o, o), (o, e), (A0, e)],
+        1.6,
+        true,
+    )
+}
+/// The second square less the overlap.
+fn l_of_b(g: f32) -> Vec<(f32, f32)> {
+    let (f, e) = (B0 + SQ, A0 + SQ + g);
+    soft(
+        &[(f, f), (B0, f), (B0, e), (e, e), (e, B0), (f, B0)],
+        1.6,
+        true,
+    )
+}
+/// The overlap, `g` in from its edges.
+fn overlap(g: f32) -> Vec<(f32, f32)> {
+    let side = A0 + SQ - B0 - 2.0 * g;
+    rrect(B0 + g, B0 + g, side, side, 1.0)
+}
+
+/// A thick L-corner (a stroke's join), its outer corner as given.
+fn join_l(outer: &[(f32, f32)]) -> Part {
+    let mut pts = vec![(-3.6, 9.0), (-8.4, 9.0)];
+    pts.extend_from_slice(outer);
+    pts.extend([(9.0, -8.4), (9.0, -3.6), (-3.6, -3.6)]);
+    fill(soft(&pts, 0.45, true))
 }
 
 pub(crate) fn icons() -> Vec<IconDef> {
@@ -274,6 +375,240 @@ pub(crate) fn icons() -> Vec<IconDef> {
                 outline(rrect(-4.2, -4.2, 6.6, 6.6, 1.8)),
                 line(&[(3.6, 3.6), (6.2, 6.2)]),
                 head((6.4, 6.4), (0.7071, 0.7071), 2.2),
+            ],
+        ),
+        // ---- strokes
+        icon(
+            "stroke-outline",
+            Design,
+            &["outline stroke", "expand", "convert stroke"],
+            {
+                // A band along an arc, its two ends round; the path's nodes at the ends.
+                let (cy, outer, inner) = (5.2, 9.6, 4.8);
+                let mut pts = arc(0.0, cy, outer, 192.0, 348.0);
+                pts.extend(arc(0.0, cy, inner, 348.0, 192.0));
+                let end = |deg: f32| {
+                    let a = deg.to_radians();
+                    (7.2 * a.cos(), cy + 7.2 * a.sin())
+                };
+                let (l, r) = (end(192.0), end(348.0));
+                vec![body(soft(&pts, 1.8, true)), node(l.0, l.1), node(r.0, r.1)]
+            },
+        ),
+        icon(
+            "stroke-weight",
+            Design,
+            &["stroke width", "thickness", "line weight"],
+            vec![
+                line(&[(-8.4, -6.8), (8.4, -6.8)]),
+                fill(rrect(-8.4, -2.4, 16.8, 2.6, 1.3)),
+                fill(rrect(-8.4, 3.8, 16.8, 4.6, 2.3)),
+            ],
+        ),
+        icon(
+            "stroke-taper",
+            Design,
+            &["width tool", "taper", "profile", "variable width"],
+            {
+                // A stroke along an S, thick in its middle.
+                let centre = |t: f32| {
+                    (
+                        -9.0 + 18.0 * t,
+                        -3.6 * (2.0 * std::f32::consts::PI * t).sin(),
+                    )
+                };
+                let width = |t: f32| 0.9 + 3.0 * (std::f32::consts::PI * t).sin();
+                let n = 24;
+                let mut top = Vec::new();
+                let mut bottom = Vec::new();
+                for i in 0..=n {
+                    let t = i as f32 / n as f32;
+                    let (x, y) = centre(t);
+                    let (x2, y2) = centre((t + 0.01).min(1.0));
+                    let (x1, y1) = centre((t - 0.01).max(0.0));
+                    let (dx, dy) = (x2 - x1, y2 - y1);
+                    let l = dx.hypot(dy).max(1e-6);
+                    let (nx, ny) = (-dy / l, dx / l);
+                    let w = width(t) / 2.0;
+                    top.push((x + nx * w, y + ny * w));
+                    bottom.push((x - nx * w, y - ny * w));
+                }
+                top.extend(bottom.into_iter().rev());
+                vec![fill(soft(&top, 0.6, true))]
+            },
+        ),
+        icon(
+            "stroke-dashed",
+            Design,
+            &["dash", "dotted", "dashed line"],
+            vec![
+                line(&[(-8.4, -4.0), (-4.4, -4.0)]),
+                line(&[(-2.0, -4.0), (2.0, -4.0)]),
+                line(&[(4.4, -4.0), (8.4, -4.0)]),
+                line(&[(-8.4, 4.0), (-7.0, 4.0)]),
+                line(&[(-4.4, 4.0), (-3.0, 4.0)]),
+                line(&[(-0.4, 4.0), (1.0, 4.0)]),
+                line(&[(3.6, 4.0), (5.0, 4.0)]),
+                line(&[(7.6, 4.0), (8.4, 4.0)]),
+            ],
+        ),
+        icon(
+            "stroke-inside",
+            Design,
+            &["inner stroke", "align inside"],
+            {
+                // The path a thin line, the stroke's band inside it.
+                vec![
+                    outline(rrect(-9.0, -9.0, 18.0, 18.0, 4.6)),
+                    fill(rrect(-6.0, -6.0, 12.0, 12.0, 2.6)),
+                    clear(rrect(-2.8, -2.8, 5.6, 5.6, 1.0)),
+                ]
+            },
+        ),
+        icon(
+            "stroke-center",
+            Design,
+            &["centre stroke", "align center"],
+            {
+                // The band astride the path, the path dotted through its middle.
+                let mut parts = vec![
+                    fill(rrect(-8.8, -8.8, 17.6, 17.6, 4.4)),
+                    clear(rrect(-4.4, -4.4, 8.8, 8.8, 1.8)),
+                ];
+                parts.extend(dotted(&rrect(-6.6, -6.6, 13.2, 13.2, 3.1), 16, 0.8, true));
+                parts
+            },
+        ),
+        icon(
+            "stroke-outside",
+            Design,
+            &["outer stroke", "align outside"],
+            {
+                // The path a thin line, the stroke's band outside it.
+                vec![
+                    fill(rrect(-9.2, -9.2, 18.4, 18.4, 4.6)),
+                    clear(rrect(-6.2, -6.2, 12.4, 12.4, 2.8)),
+                    outline(rrect(-3.4, -3.4, 6.8, 6.8, 1.4)),
+                ]
+            },
+        ),
+        // ---- caps: a thick bar and the path's end, a thin guide
+        icon(
+            "cap-butt",
+            Design,
+            &["butt cap", "flat end", "line cap"],
+            vec![
+                fill(rrect(-9.0, -3.0, 12.0, 6.0, 0.5)),
+                line(&[(3.0, -8.0), (3.0, 8.0)]),
+            ],
+        ),
+        icon(
+            "cap-round",
+            Design,
+            &["round cap", "rounded end", "line cap"],
+            vec![
+                fill({
+                    let mut pts = vec![(-9.0, 3.0), (-9.0, -3.0)];
+                    pts.extend(arc(3.0, 0.0, 3.0, 270.0, 450.0));
+                    soft(&pts, 0.5, true)
+                }),
+                line(&[(3.0, -8.0), (3.0, 8.0)]),
+            ],
+        ),
+        icon(
+            "cap-square",
+            Design,
+            &["square cap", "projecting cap", "line cap"],
+            vec![
+                fill(rrect(-9.0, -3.0, 15.0, 6.0, 0.5)),
+                line(&[(3.0, -8.0), (3.0, 8.0)]),
+            ],
+        ),
+        // ---- joins: a thick corner
+        icon(
+            "join-miter",
+            Design,
+            &["miter join", "sharp corner", "line join"],
+            vec![join_l(&[(-8.4, -8.4)])],
+        ),
+        icon(
+            "join-round",
+            Design,
+            &["round join", "rounded corner", "line join"],
+            vec![join_l(&arc(-3.6, -3.6, 4.8, 180.0, 270.0))],
+        ),
+        icon(
+            "join-bevel",
+            Design,
+            &["bevel join", "cut corner", "line join"],
+            vec![join_l(&[(-8.4, -4.4), (-4.4, -8.4)])],
+        ),
+        // ---- booleans: two squares overlapping
+        icon(
+            "boolean-union",
+            Design,
+            &["union", "unite", "merge shapes", "add"],
+            {
+                let (e, f) = (A0 + SQ, B0 + SQ);
+                vec![body(soft(
+                    &[
+                        (A0, A0),
+                        (e, A0),
+                        (e, B0),
+                        (f, B0),
+                        (f, f),
+                        (B0, f),
+                        (B0, e),
+                        (A0, e),
+                    ],
+                    2.0,
+                    true,
+                ))]
+            },
+        ),
+        icon(
+            "boolean-subtract",
+            Design,
+            &["subtract", "minus front", "cut out"],
+            {
+                let mut parts = vec![fill(l_of_a(0.0))];
+                parts.extend(dashed(&square_b(), 8, 0.5));
+                parts
+            },
+        ),
+        icon(
+            "boolean-intersect",
+            Design,
+            &["intersect", "overlap", "common area"],
+            vec![outline(square_a()), outline(square_b()), fill(overlap(0.0))],
+        ),
+        icon(
+            "boolean-exclude",
+            Design,
+            &["exclude", "difference", "xor"],
+            vec![fill(l_of_a(0.0)), fill(l_of_b(0.0))],
+        ),
+        icon(
+            "boolean-divide",
+            Design,
+            &["divide", "split shapes", "pieces"],
+            vec![
+                outline(l_of_a(1.3)),
+                outline(overlap(1.3)),
+                outline(l_of_b(1.3)),
+            ],
+        ),
+        icon(
+            "flatten",
+            Design,
+            &["flatten", "merge paths", "combine"],
+            vec![
+                // Two layers above, pressed by an arrow into one flat bar.
+                outline(rrect(-7.0, -9.0, 14.0, 4.4, 1.8)),
+                outline(rrect(-7.0, -3.8, 14.0, 4.4, 1.8)),
+                line(&[(0.0, 1.6), (0.0, 3.4)]),
+                head((0.0, 4.0), (0.0, 1.0), 1.8),
+                fill(rrect(-8.6, 6.0, 17.2, 3.0, 1.5)),
             ],
         ),
     ]

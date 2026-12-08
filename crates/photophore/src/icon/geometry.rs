@@ -346,7 +346,6 @@ pub(crate) fn body(points: Vec<(f32, f32)>) -> Part {
 }
 
 /// An area filled in both styles (`Kind::Fill`).
-#[allow(dead_code)]
 pub(crate) fn fill(points: Vec<(f32, f32)>) -> Part {
     Part {
         points,
