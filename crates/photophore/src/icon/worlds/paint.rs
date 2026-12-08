@@ -99,6 +99,19 @@ pub(crate) fn icons() -> Vec<IconDef> {
             )));
             parts
         }),
+        icon(
+            "airbrush",
+            Paint,
+            &["airbrush", "spray", "spray can"],
+            vec![
+                body(rrect(-7.6, -2.4, 8.0, 11.6, 2.4)),
+                body(rrect(-5.4, -6.0, 3.6, 3.0, 0.9)),
+                dot(3.0, -4.6, 1.0),
+                dot(5.8, -7.2, 1.0),
+                dot(6.2, -2.4, 1.0),
+                dot(8.6, -4.8, 1.0),
+            ],
+        ),
         icon("smudge", Paint, &["smudge", "blend", "smear", "finger"], {
             let finger = vec![
                 body(rrect(-2.2, -8.6, 4.4, 11.8, 2.2)),
