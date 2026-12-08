@@ -681,3 +681,30 @@ fn charts_look_like_this() {
     }
     results.unwrap();
 }
+
+#[test]
+fn a_bar_can_be_shown_as_hot_without_a_pointer() {
+    // For showcases and films: the app names the hot bar; it looks as under the pointer.
+    let mut h = Harness::builder()
+        .with_size(vec2(480.0, 440.0))
+        .build_ui(|ui| {
+            benthic::install(ui.ctx(), Theme::default());
+            let mut child = ui.new_child(UiBuilder::new().max_rect(AREA));
+            child.add(
+                BarChart::new(&PLAYS)
+                    .labels(&DAYS)
+                    .format(grouped)
+                    .hot(Some(4)),
+            );
+        });
+    h.run();
+    benthic::record::start(&h.ctx);
+    h.run();
+    let lines = benthic::record::take(&h.ctx);
+    assert!(
+        lines.iter().any(|l| l.text == "2,310"),
+        "its value is shown"
+    );
+    assert!(lines.iter().find(|l| l.text == "Fr").expect("Fr").strong);
+    assert!(!lines.iter().find(|l| l.text == "Mo").expect("Mo").strong);
+}

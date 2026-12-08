@@ -3,6 +3,8 @@
 //! The controls on the bar are plain egui, in egui's own font: Benthic's own components
 //! arrive in plans 1c and 1d and replace them then. The Text page shows Benthic's text.
 
+pub mod bento;
+
 use benthic::icon::Group;
 use benthic::layout::{Align, Column, Egui, Item, Piece, Reorder, Row, Space, Spacer, Stack};
 use benthic::motion::{Character, Pages, spring, spring_from};
@@ -33,6 +35,7 @@ pub enum Page {
     People,
     Data,
     Graph,
+    Bento,
 }
 
 /// The gallery's state: the theme being shown and the page.
@@ -79,6 +82,7 @@ impl Gallery {
                 (Page::People, "People"),
                 (Page::Data, "Data"),
                 (Page::Graph, "Graph"),
+                (Page::Bento, "Bento"),
             ] {
                 if ui.selectable_label(self.page == page, name).clicked() {
                     self.page = page;
@@ -106,6 +110,16 @@ impl Gallery {
             Page::People => people_page(&mut page, &look),
             Page::Data => data_page(&mut page, &look),
             Page::Graph => graph_page(&mut page, &look),
+            Page::Bento => {
+                // The builder's live screen, in the gallery's theme, moving on its own.
+                let preset = benthic::Preset {
+                    theme: self.theme,
+                    ..benthic::Preset::default()
+                };
+                let time = page.input(|i| i.time);
+                bento::studio_bento(&mut page, &preset, time);
+                page.ctx().request_repaint();
+            }
         }
     }
 

@@ -304,6 +304,7 @@ pub struct BarChart<'a> {
     height: f32,
     card: bool,
     on: Option<Color32>,
+    hot: Option<usize>,
 }
 
 impl<'a> BarChart<'a> {
@@ -316,7 +317,13 @@ impl<'a> BarChart<'a> {
             height: BARS_HEIGHT,
             card: true,
             on: None,
+            hot: None,
         }
+    }
+    /// A bar shown as if under the pointer, its value above it, for showcases and films; the
+    /// pointer, when it is over the chart, still wins.
+    pub fn hot(self, hot: Option<usize>) -> Self {
+        Self { hot, ..self }
     }
     /// What each bar is, written under it (a day, a month), in the app's words.
     pub fn labels(self, labels: &'a [&'a str]) -> Self {
@@ -410,6 +417,7 @@ impl BarChart<'_> {
             .pointer_hover_pos()
             .filter(|p| ui.rect_contains_pointer(rect) && plot.top() <= p.y)
             .and_then(|p| (0..n).find(|i| slot_at(*i).contains(p)))
+            .or(self.hot.filter(|i| *i < n))
             .filter(|i| self.values[*i].is_finite());
         let colour = series_colour(&look, 0);
         let rest = mix(ground, colour, BAR_REST);

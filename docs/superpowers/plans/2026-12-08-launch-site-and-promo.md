@@ -16,6 +16,7 @@
 - Nothing public: no push, no Pages, no crates.io. The work ends at "ready for Sagi to publish".
 - The address: repository `github.com/sagistiki/benthic`, site `https://sagistiki.github.io/benthic/`; every site path starts with `/benthic/` (one `BASE` constant in the site's build).
 - Content is general (projects, tasks, preferences, users, team), never lighting or stage words (`feedback-benthic-content-general`).
+- The blob avatars (Sagi, 8.12: "cute"): shown in the bento (the project's people and each person of Team capacity as `Avatar::blob_of`), in the promo (a beat of blobs changing in the B section) and on the site (a floating card on the home, and their variety and options on the Components page).
 - Pages are icon-first and short; the kit's look: night first, Manrope (Latin) and Assistant (Hebrew), the kit's squircle (`corner-shape: squircle` in CSS), the colours of `kit.css`.
 - Build the picked designs exactly (home `site/mockups/home-3-glass.html`, builder `site/mockups/stage-a-bento.html`); compare on screen before calling a page done.
 - New page layouts (Components, Icons, Motion, Get started) are shown to Sagi as option boards and built only after his pick.
