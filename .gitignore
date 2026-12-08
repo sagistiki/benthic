@@ -8,6 +8,7 @@ assets/promo/*.mp3
 promo/film/*.mp4
 promo/film/parts/
 promo/final/*.mp4
+promo/final/*.mp3
 promo/final/parts/
 promo/remotion/out/
 promo/remotion/node_modules/
